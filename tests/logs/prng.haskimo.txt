@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  pseudo-random numbers: 195/195 tests (33.6s)
+
+195/195 passed  (33.6s)

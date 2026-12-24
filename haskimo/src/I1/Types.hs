@@ -9,22 +9,27 @@
 --   * numerals get the smallest class containing their value:  ℕ ⊆ ℤ ⊆ ℤ[i] ⊆ ℚ[i],  ℤ ⊆ ℚ ⊆ ℚ[i],  radix numerals are ℚ or ℚ[i];
 --   * 'trusted' files (the prelude) have their signatures recorded but their bodies are NOT checked.
 --
--- Statements (the class Prop, spec Ω): a user symbol that is declared and never defined is an UNKNOWN; STATEMENTS have class Ω and
--- are marked  TQuote φ (classes of the variables bound outside φ); Quote.hs writes φ as a code and the simplifier computes its
+-- Declarations of a program (docs/predicates.md §2; the rules are those of pymo/imotypes.py): every declaration has a definition;
+-- x ≔ (sym "x")  makes x a FREE PARAMETER,  x ≔ (unknown "x")  a placeholder; an embedded declaration and an ascribed name
+-- ((sym "x") in D) build the symbol σ(x, D), written x‹D›; the errors are  name mismatch  and  name occupied.
+--
+-- Statements (the class Prop, spec Ω): STATEMENTS have class Ω and are marked  TQuote φ (classes of the variables bound outside φ); Quote.hs writes φ as a code and the simplifier computes its
 -- simplest form when it is evaluated.
 --
 -- The checker is pure: every function takes the checker and returns a result in  Either String  (Left = an ImoTypeError message).
 module I1.Types
   ( Checker(..), emptyChecker, Check
   , kk, propTy, boolTy, numTy, chain, mkChain, hasVar, subst, termToType, numClass
-  , relR, connO, domains
-  , norm, wf, leq, join, domain, unknownish, mentions, isProp
+  , relR, connO, domains, sets, enums, setElem
+  , norm, wf, leq, join, domain, needsFree, isFree, mentions, isProp, baseName, binderName, isBinder, cHumName, elaborate
   , declare, entriesFor, synth, fit, settleTaint, checkStatement
   ) where
 
-import Control.Monad (foldM, when)
-import Data.List (nub)
+import Control.Monad (foldM, forM_, unless, when)
+import Control.Monad.State.Strict (StateT, get, lift, modify, runStateT)
+import Data.List (isInfixOf, isSuffixOf, nub)
 import qualified Data.Map.Strict as M
+import Data.Maybe (isJust)
 import Data.Ratio
 import qualified Data.Set as S
 import I1.Base
@@ -47,7 +52,21 @@ coercionCost :: String -> Int
 coercionCost "decide" = 2
 coercionCost _ = 1
 
--- | the domains of unknowns: the first number class (in this order) that contains the declared class
+-- | definition sets (lib/sets.imo): a set term is a code, simplified as a statement is
+sets, enums :: [String]
+sets = ["setb", "enum", "enumᴿ", "∈ᶜ", "∪ᶜ", "∩ᶜ", "∖ᶜ", "∁ᶜ"]
+enums = ["enum", "enumᴿ"]
+
+setOf :: Ty -> Ty
+setOf d = K "Cls" [d]
+
+-- | the class of the elements of a set class (Cls D); Nothing for any other class
+setElem :: Checker -> Ty -> Maybe Ty
+setElem c t = case norm c t of
+  K "Cls" [d] -> Just d
+  _ -> Nothing
+
+-- | the domains of free parameters: the first number class (in this order) that contains the declared class
 domains :: [(String, Int)]
 domains = [("ℕ", 6), ("ℤ", 5), ("ℚ", 3), ("ℤ[i]", 4), ("ℚ[i]", 2), ("ℝ", 1), ("ℝ[i]", 0)]
 
@@ -74,17 +93,20 @@ data Checker = Checker
   , cCov :: S.Set String                       -- ^ the covariant class constructors: the built-in ones and those declared with (↗ C)
   , cDefined :: S.Set String
   , cOverloads :: M.Map String [String]        -- ^ human symbol -> spec symbols
-  , cUnknowns :: [(String, Maybe Int)]         -- ^ unknown -> its domain code, in declaration order
-  , cUserDefined :: S.Set String
-  , cRawTaint :: S.Set String                  -- ^ program symbols whose definitions mention an unknown (estimated before checking)
-  , cTaint :: M.Map String Bool                -- ^ program symbol -> does its checked body need the value of an unknown?
+  , cFree :: [(String, Maybe Int)]             -- ^ free parameter -> its domain code (0 ℂ … 6 ℕ), in declaration order
+  , cProgram :: M.Map String (Ty, Int)         -- ^ name the program defines -> (its declared class, the number of its definitions)
+  , cUndefined :: S.Set String                 -- ^ names the program declares and nothing defines: an error
+  , cEmbedded :: [(String, Ty)]                -- ^ the symbols x‹D› built while the current statement is checked, the last first
+  , cHuman :: M.Map String String              -- ^ spec symbol -> its human name (reverse doc 2), set by the program
+  , cRawTaint :: S.Set String                  -- ^ program symbols whose definitions mention a free parameter (estimated before checking)
+  , cTaint :: M.Map String Bool                -- ^ program symbol -> does its checked body need the value of a free parameter?
   }
 
 emptyChecker :: Checker
 emptyChecker = Checker
   { cClasses = M.fromList [("→", 2), ("𝒦", 0), ("𝒮", 0)]
   , cFormers = S.empty, cSigs = M.empty, cFacts = [], cFactIdx = M.empty, cEqs = M.empty, cCoercions = [], cCov = S.fromList cov
-  , cDefined = S.empty, cOverloads = M.empty, cUnknowns = [], cUserDefined = S.empty, cRawTaint = S.empty, cTaint = M.empty }
+  , cDefined = S.empty, cOverloads = M.empty, cFree = [], cProgram = M.empty, cUndefined = S.empty, cEmbedded = [], cHuman = M.empty, cRawTaint = S.empty, cTaint = M.empty }
 
 -- ---------------------------------------------------------------- class terms
 termToType :: Term -> Check Ty
@@ -248,7 +270,7 @@ firstJust [] = Nothing
 firstJust (Just x : _) = Just x
 firstJust (Nothing : r) = firstJust r
 
--- | the domain code of an unknown of class t: the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i], that contains t
+-- | the domain code of a free parameter of class t: the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i], that contains t
 domain :: Checker -> Ty -> Maybe Int
 domain c t0 =
   let t = norm c t0
@@ -259,18 +281,123 @@ domain c t0 =
            [] -> Nothing
        _ -> Nothing
 
--- | is `name` an unknown, or a program symbol whose value needs the value of an unknown?
-unknownish :: Checker -> String -> Bool
-unknownish c name
-  | name `elem` map fst (cUnknowns c) = True
+-- ---------------------------------------------------------------- free parameters
+-- | the symbol of the name x that a set-builder { x in D | φ } binds
+binderName :: String -> Ty -> String
+binderName x d = x ++ "‹∈" ++ showType d ++ "›"
+
+isBinder :: String -> Bool
+isBinder n = "›" `isSuffixOf` n && "‹∈" `isInfixOf` n
+
+-- | the name x of a symbol x‹D› or x‹∈D› (any other name is its own)
+baseName :: String -> String
+baseName n | "›" `isSuffixOf` n, (x, _ : _) <- break (== '‹') n = x
+           | otherwise = n
+
+-- | the human name of a spec symbol (reverse doc 2; a symbol of the program is its own name, and x‹D› is x)
+cHumName :: Checker -> String -> String
+cHumName c n = M.findWithDefault (baseName n) n (cHuman c)
+
+checkDomain :: Checker -> Ty -> String -> Check Int
+checkDomain c t what = case domain c t of
+  Just k -> Right k
+  Nothing -> Left (what ++ " a number class (a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human "
+                   ++ "\\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not over " ++ showType t)
+
+freeOver :: String
+freeOver = "a free parameter ranges over"
+
+isFree :: Checker -> String -> Bool
+isFree c n = isJust (lookup n (cFree c))
+
+-- | is the string the name of the declared symbol?  (its spec or its human name; x for x‹D›)
+namesIt :: Checker -> String -> String -> Bool
+namesIt c name literal = literal `elem` [name, cHumName c name, baseName name]
+
+mismatch :: Checker -> String -> String -> String
+mismatch c name f = "name mismatch: " ++ f ++ " takes the literal of the name that is declared:  " ++ f ++ " \"" ++ cHumName c (baseName name) ++ "\""
+
+-- | is there a registered embedding of the class a in the class b — a chain of subclass facts, or one canonical coercion that loses
+-- nothing (ℚ → ℝ) between two such chains?
+embeds :: Checker -> Ty -> Ty -> Bool
+embeds c a b = leq c a b || or [ leq c a p && leq c r b | f <- cCoercions c, coercionCost f == 1, e <- M.findWithDefault [] f (cSigs c), ([p], r) <- [chain e] ]
+
+-- | building symbols adds to the free parameters and the classes of the checker
+type Build = StateT Checker (Either String)
+
+-- | the symbol σ(name, d) of an embedded declaration or an ascribed name: its spec name (x, or x‹D›); for the name that a set-builder
+-- binds (binder) x‹∈D›, which is never a free parameter
+symbol :: Bool -> String -> Ty -> Build String
+symbol binder name d = do
+  c <- get
+  lift (wf c d)
+  k <- lift (checkDomain c d freeOver)
+  let same t = leq c t d && leq c d t
+      new = do
+        let n = if binder then binderName name d else name ++ "‹" ++ showType d ++ "›"
+        modify (\s -> s { cFree = cFree s ++ [(n, Just k)], cSigs = M.insert n [d] (cSigs s), cEmbedded = (n, d) : cEmbedded s })
+        return n
+      -- one symbol for each name and class
+      shared = [n | (n, _) <- cFree c, not (M.member n (cProgram c)), baseName n == name, isBinder n == binder, any same (take 1 (M.findWithDefault [] n (cSigs c)))]
+  case M.lookup name (cProgram c) of
+    Just (t, _)
+      | isFree c name && same t && not binder -> return name          -- the registered parameter itself
+      | not (embeds c d t) -> lift (Left ("name occupied: " ++ name ++ " is " ++ (if isFree c name then "a free parameter" else "defined")
+                                          ++ " in " ++ showType t ++ ", which does not contain " ++ showType d))
+    _ -> case shared of
+      (n : _) -> return n
+      [] -> new
+
+-- | the raw term t with its symbols built, before any class is inferred: an ascribed name ((sym "x") in D) becomes the symbol σ(x, D),
+-- and the names of an embedded declaration are replaced by their symbols in its statement — TEmbed [] φ remains, so that synth can
+-- check that φ is one.  env: name -> the symbol it stands for, or Nothing where a λ or a parameter binds it
+elaborate :: M.Map String (Maybe String) -> Term -> Build Term
+elaborate env t = case t of
+  TVar n | Just (Just s) <- M.lookup n env -> return (TVar s)
+  TApp f as -> TApp <$> elaborate env f <*> mapM (elaborate env) as
+  TLam ps b -> TLam ps <$> elaborate (M.union (M.fromList [(n, Nothing) | (n, _) <- ps]) env) b
+  TEmbed names b -> do
+    m <- foldM (\m (n, d) -> do
+                  when (M.member n m) $ lift (Left ("name occupied: the embedded declaration names " ++ n ++ " twice"))
+                  s <- symbol binder n d
+                  return (M.insert n (Just s) m)) M.empty names
+    TEmbed [] <$> elaborate (M.union m env) b
+    where binder = case (names, b) of
+            ([(n, _)], TApp (TVar f) (TVar x : _)) -> f `elem` ["setb", "hum:setb"] && x == n
+            _ -> False
+  TAsc e d -> do
+    c <- get
+    case appliedTo e "sym" of
+      Just a | not (M.member "sym" env), norm c d /= kk "Param" -> case strLiteral a of
+        Nothing -> lift (Left "name mismatch: the name of a symbol is written as a string literal:  (sym \"x\") in <class>")
+        Just n -> TVar <$> symbol False n d
+      _ -> (`TAsc` d) <$> elaborate env e
+  _ -> return t
+
+-- | every use of `unknown` in the definition of `name` names it by its literal
+placeholders :: Checker -> String -> Term -> Check ()
+placeholders c name t
+  | Just a <- appliedTo t "unknown" = unless (maybe False (namesIt c name) (strLiteral a)) bad
+  | otherwise = case t of
+      TVar "unknown" -> bad
+      TApp f as -> placeholders c name f >> forM_ as (placeholders c name)
+      TLam _ b -> placeholders c name b
+      TQuote b _ -> placeholders c name b
+      _ -> Right ()
+  where bad = Left (mismatch c name "unknown")
+
+-- | is `name` a free parameter, or a program symbol whose value needs the value of one?
+needsFree :: Checker -> String -> Bool
+needsFree c name
+  | isFree c name = True
   | otherwise = case M.lookup name (cTaint c) of
       Just b -> b
       Nothing -> S.member name (cRawTaint c)
 
--- | does the (checked) term t mention an unknown (or a symbol that needs one) — outside quoted statements?
+-- | does the (checked) term t mention a free parameter (or a symbol that needs one) — outside quoted statements?
 mentions :: Checker -> Term -> S.Set String -> Bool
 mentions c t bound = case t of
-  TVar n -> not (S.member n bound) && unknownish c n
+  TVar n -> not (S.member n bound) && needsFree c n
   TApp f as -> mentions c f bound || any (\a -> mentions c a bound) as
   TLam ps b -> mentions c b (S.union bound (S.fromList (map fst ps)))
   _ -> False
@@ -416,26 +543,101 @@ synth c loc t = case t of
     (rt, body') <- synth c loc2 body
     Right (mkChain ptys rt, TLam ps body')
   TQuote _ _ -> Right (propTy, t)
-  TApp f as -> do
+  TEmbed _ e -> do                       -- what elaborate leaves of [{…}] φ
+    (k, body) <- synth c loc e
+    unless (norm c k `elem` [propTy, boolTy] || isJust (setElem c k)) $
+      Left ("an embedded declaration stands in front of a statement or a set, not of a term of class " ++ showType k)
+    Right (k, body)
+  TApp f as | TVar h <- f, h `elem` ("hum:enum" : enums), not (locMember h loc) -> enumeration c loc as >>= maybe (application f as) Right
+            | otherwise -> application f as
+ where
+  application f as = do
     args <- mapM (synth c loc) as
     case f of
-      TVar h | not (locMember h loc) ->
-        case resolveApp c h args h of
-          Left e -> do
-            joined <- joinList c loc t
-            case joined of
-              Nothing -> Left e
-              Just j -> Right j
-          Right (name, rt, new) -> Right (statement c loc name rt new)
+      TVar h | not (locMember h loc) -> do
+        found <- case resolveApp c h args h of
+          Left e -> maybe (Left e) (\joined -> resolveApp c h joined h) <$> joinSets c h args
+          ok -> Right ok
+        case found of
+          Left e
+            | h `elem` ["setb", "hum:setb"], [_, (k, _)] <- args -> Left ("the condition of a set is a statement, not a term of class " ++ showType k)
+            | otherwise -> joinList c loc t >>= maybe (Left e) Right
+          Right (name, rt, new) -> statement c loc name rt new
       _ -> do
         (ft, fterm) <- synth c loc f
         case tryApply c ft args of
           Nothing -> Left ("cannot apply a function of class " ++ showType ft ++ " to (" ++ commaSep [showType (fst a) | a <- args] ++ ")")
           Just (r, new, _) -> Right (r, TApp fterm new)
 
--- | the checked application (name new…) of class rt — marked as a quoted statement (class Ω) when it is one
-statement :: Checker -> Loc -> String -> Ty -> [Term] -> (Ty, Term)
-statement c loc name rt new
+-- | the checked application (name new…) of class rt — marked as a quoted statement (class Ω), or as a set, when it is one
+statement :: Checker -> Loc -> String -> Ty -> [Term] -> Check (Ty, Term)
+statement c loc name0 rt new
+  | name `elem` sets || (isJust el && M.member name (cProgram c)) = do      -- a set is its code, simplified as a statement is
+      when (name == "setb" && not (symbolFirst new)) $ Left "the first part of a set-builder is a symbol:  { x in <Class> | statement }"
+      case el of
+        Just d | d /= F -> () <$ checkDomain c d "a set has its elements in"
+        _ -> Right ()
+      Right (rt, TQuote (TApp (TVar name) new) loc)
+  | otherwise = Right (relation c loc name rt new)
+  where
+    el = setElem c rt
+    name = if name0 `elem` enums then enumName c el else name0
+    symbolFirst (TVar x : _) = isFree c x && not (locMember x loc)
+    symbolFirst _ = False
+
+-- | the symbol of an enumeration of elements of class d: elements of ℝ and ℝ[i] are compared by ≐ᴿ
+enumName :: Checker -> Maybe Ty -> String
+enumName c (Just d) | d /= F, not (leq c d numTy) = "enumᴿ"
+enumName _ _ = "enum"
+
+-- | one class D that all the parts (class of its elements, class, term) of a set term fit, and the terms made to fit; Nothing when there is
+-- none.  The candidates are the classes of the parts, in their order, and the least class that contains them all.
+common :: Checker -> [(Ty, Ty, Term)] -> Maybe (Ty, [Term])
+common c els = firstJust [(,) d <$> mapM (fitTo d) els | d <- ds ++ maybe [] (: []) whole]
+  where
+    ds = nub [d | (d, _, _) <- els, d /= F]
+    whole = case ds of
+      [] -> Nothing
+      (d : rest) -> foldM (join c) d rest
+    fitTo d (_, k, x) = fit c x k (if isJust (setElem c k) then setOf d else d)
+
+-- | the arguments of an operation on sets (α ∈ S, S ∪ T, …) made to have one class of elements, those of a function with one declaration
+-- made to fit its classes; Nothing when no argument is a set, or that is not possible
+joinSets :: Checker -> String -> [(Ty, Term)] -> Check (Maybe [(Ty, Term)])
+joinSets c hd args
+  | not (any (isJust . setElem c . fst) args) = Right Nothing
+  | otherwise = do
+      ents <- entriesFor c hd
+      Right (if any ((`elem` sets) . fst) ents then widened else function ents)
+  where
+    widened = do
+      (d, new) <- common c [(maybe (norm c k) id (setElem c k), k, x) | (k, x) <- args]
+      Just [(if isJust (setElem c k) then setOf d else d, x) | ((k, _), x) <- zip args new]
+    function [(_, e)]
+      | length ps == length args, not (any hasVar ps) = mapM (\((k, x), p) -> (,) p <$> fit c x k p) (zip args ps)
+      where ps = take (length args) (fst (chain e))
+    function _ = Nothing
+
+-- | { a, b, … } whose elements meet in one class; Nothing for a list that is not written out
+enumeration :: Checker -> Loc -> [Term] -> Check (Maybe (Ty, Term))
+enumeration c loc [list] = do
+  (items, tl) <- collect list
+  if null items || tl `notElem` [TVar "⊘", TVar "hum:nil"] then Right Nothing
+    else case common c [(norm c k, k, x) | (k, x) <- items] of
+      Nothing -> Left ("the elements of a set have one class, not " ++ commaSep [showType k | (k, _) <- items])
+      Just (d, new) -> Just <$> statement c loc "enum" (setOf d) [foldr (\x l -> TApp (TVar "∷") [x, l]) (TVar "⊘") new]
+  where
+    collect tm = case tm of
+      TApp (TVar h) [x, rest] | h `elem` ["∷", "hum:cons"], not (locMember h loc) -> do
+        el <- synth c loc x
+        (els, tl) <- collect rest
+        Right (el : els, tl)
+      _ -> Right ([], tm)
+enumeration _ _ _ = Right Nothing
+
+-- | the checked application (name new…) of class rt that is not a set
+relation :: Checker -> Loc -> String -> Ty -> [Term] -> (Ty, Term)
+relation c loc name rt new
   | name `elem` relR && length new == 2 = (propTy, TQuote app loc)
   | name `elem` map fst connO && isProp c rt = (propTy, TQuote app loc)
   | (r == propTy || r == boolTy) && any (\a -> mentions c a bound) new = (propTy, TQuote app loc)
@@ -446,7 +648,7 @@ statement c loc name rt new
     r = norm c rt
 
 -- | a cons chain (a list literal) whose elements are truth values and statements is a list of statements: the truth values are
--- made statements (prop).  Nothing when that is not the case.
+-- made statements (prop); one whose elements are sets is a list of sets with one class of elements.  Nothing when neither is the case.
 joinList :: Checker -> Loc -> Term -> Check (Maybe (Ty, Term))
 joinList c loc t =
   let (items, tl) = collect t []
@@ -455,7 +657,10 @@ joinList c loc t =
        el <- mapM (synth c loc) items
        (tc, tt) <- synth c loc tl
        let listProp = K "𝔏" [propTy]
-       if not (any (isProp c . fst) el || norm c tc == listProp) || not (leq c tc listProp)
+           setsIn = [(d, k, x) | (k, x) <- el, Just d <- [setElem c k]]
+       if tt == TVar "⊘" && length setsIn == length el
+         then Right (fmap (\(d, new) -> (K "𝔏" [setOf d], foldr (\x l -> TApp (TVar "∷") [x, l]) tt new)) (common c setsIn))
+       else if not (any (isProp c . fst) el || norm c tc == listProp) || not (leq c tc listProp)
          then Right Nothing
          else Right (build (reverse el) tt)
   where
@@ -474,6 +679,10 @@ fit :: Checker -> Term -> Ty -> Ty -> Maybe Term
 fit c term got want
   | leq c got want = Just term
   | Just fixed <- viaCoercion = Just fixed
+  | TQuote (TApp (TVar h) xs) l <- term, Just ge <- setElem c g, Just we <- setElem c w, h `elem` sets, h /= "setb" =       -- {a, b, …} and the operations on sets: each element made to fit
+      let to d = if h `elem` enums then K "𝔏" [d] else setOf d
+          name = if h `elem` enums then enumName c (Just we) else h
+      in (\new -> TQuote (TApp (TVar name) new) l) <$> mapM (\x -> fit c x (to ge) (to we)) xs
   | term == TVar "⊘", K "𝔏" _ <- w = Just term
   | Just r <- literal = Just r
   | Just r <- lambda = Just r
@@ -511,10 +720,11 @@ fit c term got want
              else Nothing
       _ -> Nothing
 
--- | after checking: which program symbols need the value of an unknown (the least fixed point over their checked bodies)
+-- | after checking: which program symbols need the value of a free parameter (the least fixed point over their checked bodies)
 settleTaint :: Checker -> [(String, [String], Term)] -> Checker
-settleTaint c0 defs = go c0 { cTaint = M.fromList [(n, False) | (n, _, _) <- defs] }
+settleTaint c0 defs0 = go c0 { cTaint = M.fromList [(n, False) | (n, _, _) <- defs] }
   where
+    defs = [d | d@(n, _, _) <- defs0, not (isFree c0 n)]
     go c =
       let (c', changed) = foldl step (c, False) defs
           step (cc, ch) (n, ps, body)
@@ -530,41 +740,57 @@ checkStatement c st trusted = case st of
   Decl name ty -> case declare c name ty of
     Left e -> (c, Left e)
     Right c1
-      | not trusted, Just _ <- lookup name (cUnknowns c1) ->
+      | not trusted, S.member name (cUndefined c1) ->
+          let h = cHumName c1 name
+          in (c1, Left (name ++ " is declared and never defined; every declaration needs a definition:  sym \"" ++ h ++ "\"  makes it a free "
+                        ++ "parameter, unknown \"" ++ h ++ "\" a placeholder"))
+      | not trusted, isFree c1 name, maybe 1 snd (M.lookup name (cProgram c1)) <= 1 ->        -- (a second definition reports  name occupied)
           if length (M.findWithDefault [] name (cSigs c1)) > 1
-            then (c1, Left (name ++ " is declared but never defined, so it is an unknown, and an unknown has one class"))
-            else case domain c1 ty of
-              Nothing -> (c1, Left (name ++ " is declared but never defined, so it is an unknown; an unknown must be a number "
-                                    ++ "(a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human \\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not " ++ showType ty))
-              Just k -> (c1 { cUnknowns = [(n, if n == name then Just k else v) | (n, v) <- cUnknowns c1] }, Right st)
+            then (c1, Left (name ++ " is a free parameter, and a free parameter has one class"))
+            else case checkDomain c1 ty freeOver of
+              Left e -> (c1, Left e)
+              Right k -> (c1 { cFree = [(n, if n == name then Just k else v) | (n, v) <- cFree c1] }, Right st)
       | otherwise -> (c1, Right st)
   Fact t -> case fact c t of
     Left e -> (c, Left e)
     Right c1 -> (c1, Right st)
   Def name params body
-    | S.member name (cDefined c) -> (c, Left (name ++ " is defined twice"))
+    | S.member name (cDefined c) ->
+        (c, Left (if isFree c name then "name occupied: " ++ name ++ " is a free parameter of the project, or already defined, and is defined again"
+                  else name ++ " is defined twice"))
     | not (M.member name (cSigs c)) ->
         (c, Left (name ++ " is defined before it is declared:  write  " ++ name ++ " ∶ <class>  first"))
     | otherwise ->
         let c1 = c { cDefined = S.insert name (cDefined c) }
-        in if trusted then (c1, Right st) else loop c1 (M.findWithDefault [] name (cSigs c1)) Nothing
+        in if trusted then (c1, Right st)
+           else case (lookup name (cFree c1), appliedTo body "sym") of
+             (Just k, Just a)                            -- x ≔ (sym "x"): x is bound to the symbol σ(x, its class)
+               | not (null params), isJust k -> (c1, Left (name ++ " is a free parameter, and a free parameter takes no parameters"))
+               | Just l <- strLiteral a, namesIt c1 name l -> (c1, Right (Def name [] (TApp (TVar "sym") [TStr l])))
+               | otherwise -> (c1, Left (mismatch c1 name "sym"))
+             _ -> case runStateT (elaborate (M.fromList [(p, Nothing) | p <- params]) body) c1 of
+               Left e -> (c1, Left e)
+               Right (body', c2) -> loop body' c2 (M.findWithDefault [] name (cSigs c2)) Nothing
       where
-        loop cc [] out = (cc, maybe (Left "no declaration") Right out)
-        loop cc (entry : rest) out =
-          case checkEntry cc entry of
+        loop _ cc [] out = (cc, maybe (Left "no declaration") Right out)
+        loop bodyE cc (entry : rest) out =
+          case checkEntry bodyE cc entry of
             Left e -> (cc, Left e)
             Right newbody -> case out of
               Nothing ->
                 let cc' = cc { cTaint = M.insert name (mentions cc newbody (S.fromList params)) (cTaint cc) }
-                in loop cc' rest (Just (Def name params newbody))
-              Just _ -> loop cc rest out
-        checkEntry cc entry = do
+                in case placeholders cc name newbody of
+                     Left e -> (cc', Left e)
+                     Right () -> loop bodyE cc' rest (Just (Def name params newbody))
+              Just _ -> loop bodyE cc rest out
+        checkEntry bodyE cc entry = do
           let (ps, r) = chain entry
           when (length params > length ps) $
             Left (name ++ " has " ++ show (length params) ++ " parameters but its class " ++ showType entry ++ " has only " ++ show (length ps))
           let loc = foldl (\l (p, i) -> locInsert p (ps !! i) l) [] (zip params [0 ..])
               want = mkChain (drop (length params) ps) r
-          (got, newbody) <- synth cc loc body
+          (got, newbody) <- synth cc loc bodyE
           case fit cc newbody got want of
+            Nothing | norm cc got == kk "Param", isJust (domain cc want) -> Left (mismatch cc name "sym")
             Nothing -> Left (name ++ ": the body has class " ++ showType got ++ " but " ++ showType want ++ " was declared")
             Just fixed -> Right fixed

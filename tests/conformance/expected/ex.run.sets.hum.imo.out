@@ -1,0 +1,1 @@
+pair([{-sqrt(6), sqrt(6)}, {t in \RR | 0 lt t}, {sqrt(6)}, {-sqrt(6), 1, sqrt(6)}, {t in \RR | (0 lt t and t lt 1) or (1 lt t and t lt 2) or 2 lt t}, {t in \RR | t leq 0}, {}], pair([{}, {-3/2, 3/2}, {1/2, 3}], pair([{n in \ZZ | -2 leq n and n leq 2}, {0, 1}], [true, false, x == -sqrt(6) or x == sqrt(6), 0 lt x and x lt 5])))

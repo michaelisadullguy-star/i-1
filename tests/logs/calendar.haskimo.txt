@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  the Gregorian calendar: 628/628 tests (30.2s)
+
+628/628 passed  (30.2s)

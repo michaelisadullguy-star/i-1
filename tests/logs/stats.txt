@@ -1,0 +1,3 @@
+PASS  statistics: 96/96 tests (23.3s)
+
+96/96 passed  (23.3s)

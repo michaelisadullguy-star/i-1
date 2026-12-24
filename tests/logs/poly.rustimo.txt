@@ -29,4 +29,4 @@ PASS  chebyshevT, chebyshevU, legendreP, hermiteH (physicists'), laguerreL again
 PASS  companion: the characteristic polynomial of the companion matrix is the monic p (real, complex); [] for a constant 
 PASS  polystr: human notation, highest degree first, coefficients ±1 omitted, non-real coefficients parenthesised 
 
-29/29 passed  (4.5s)
+29/29 passed  (4.6s)

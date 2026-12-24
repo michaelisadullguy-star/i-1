@@ -13,4 +13,4 @@ PASS  derivative of x³ at 2 (central differences: exactly 12 + h²), integral o
 PASS  linear algebra: det (with a pivot swap), solve, mmul with the identity, inverse 
 PASS  sets as characteristic functions: member, union, setminus, compl, setof, members 
 
-14/14 passed  (8.5s)
+14/14 passed  (14.6s)

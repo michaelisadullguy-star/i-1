@@ -245,6 +245,13 @@ fn read_int(s: &str) -> R<usize> {
     s.trim().parse::<usize>().map_err(|_| Err::Eval("Prelude.read: no parse".to_string()))
 }
 
+/// a definition by `unknown` was demanded: the message  x unknown  goes to the standard error (it is not part of the result), status 1
+fn demanded(out: &mut Out, m: &str) -> R<i32> {
+    out.flush();
+    eprintln!("{}", m);
+    Ok(1)
+}
+
 fn run_cmd(out: &mut Out, args0: &[String]) -> R<i32> {
     let (o, r1) = take_opt("--out", args0);
     let (n_opt, rest) = take_opt("--n", &r1);
@@ -271,6 +278,7 @@ fn run_cmd(out: &mut Out, args0: &[String]) -> R<i32> {
             out.line(&format!("error: {}", e));
             Ok(1)
         }
+        Err(Err::Placeholder(m)) => demanded(out, &m),
         Err(e) => Err(e),
     }
 }
@@ -330,7 +338,8 @@ fn query_cmd(out: &mut Out, cmd: &str, rest: &[String]) -> R<i32> {
             out.line(&s);
             Ok(0)
         }
-        Err(Err::Unknown(m)) | Err(Err::Print(m)) => {
+        Err(Err::Placeholder(m)) => demanded(out, &m),
+        Err(Err::Demand(m)) | Err(Err::Print(m)) => {
             out.line(&format!("error: {}", m));
             Ok(1)
         }

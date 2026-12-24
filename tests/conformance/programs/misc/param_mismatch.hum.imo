@@ -1,0 +1,3 @@
+x in \RR := sym "y"
+z in \RR := unknown "x"
+main in Prop := true

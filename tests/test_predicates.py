@@ -1,7 +1,7 @@
-"""test_predicates.py -- the compiler side of statements (docs/predicates.md): unknowns, the class Prop (spec Ω), automatic
+"""test_predicates.py -- the compiler side of statements (docs/predicates.md): free parameters, the class Prop (spec Ω), automatic
 simplification, printing.                                                                          python3 tests/test_predicates.py
 
-PLUMBING (with any engine in lib/solve.imo, including the stub): unknowns declared in hum and spec, their codes and table entries,
+PLUMBING (with any engine in lib/solve.imo, including the stub): free parameters declared in hum and spec, their codes and table entries,
 class errors, the classes of relations and connectives (overload resolution in the mixed cases), the coercions prop / decide, lists,
 pairs and streams of statements, parenthesised relations, decided closed relations, the printer's spelling rules on hand-made codes,
 and every printed statement read back in hum, spec and bin.  Checks that hold only while the engine is the stub (an undecided
@@ -15,7 +15,7 @@ from harness import *
 pymo_only('the quoting of statements, the checker and the printer')      # the programs of this suite are cases of tests/conformance, which run on both cores
 from base_b import numeral
 import output, layers, syntax, hum
-from imotypes import K, UnknownError
+from imotypes import K, DemandError
 from syntax import show_type
 
 rep = Report()
@@ -27,13 +27,13 @@ def stub_only(label, ok, extra=''):
     rep(label, ok, extra)
 
 PROP = K('Ω')
-DECLS = r'''x in \RR
-z in \CC
-y in \CC
-n in \ZZ
-w in \Q
+DECLS = r'''x in \RR := sym "x"
+z in \CC := sym "z"
+y in \CC := sym "y"
+n in \ZZ := sym "n"
+w in \Q := sym "w"
 '''
-DECLS_SPEC = "x ∶ ℝ\nz ∶ ℝ[i]\ny ∶ ℝ[i]\nn ∶ ℤ\nw ∶ ℚ[i]\n"
+DECLS_SPEC = ''.join(f'{n} ∶ {c}\n{n} ≔ (sym "{n}")\n' for n, c in (('x', 'ℝ'), ('z', 'ℝ[i]'), ('y', 'ℝ[i]'), ('n', 'ℤ'), ('w', 'ℚ[i]')))
 DEFS = r'''pi in \RR := sum(2, k in \QQ |-> k / (2 * k + 1))
 e in \RR := sum(1, k in \QQ |-> 1 / k)
 '''
@@ -101,7 +101,7 @@ def klass(P, text):
     return show_type(P.checker.norm(c)), term
 
 def read_back(P0, text, mode):
-    """a printed statement read back as  again ∶ Ω  in a program with the same unknowns; -> its value printed in hum"""
+    """a printed statement read back as  again ∶ Ω  in a program with the same free parameters; -> its value printed in hum"""
     if mode == 'hum': src = [(DECLS + DEFS + f"again in Prop := {text}\n", 'hum')]
     elif mode == 'spec': src = [(DECLS_SPEC, 'spec'), (DEFS, 'hum'), (f"again ∶ Ω\nagain ≔ {text}\n", 'spec')]
     else: src = [(DECLS_SPEC, 'spec'), (DEFS, 'hum'), (None, 'bin')]
@@ -123,61 +123,61 @@ def tree(P, v):
 
 def main():
     P, errs = program(SRC)
-    rep("the test program (unknowns, statements, Prop/Bool coercions, lists, pairs, streams) passes the class checker", not errs, str(errs[:2]))
+    rep("the test program (free parameters, statements, Prop/Bool coercions, lists, pairs, streams) passes the class checker", not errs, str(errs[:2]))
     if errs: return rep.done()
     C, E = P.checker, Env(P)
 
-    # ---- unknowns
-    rep("hum: a statement  name in Class  without := declares an unknown; its domain code is 0 ℂ, 1 ℝ, 2 ℚ(i), 5 ℤ",
-        dict(C.unknowns) == {'x': 1, 'z': 0, 'y': 0, 'n': 5, 'w': 2}, str(C.unknowns))
+    # ---- free parameters (their declarations are the subject of tests/test_params.py)
+    rep("hum:  name in Class := sym \"name\"  declares a free parameter; its domain code is 0 ℂ, 1 ℝ, 2 ℚ(i), 5 ℤ",
+        dict(C.free) == {'x': 1, 'z': 0, 'y': 0, 'n': 5, 'w': 2}, str(C.free))
     eps = E.lst(P.val('ε⌜⌝'), lambda p: (to_pair(p)))
     table = {}
     for c, d in eps:
         name = P.doc1.b2s['.' + numeral(to_digits(val(to_list(c)))) + '.']
         table[name] = tree(P, d)
     names_in_order = list(table)
-    unk_first = [nm for nm in names_in_order if nm in C.unknowns]
-    rep("the definitions table lists the unknowns first, in DECLARATION order (x, z, y, n, w): the order in which solutions list them",
-        names_in_order[:len(unk_first)] == unk_first and unk_first == [u for u in C.unknowns if u in unk_first], str(names_in_order[:6]))
+    unk_first = [nm for nm in names_in_order if nm in C.free]
+    rep("the definitions table lists the free parameters first, in DECLARATION order (x, z, y, n, w): the order in which solutions list them",
+        names_in_order[:len(unk_first)] == unk_first and unk_first == [u for u in C.free if u in unk_first], str(names_in_order[:6]))
     def u_entry(t):
         return isinstance(t, tuple) and len(t) == 2 and t[0] == '𝔲' and t[1][0] == 'n' and E.dq(t[1][1])
-    rep("the definitions table holds (code of x, ⌜𝔲 k⌝) for every unknown a statement mentions: x ↦ 𝔲 1, z ↦ 𝔲 0, n ↦ 𝔲 5, w ↦ 𝔲 2",
+    rep("the definitions table holds (code of x, ⌜𝔲 k⌝) for every free parameter a statement mentions: x ↦ 𝔲 1, z ↦ 𝔲 0, n ↦ 𝔲 5, w ↦ 𝔲 2",
         u_entry(table.get('x')) == R.Q(1) and u_entry(table.get('z')) == R.Q(0) and u_entry(table.get('n')) == R.Q(5)
         and u_entry(table.get('w')) == R.Q(2) and 'y' not in table)
-    Ps, errs = program("x ∶ ℝ\nm ∶ ℕ\nmain ∶ Ω\nmain ≔ (∧Ω (≺ᴿ x (⇡ 1)) (≐ m 1100))\n", 'spec')
-    ok = not errs and dict(Ps.checker.unknowns) == {'x': 1, 'm': 6}
-    rep("spec: a declaration  x ∶ ℝ  with no ≔ line declares an unknown (ℕ has domain 6)", ok, str(errs[:1]))
+    Ps, errs = program('x ∶ ℝ\nx ≔ (sym "x")\nm ∶ ℕ\nm ≔ sym "m"\n' "main ∶ Ω\nmain ≔ (∧Ω (≺ᴿ x (⇡ 1)) (≐ m 1100))\n", 'spec')
+    ok = not errs and dict(Ps.checker.free) == {'x': 1, 'm': 6}
+    rep("spec:  x ∶ ℝ  with  x ≔ (sym \"x\")  declares a free parameter (ℕ has domain 6)", ok, str(errs[:1]))
     if ok:
-        stub_only("spec: the statement about the unknowns prints in hum as  x lt 1 and m == 2  (already in its simplest form)",
+        stub_only("spec: the statement about them prints in hum as  x lt 1 and m == 2  (already in its simplest form)",
                   printed(Ps, 'main') == 'x lt 1 and m == 2', printed(Ps, 'main'))
     doms = {r'\NN': 6, r'\ZZ': 5, r'\QQ': 3, r'\Z': 4, r'\Q': 2, r'\RR': 1, r'\CC': 0, r'\R': 0}
-    Pd, errs = program(''.join(f"u{k} in {c}\n" for k, c in enumerate(doms)) + "main in Prop := " + ' and '.join(f"u{k} == 0" for k in range(len(doms))))
+    Pd, errs = program(''.join(f'u{k} in {c} := sym "u{k}"\n' for k, c in enumerate(doms)) + "main in Prop := " + ' and '.join(f"u{k} == 0" for k in range(len(doms))))
     rep("the domains of the eight human number classes: \\NN 6, \\ZZ 5, \\QQ 3, \\Z 4, \\Q 2, \\RR 1, \\CC 0, \\R 0",
-        not errs and [Pd.checker.unknowns[f'u{k}'] for k in range(len(doms))] == list(doms.values()), str(errs[:1]))
+        not errs and [Pd.checker.free[f'u{k}'] for k in range(len(doms))] == list(doms.values()), str(errs[:1]))
 
     # ---- class errors
-    bad = [("p in Prop\nmain in Prop := true", "an unknown of class Prop"), ("s in String\nmain in Prop := true", "an unknown of class String"),
-           ("f in \\QQ -> \\QQ\nmain in Prop := true", "an unknown function"), ("t in List(\\ZZ)\nmain in Prop := true", "an unknown list")]
+    bad = [('p in Prop := sym "p"\nmain in Prop := true', "class Prop"), ('s in String := sym "s"\nmain in Prop := true', "class String"),
+           ('f in \\QQ -> \\QQ := sym "f"\nmain in Prop := true', "a function class"), ('t in List(\\ZZ) := sym "t"\nmain in Prop := true', "a list class")]
     for src, what in bad:
         Pb, errs = program(src)
-        rep(f"class error: {what} — an unknown must be a number", errs and 'unknown must be a number' in errs[0][2], str(errs[:1]))
-    Pb, errs = program("u ∶ ℚ\nu ∶ ℤ\nmain ∶ Ω\nmain ≔ (≐ u 1)", 'spec')
-    rep("class error: an unknown declared with two classes", errs and 'an unknown has one class' in errs[0][2], str(errs[:1]))
+        rep(f"class error: a free parameter over {what} — its domain is a number class", errs and 'ranges over a number class' in errs[0][2], str(errs[:1]))
+    Pb, errs = program("u ∶ ℚ\nu ∶ ℤ\nu ≔ (sym \"u\")\nmain ∶ Ω\nmain ≔ (≐ u 1)", 'spec')
+    rep("class error: a free parameter declared with two classes", errs and 'a free parameter has one class' in errs[0][2], str(errs[:1]))
     try:
         hum.Hum(P.doc2).statements("f(t) in \\QQ -> \\QQ\n"); ok = False
     except SyntaxError as e: ok = 'no parameters' in str(e)
     rep("hum: a declaration without := takes no parameters (syntax error)", ok)
-    Pa, errs = program("w in \\QQ\nv in \\QQ := w + 1\nok in Prop := w + 1 == 2\n")
+    Pa, errs = program('w in \\QQ := sym "w"\n' "v in \\QQ := w + 1\nok in Prop := w + 1 == 2\n")
     try: Env(Pa).dq(Pa.val('v')); got = 'no error'
-    except UnknownError as e: got = str(e)
-    rep("run time: evaluating an unknown as a number raises  'w is an unknown'  (a definition may still mention it)", got.startswith('w is an unknown'), got[:60])
+    except DemandError as e: got = str(e)
+    rep("run time: demanding the value of a free parameter raises  'w is a free parameter …'  (a definition may still mention it)", got.startswith('w is a free parameter'), got[:60])
     stub_only("... while a statement about it is simplified, not evaluated:  w + 1 == 2  is  w == 1", printed(Pa, 'ok') == 'w == 1', printed(Pa, 'ok'))
     with tempfile.TemporaryDirectory() as d:
-        p = os.path.join(d, 'u.hum.imo'); open(p, 'w', encoding='utf-8').write("x in \\QQ\nmain in \\QQ := x * x\n")
+        p = os.path.join(d, 'u.hum.imo'); open(p, 'w', encoding='utf-8').write('x in \\QQ := sym "x"\nmain in \\QQ := x * x\n')
         r = subprocess.run([sys.executable, I1, p], capture_output=True, text=True, timeout=300)
-        rep("i1.py run: a main that needs the value of an unknown reports  'error: x is an unknown'  (exit code 1)",
-            r.returncode == 1 and 'error: x is an unknown' in r.stdout, r.stdout.strip()[:70])
-        p = os.path.join(d, 'b.hum.imo'); open(p, 'w', encoding='utf-8').write("x in \\QQ\nmain in Bool := x == 1\n")
+        rep("i1.py run: a main of class ℚ whose value needs a free parameter is a static error that names it  (exit code 1)",
+            r.returncode == 1 and 'main: its value needs the free parameter x' in r.stdout, r.stdout.strip()[:70])
+        p = os.path.join(d, 'b.hum.imo'); open(p, 'w', encoding='utf-8').write('x in \\QQ := sym "x"\n' "main in Bool := x == 1\n")
         r = subprocess.run([sys.executable, I1, p], capture_output=True, text=True, timeout=300)
         stub_only("i1.py run: a Bool main that is undetermined (decide of an undecided statement) still reports undetermined",
                   r.returncode == 1 and 'undetermined' in r.stdout, r.stdout.strip()[:70])
@@ -196,7 +196,7 @@ def main():
         try: got, term = klass(P, text)
         except Exception as ex: got, term = f'<{ex}>', ('err',)
         if got != c or (term[0] == 'quote') != quoted: bad.append((text, got, term[0]))
-    rep(f"classes of {len(want)} terms: a relation about an unknown or on ℝ[i] is Ω (a statement), a closed ℚ[i] relation stays 𝔹, "
+    rep(f"classes of {len(want)} terms: a relation about a free parameter or on ℝ[i] is Ω (a statement), a closed ℚ[i] relation stays 𝔹, "
         "and/or/not/implies/iff/+/*/max/min with an Ω operand are ONE Ω statement, prop/decide convert, no ambiguity", not bad, str(bad[:3]))
     _, t = klass(P, 'n == 1 and 2 == 2')
     rep("mixed and: the 𝔹 operand is made a statement (prop, cost 1), not the statement a Boolean (decide, cost 2)",
@@ -225,9 +225,9 @@ def main():
     rep("+ on statements is or: (n == 1) + (n == 2) is  1 leq n and n leq 2  for an integer n", h('or1') == '1 leq n and n leq 2', h('or1'))
     rep("a statement passed to a function (s and n lt 3) is spliced in as its code: f(n gt 1) is  n == 2  for an integer n", h('fs') == 'n == 2', h('fs'))
     rep("a predicate of the program applied to a number is evaluated: g(2) is ⊤", tf(P.val('gc')) is True)
-    stub_only("... applied to an unknown it is a statement, expanded by the simplifier: g(n) is  n == -2 or n == 2", h('gs') == 'n == -2 or n == 2', h('gs'))
-    stub_only("a definition that needs an unknown (q := n + 1) is quoted as its symbol, expanded by the simplifier: q == 2 is  n == 1", h('qs') == 'n == 1', h('qs'))
-    stub_only("statements about unknowns are simplified: n^2 lt 10 · n == 1 or n == 2 · not n == 2 · x^2 gt 7 and x^3 lt 27 · "
+    stub_only("... applied to a free parameter it is a statement, expanded by the simplifier: g(n) is  n == -2 or n == 2", h('gs') == 'n == -2 or n == 2', h('gs'))
+    stub_only("a definition that needs a free parameter (q := n + 1) is quoted as its symbol, expanded by the simplifier: q == 2 is  n == 1", h('qs') == 'n == 1', h('qs'))
+    stub_only("statements about free parameters are simplified: n^2 lt 10 · n == 1 or n == 2 · not n == 2 · x^2 gt 7 and x^3 lt 27 · "
               "z*conj(z) + 1 == 0 · w*w == -1 and true",
               [h(k) for k in ('s1', 's2', 's3', 's4', 's5', 's6')] == ['-3 leq n and n leq 3', '1 leq n and n leq 2', 'n != 2',
                                                                     'x lt -sqrt(7) or (sqrt(7) lt x and x lt 3)', 'false', 'w == -i or w == i'],
@@ -248,7 +248,7 @@ def main():
     rep("spec output is the checked term: the checker chose ≻ᴿ ≺ᴿ ^ᴿ, inserted ⇡ and ∧Ω:  " + sp,
         sp == '(∧Ω (≻ᴿ (^ᴿ x 1100) (⇡ 111011101)) (≺ᴿ (^ᴿ x 1101) (⇡ 110011001101)))' or ENGINE)
     bn = printed(P, 's1', 'bin')
-    rep("bin output uses only 1 0 . ( ) and the unknowns' local codes", set(bn) <= set('10.() ') and P.doc1.s2b['n'] in bn, bn[:60])
+    rep("bin output uses only 1 0 . ( ) and the free parameters' local codes", set(bn) <= set('10.() ') and P.doc1.s2b['n'] in bn, bn[:60])
 
     # ---- the spelling rules on hand-made codes (the engine's output language)
     sym = lambda nm: E.call('𝔮ˢ', E.raw([int(c) for c in reversed(P.doc1.s2b[nm][1:-1])]))
@@ -298,7 +298,7 @@ def main():
     sp = output.Speller(output.Printer(P, 'hum'))
     bad = [(want, got) for code, want in cases for got in [sp.spell(code)] if got != want]
     rep(f"the spelling rules on {len(cases)} hand-made codes (precedences, parentheses, numbers by showc, root, sqrt, conj, re, im, "
-        "ℝ-level symbols, unknowns and program symbols by name)", not bad, str(bad[:3]))
+        "ℝ-level symbols, free parameters and program symbols by name)", not bad, str(bad[:3]))
     bad = []
     for code, want in cases:
         if 'root' in want: continue
@@ -367,7 +367,7 @@ def main():
         t = subprocess.run([sys.executable, I1, 'translate', ex, '--to', 'spec'], capture_output=True, text=True, timeout=600).stdout
         open(os.path.join(d, 'p.spec.imo'), 'w', encoding='utf-8').write(t)
         sb = subprocess.run([sys.executable, I1, os.path.join(d, 'p.spec.imo'), '--out', 'hum'], capture_output=True, text=True, timeout=1800).stdout
-        rep("the example re-spelled in spec (translate --to spec: its codes name the unknowns by number) prints the same statements",
+        rep("the example re-spelled in spec (translate --to spec: its codes name the free parameters by number) prints the same statements",
             sb.strip() == hum_out, sb.strip()[:60])
     return rep.done()
 

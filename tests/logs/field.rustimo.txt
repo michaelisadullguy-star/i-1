@@ -15,4 +15,4 @@ PASS  algsum, algdiff, algprod, algquot, algneg, alginv, algpow, algroot: the ro
 PASS  known minimal polynomials: sqrt 2 + sqrt 3: x^4 - 10 x^2 + 1;  sqrt 2 * sqrt 3: x^2 - 6;  -sqrt 2: x^2 - 2;  1/sqrt 2: x^2 - 1/2;  (cbrt 2)^2: x^3 - 4;  2^(1/4): x^4 - 2;  sqrt 2 + sqrt 2: x, x^2 - 8 
 PASS  algprod with a factor having the root 0 is [x] 
 
-15/15 passed  (8.5s)
+15/15 passed  (9.1s)

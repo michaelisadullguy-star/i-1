@@ -2,7 +2,9 @@
 # doc 2 line   <hum symbol> := <rhs> | <rhs> | ...  ; <role>          (⍝ starts a comment)
 #   rhs   a spec symbol, or a bin symbol (a numeral such as 11, or .B.)
 #   role  class | value | literal | infixl P | infixr P | infix P | prefix P
-# human statements (one per logical line):  name in Class := expr | name in Class | name(x, y) in A -> B -> C := expr | A subseteq B
+# human statements (one per logical line):  name in Class := expr | name(x, y) in A -> B -> C := expr | A subseteq B
+#   name in Class := sym "name"  a free parameter     name in Class := unknown "name"  a placeholder
+# human terms:  [{(sym "x") in D, sym "y"}] statement  an embedded declaration     {x in D | statement}  {a, b, c}  definition sets
 
 # ---------------------------------------------------------------- doc 2.  entry: list(hum, rhs (character vector), role, prec (integer or NULL)); doc2: list(entries, by_hum)
 doc2_make <- function(entries) {
@@ -82,7 +84,7 @@ unescape <- function(s) {                           # s: code points
   out
 }
 two_char_ops <- list(utf8ToInt(":="), utf8ToInt("|->"), utf8ToInt("->"), utf8ToInt("=="), utf8ToInt("!="), utf8ToInt("++"))
-single_ops <- utf8ToInt("-+*/^(),[]")
+single_ops <- utf8ToInt("-+*/^(),[]{}|")
 
 lex_hum <- function(line0) {
   cs <- str_cps(line0); n <- length(cs)
@@ -140,7 +142,7 @@ hum_logical_lines <- function(text) {
     ln <- if (contains_sub(ln0, "--") && !contains_sub(ln0, "\"")) substr(ln0, 1L, find_sub(ln0, "--") - 1L) else ln0
     cur <- c(cur, " ", ln)
     cps <- str_cps(ln)
-    depth <- depth + (count(cps, 40L) - count(cps, 41L)) + (count(cps, 91L) - count(cps, 93L))
+    depth <- depth + (count(cps, 40L) - count(cps, 41L)) + (count(cps, 91L) - count(cps, 93L)) + (count(cps, 123L) - count(cps, 125L))
     if (depth <= 0L) { flush(); depth <- 0L }
   }
   flush()
@@ -222,6 +224,7 @@ hum_atom <- function(h, ts, i, scope) {
     }
     parse_err("missing ] in list")
   }
+  if (is_op(t, "{")) return(braces(h, ts, i + 1L, scope))
   if (is_op(t, "(")) {
     r <- hum_expr(h, ts, i + 1L, 0L, scope); e <- r[[1L]]; j <- r[[2L]]
     if (j > length(ts)) oob()
@@ -240,6 +243,7 @@ hum_atom <- function(h, ts, i, scope) {
     lit <- if (!(name %in% scope) && !starts_paren) doc2_find(h[[1L]], name, "literal") else NULL
     if (!is.null(lit)) return(list(list("TNum", lit[[2L]][1L]), rj))
     hd <- if ((name %in% scope) || is.null(doc2_find(h[[1L]], name, "value"))) var_(name) else var_(paste0("hum:", name))
+    if (rj <= length(ts) && ts[[rj]][[1L]] == "str") return(list(list("TApp", hd, list(list("TStr", ts[[rj]][[2L]]))), rj + 1L))     # sym "x", unknown "x"
     if (starts_paren) {
       if (rj + 1L <= length(ts) && is_op(ts[[rj + 1L]], ")")) return(list(list("TApp", hd, list()), rj + 2L))
       r <- call_args(h, ts, rj + 1L, scope); return(list(list("TApp", hd, r[[1L]]), r[[2L]]))
@@ -247,6 +251,21 @@ hum_atom <- function(h, ts, i, scope) {
     return(list(hd, rj))
   }
   parse_err(paste0("unexpected ", show_tok(t)))
+}
+# { x in D | φ }, the x of D at which the statement φ is true, is  [{(sym "x") in D}] setb(x, φ);  { a, b, … }  is  enum([a, b, …])
+braces <- function(h, ts, i, scope) {
+  n <- length(ts)
+  close <- function(set, j) if (j <= n && is_op(ts[[j]], "}")) list(set, j + 1L) else parse_err("missing } in a set")
+  if (i + 1L <= n && ts[[i]][[1L]] == "id" && ts[[i + 1L]][[1L]] == "id" && ts[[i + 1L]][[2L]] == "in") {
+    x <- ts[[i]][[2L]]; c <- class_expr(h, ts, i + 2L); j <- c[[2L]]
+    if (!(j <= n && is_op(ts[[j]], "|"))) parse_err(sprintf("write  { %s in <Class> | statement }  for a set,  [{(sym \"%s\") in <Class>}] statement  for an embedded declaration", x, x))
+    b <- hum_expr(h, ts, j + 1L, 0L, c(scope, x))
+    return(close(list("TEmbed", list(list(x, c[[1L]])), app_("hum:setb", list(var_(x), b[[1L]]))), b[[2L]]))
+  }
+  r <- if (i > n || is_op(ts[[i]], "}")) list(list(), i) else list_items(h, ts, i, scope)
+  e <- var_("hum:nil")
+  for (a in rev(r[[1L]])) e <- app_("hum:cons", list(a, e))
+  close(app_("hum:enum", list(e)), r[[2L]])
 }
 list_items <- function(h, ts, i, scope) {
   out <- list()
@@ -265,8 +284,35 @@ call_args <- function(h, ts, i, scope) {
     else parse_err("missing ) in call")
   }
 }
+# [{(sym "x") in D, sym "y", …}] φ: a binder in front of a statement, as far to the right as a λ reaches.  Its operand is a syntactic list of names, each the expression of an independent
+# declaration; a name without a class has the universal domain Code.
+embedded <- function(h, ts, i, scope) {
+  n <- length(ts); names <- list()
+  at <- function(k, o) k <= n && is_op(ts[[k]], o)
+  is_name <- function(k, s) k <= n && ts[[k]][[1L]] == "id" && ts[[k]][[2L]] == s
+  name_at <- function(k) {
+    if (!(is_name(k, "sym") && k + 1L <= n && ts[[k + 1L]][[1L]] == "str")) parse_err("an embedded declaration lists names: [{(sym \"x\") in D, sym \"y\"}] statement")
+    ts[[k + 1L]][[2L]]
+  }
+  repeat {
+    if (at(i, "(")) {
+      x <- name_at(i + 1L)
+      if (!(at(i + 3L, ")") && is_name(i + 4L, "in"))) parse_err(sprintf("write  (sym \"%s\") in <Class>  in an embedded declaration", x))
+      c <- class_expr(h, ts, i + 5L); names[[length(names) + 1L]] <- list(x, c[[1L]]); i <- c[[2L]]
+    } else { x <- name_at(i); names[[length(names) + 1L]] <- list(x, K_("Code")); i <- i + 2L }
+    if (at(i, ",")) i <- i + 1L else break
+  }
+  if (!(at(i, "}") && at(i + 1L, "]"))) parse_err("missing }] in an embedded declaration")
+  if (i + 2L > n) parse_err("an embedded declaration stands in front of a statement")
+  b <- hum_expr(h, ts, i + 2L, 0L, c(scope, vapply(names, function(q) q[[1L]], "")))
+  list(list("TEmbed", names, b[[1L]]), b[[2L]])
+}
 hum_expr <- function(h, ts, i, minprec, scope) {
   if (i > length(ts)) oob()
+  if (is_op(ts[[i]], "[") && i + 1L <= length(ts) && is_op(ts[[i + 1L]], "{")) {      # a declaration when a name  sym "x"  follows, else a list of sets
+    k <- if (i + 2L <= length(ts) && is_op(ts[[i + 2L]], "(")) i + 3L else i + 2L
+    if (k + 1L <= length(ts) && ts[[k]][[1L]] == "id" && ts[[k]][[2L]] == "sym" && ts[[k + 1L]][[1L]] == "str") return(embedded(h, ts, i + 2L, scope))
+  }
   # lambda:  x in Class |-> body
   if (ts[[i]][[1L]] == "id" && i + 1L <= length(ts) && ts[[i + 1L]][[1L]] == "id" && ts[[i + 1L]][[2L]] == "in") {
     c <- class_expr(h, ts, i + 2L); j <- c[[2L]]
@@ -323,7 +369,7 @@ hum_statement <- function(h, line) {
     if (j <= length(ts) && ts[[j]][[1L]] == "id" && ts[[j]][[2L]] == "in") {
       c <- class_expr(h, ts, j + 1L); cls <- c[[1L]]; j3 <- c[[2L]]
       if (j3 > length(ts)) {
-        if (length(params) > 0L) parse_err(sprintf("%s: a declaration without := takes no parameters (an unknown is a number)", name))
+        if (length(params) > 0L) parse_err(sprintf("%s: a declaration without := takes no parameters", name))
         return(list(list("SDecl", spec_name(h, name), cls)))
       }
       if (is_op(ts[[j3]], ":=")) {

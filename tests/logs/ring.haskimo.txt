@@ -21,4 +21,4 @@ PASS  isgroebner: {x^2 + y, x y + 1} is not a Groebner basis (grlex), the reduce
 PASS  idealmember / idealequal: x^3 - x in (x^2 - 1); x - 1 is not; x - z in (x - y, y - z); x - 1 is not; 0 is in every ideal; (x + 1) = (x + 1, x^2 - 1) but not (x^2 - 1) 
 PASS  eliminate: x = y^2, y = y^2 - 1... eliminating x leaves y^2 - y - 1; for (x - y, y - z) eliminating x leaves y - z, eliminating x and y leaves nothing 
 
-21/21 passed  (5.9s)
+21/21 passed  (7.4s)

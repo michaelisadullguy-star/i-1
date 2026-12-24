@@ -165,7 +165,7 @@ def write_cases():
         if f.endswith('.imo'): add(f'err.{f[:-4]}', ['check', rel('tests', 'conformance', 'programs', 'err', f)])
     add('cli.bad-out', ['run', 'examples/hello.hum.imo', '--out', 'nothing'])
     add('cli.n-lines', ['run', 'tests/conformance/programs/misc/stream.hum.imo', '--n', '3'])
-    mdir = os.path.join(pdir, 'misc')                  # hand-written edge cases: literals, comments, sections, errors, unknowns, big numbers
+    mdir = os.path.join(pdir, 'misc')                  # hand-written edge cases: literals, comments, sections, errors, free parameters, big numbers
     for f in sorted(os.listdir(mdir)):
         if f.endswith('.imo'): add(f'misc.{f[:-4]}', ['run', rel('tests', 'conformance', 'programs', 'misc', f), '--n', '6'])
     libs = sorted(f for f in os.listdir(OUT) if f.endswith('.hum.imo'))
@@ -175,6 +175,16 @@ def write_cases():
         add(f'lib.{stem}', ['run', path, '--n', '4'])
         if h % 5 == 0: add(f'lib.{stem}.spec', ['run', path, '--n', '4', '--out', 'spec'])
         if h % 10 == 3: add(f'lib.{stem}.bin', ['run', path, '--n', '4', '--out', 'bin'])
+    # a case written into cases.txt by hand stays, while its program is there, and stands for the generated case of the same program
+    ids, hand = {c[0] for c in L}, []
+    with open(os.path.join(CONF, 'cases.txt'), encoding='utf-8') as f:
+        for ln in f.read().split('\n'):
+            if not ln or ln.startswith('#'): continue
+            cid, flags, args = ln.split('\t')
+            files = [a for a in args.split(' ') if a.endswith('.imo')]
+            if cid not in ids and all(os.path.exists(os.path.join(ROOT, a)) for a in files): hand.append((cid, flags, args.split(' '), files))
+    taken = {a for *_, files in hand for a in files}
+    L = [c for c in L if not (c[0].startswith('misc.') and c[2][1] in taken)] + [h[:3] for h in hand]
     with open(os.path.join(CONF, 'cases.txt'), 'w', encoding='utf-8') as f:
         f.write('# id <TAB> flags <TAB> command line (relative to the repository root); written by pymo/mkconformance.py --cases\n')
         for cid, flags, args in L: f.write(f"{cid}\t{flags}\t{' '.join(args)}\n")

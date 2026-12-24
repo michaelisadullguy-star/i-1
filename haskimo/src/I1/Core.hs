@@ -27,7 +27,7 @@ data V
 
 apply :: V -> V -> V
 apply (Fn f) x = f x
-apply v _ = error ("a value that is not a function was applied: " ++ describe v)
+apply v _ = errorWithoutStackTrace ("a value that is not a function was applied: " ++ describe v)
 
 describe :: V -> String
 describe v = case v of
@@ -50,7 +50,7 @@ type Machine = M.Map String V
 buildMachine :: [(String, Core)] -> Machine
 buildMachine defs = buildMachineWith defs []
 
--- | the same, with some globals given as ready values (the unknowns, whose value is an error)
+-- | the same, with some globals given as ready values (the free parameters and the placeholders, whose value is an error)
 buildMachineWith :: [(String, Core)] -> [(String, V)] -> Machine
 buildMachineWith defs extra = m
   where
@@ -93,7 +93,7 @@ comp glob = go
       let (nf, cf) = go f
           (nx, cx) = go x
           n = max nf nx
-          bad v = error ("a value that is not a function was applied: " ++ describe v)
+          bad v = errorWithoutStackTrace ("a value that is not a function was applied: " ++ describe v)
           run = case (f, x) of
             (CG g, _) -> let fv = glob g in withArg (\_ h -> case fv of Fn k -> k h; v -> bad v) nx cx x
             _ -> withArg (\env h -> case cf env of Fn k -> k h; v -> bad v) nx cx x
@@ -128,7 +128,7 @@ pairCb = Fn (\a -> Fn (\b -> VPair a b))
 toOrd :: V -> Int
 toOrd v = case apply (apply (apply v (VInt 0)) (VInt 1)) (VInt 2) of
   VInt r -> r
-  _ -> error "an ordering was expected"
+  _ -> errorWithoutStackTrace "an ordering was expected"
 
 -- | take a list cell apart: VCons, VNil, or (for an undetermined value) something else
 cellOrNil :: V -> V
@@ -139,22 +139,22 @@ toList :: V -> [Int]
 toList v = case cellOrNil v of
   VCons h t -> (if toBool h then 1 else 0) : toList t
   VNil -> []
-  _ -> error "a list was expected"
+  _ -> errorWithoutStackTrace "a list was expected"
 
 toPair :: V -> (V, V)
 toPair v = case apply v pairCb of
   VPair a b -> (a, b)
-  _ -> error "a pair was expected"
+  _ -> errorWithoutStackTrace "a pair was expected"
 
 -- | element n (from 0) of a stream
 streamNth :: V -> Int -> V
 streamNth v n
   | n <= 0 = case cellOrNil v of
       VCons h _ -> h
-      _ -> error "a stream was expected"
+      _ -> errorWithoutStackTrace "a stream was expected"
   | otherwise = case cellOrNil v of
       VCons _ t -> streamNth t (n - 1)
-      _ -> error "a stream was expected"
+      _ -> errorWithoutStackTrace "a stream was expected"
 
 -- | the digit list (LSB first) as a language value
 listValue :: Machine -> [Int] -> V

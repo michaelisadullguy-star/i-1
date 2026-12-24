@@ -10,7 +10,7 @@
     z  in \R  := pi + e * i
 ```
 
-*i-1* (file extension `.imo`) is a language for writing mathematics down so that it can be **run**: every number is an exact element of ℚ[i], real and complex numbers are lazy streams of such elements, higher-dimensional algebras are built with the Cayley–Dickson construction (and are never collapsed back down), and function spaces of any dimension — including infinite — are ordinary values.  The language has **three interchangeable notations** (binary, specific/unicode and human), connected by two system documents.  A program has an entry point, `main`, and prints its result in any of the three notations; a statement that contains a predicate — a relation between real or complex numbers, which no evaluation can decide, or a relation about an *unknown* — is **simplified by logic, from the definitions**, to its simplest form: `true`, `false`, or its solution set; and the library covers complex analysis, linear algebra, number theory, polynomials, groups, rings, fields and Galois theory, all computed in the language.
+*i-1* (file extension `.imo`) is a language for writing mathematics down so that it can be **run**: every number is an exact element of ℚ[i], real and complex numbers are lazy streams of such elements, higher-dimensional algebras are built with the Cayley–Dickson construction (and are never collapsed back down), and function spaces of any dimension — including infinite — are ordinary values.  The language has **three interchangeable notations** (binary, specific/unicode and human), connected by two system documents.  A program has an entry point, `main`, and prints its result in any of the three notations; a statement that contains a predicate — a relation between real or complex numbers, which no evaluation can decide, or a relation about a *free parameter* — is **simplified by logic, from the definitions**, to its simplest form: `true`, `false`, or its solution set; and the library covers complex analysis, linear algebra, number theory, polynomials, groups, rings, fields and Galois theory, all computed in the language.
 
 ```
 4 * atan(1) == pi                        true      (the same series, written twice)
@@ -64,7 +64,8 @@ pi lt 22/7                               true      (certified error bounds)
 | **Evaluation** | Lazy (call-by-need).  Infinite streams and function spaces are ordinary values. |
 | **ℚ[i] is complete** | Division is total (x ÷ 0 = 0), every closed equation and inequation is decided, every element has one canonical form `⊜` — the axioms are audited in [§11](#11-the-axioms-of-qi-complete-in-every-sense-a-computable-system-can-be) and `docs/axioms.md`. |
 | **Programs** | `main` is the entry point: `i1.py run x.hum.imo` (or just `i1.py x.hum.imo`).  A `String` main is its own output; any other value is printed as a normal-form term in bin, spec or hum — by default in the notation `main` is written in. |
-| **Predicates** | A statement with a predicate is simplified when it is evaluated: `true` if it holds for every value of its unknowns, `false` if for none, otherwise its simplest equivalent form (`x^2 + 1 == 0` over ℂ is `x == -i or x == i`, over ℝ it is `false`).  Closed relations on ℝ[i] are decided from the definitions (expansion, ring normal forms, isomorphism of series, certified bounds) — true, false, or *undetermined*, never a guess. |
+| **Predicates** | A statement with a predicate is simplified when it is evaluated: `true` if it holds for every value of its free parameters, `false` if for none, otherwise its simplest equivalent form (`x^2 + 1 == 0` over ℂ is `x == -i or x == i`, over ℝ it is `false`).  Closed relations on ℝ[i] are decided from the definitions (expansion, ring normal forms, isomorphism of series, certified bounds) — true, false, or *undetermined*, never a guess. |
+| **Sets** | `{x in \RR \| x^2 == 6}` is a value of the class `Cls(\RR)`: a set given by a statement about its elements.  Evaluating it solves the equation, `{-sqrt(6), sqrt(6)}`; `union`, `inter`, `setminus`, `compl` and `member` work on such sets and on written-out ones, `{1, 2, 3}`. |
 | **Mathematical library** | More than 400 named functions in the language itself: complex functions (Γ, ζ, erf, Bessel J and I, elliptic integrals, all inverse trigonometric and hyperbolic functions with cmath's branch cuts …), linear algebra, number theory, polynomials over ℚ and GF(p), groups, rings and Gröbner bases, finite and number fields, Galois groups of low-degree polynomials ([§14](#14-standard-library-reference)). |
 | **One system** | ⊤/⊥ are the digits 1/0: a truth value is a number (`1 + true` is 2), and `+`, `or`, `max`, `union` are one family of operations. |
 
@@ -99,7 +100,8 @@ The commands below run Pymo, the Python core, which needs Python 3.11 or newer (
 # run a program: evaluate its main and print it
 python3 pymo/i1.py examples/main.hum.imo
 python3 pymo/i1.py examples/prove.hum.imo                  # relations on ℝ[i], decided by logic
-python3 pymo/i1.py examples/predicates.hum.imo              # statements with unknowns, simplified to their simplest form
+python3 pymo/i1.py examples/predicates.hum.imo              # statements with free parameters, simplified to their simplest form
+python3 pymo/i1.py examples/sets.hum.imo                    # solution sets and the operations on sets
 python3 pymo/i1.py examples/decode.hum.imo                  # one binary string, several decoding keys (about 40 s)
 python3 pymo/i1.py run examples/main.hum.imo --out spec     # the output notation: bin | spec | hum
 
@@ -114,7 +116,7 @@ python3 pymo/i1.py eval      examples/target.hum.imo z 14
 python3 pymo/i1.py translate examples/target.hum.imo --to spec
 python3 pymo/i1.py translate examples/target.hum.imo --to bin
 
-# run the test-suites (each prints PASS/FAIL lines; together a few minutes).  Nineteen of them also run on Haskimo and Rustimo: add  --core haskimo  or  --core rustimo
+# run the test-suites (each prints PASS/FAIL lines; together a few minutes).  Twenty-seven of them also run on Haskimo and Rustimo: add  --core haskimo  or  --core rustimo
 # (all of them on every core they support:  python3 tests/run_suites.py)
 python3 tests/test_layers.py       # notations, docs, class checker, Char/String, order, quantifiers, analysis
 python3 tests/test_algebra.py      # ℤ[i], ℚ[i], Cayley–Dickson tower, lazy ℝ[i], function spaces
@@ -127,7 +129,9 @@ python3 tests/test_theory.py       # theories: packages of axioms, and the decis
 python3 tests/test_library.py      # the library: arithmetic, lists, analysis, linear algebra, sets (from the human notation)
 python3 tests/test_output.py       # main, the three output notations, round trips
 python3 tests/test_prove.py       # predicates: relations on ℝ[i] decided by logic
-python3 tests/test_predicates.py   # statements: unknowns, the class Prop, the printer in three notations
+python3 tests/test_predicates.py   # statements: free parameters, the class Prop, the printer in three notations
+python3 tests/test_params.py       # declarations: free parameters, embedded declarations, placeholders
+python3 tests/test_sets.py         # definition sets: { x in D | statement }, { a, b, … }, their operations and simplest forms
 python3 tests/test_solve.py        # the simplifier: simplest forms for every domain, against exact arithmetic
 python3 tests/test_poly.py         # polynomials: gcd, resultants, Sturm, real roots, factorisation over ℚ
 python3 tests/test_numtheory.py    # number theory: primes, factoring, congruences, arithmetic functions, partitions
@@ -152,7 +156,7 @@ i-1 has three **interpreters**: a program is read, class-checked and evaluated e
 ```text
 lib/  examples/  docs/*.sbl               the language: the .imo files and the system documents                          shared
 README.md  readme/  docs/*.md             the documentation                                                              shared
-tests/                                    the test suite (tests/conformance and 19 of the 23 suites run on all cores)    shared
+tests/                                    the test suite (tests/conformance and 27 of the 33 suites run on three cores) shared
 pymo/                                     Pymo, the Python core, with the scripts that write the generated files         parallel
 haskimo/                                  Haskimo, the Haskell core                                                      parallel
 rustimo/                                  Rustimo, the Rust core                                                         parallel
@@ -207,7 +211,7 @@ i1 --impl compimo run examples/prove.hum.imo       # it is chosen by name only (
 
 1. **One foundation, everything else defined.**  The Gaussian integers ℤ[i] (binary strings in base i − 1) are the only native domain.  ℚ[i] (pairs of Gaussian integers), ℝ[i] (streams of them), ℕ, ℤ, ℚ, ℝ, `Char`, `String`, lists, pairs, algebras and function spaces are *classes over* ℤ[i], not additional primitives; a class is a decoding key for a binary string ([§6.6](#66-types-are-decoding-keys)).
 2. **Base i − 1.**  Writing numbers in base i − 1 makes the Gaussian integers a free monoid on two digits.  Addition needs a carry that is itself a numeral ([§6.3](#63-addition-with-a-numeral-as-carry)); multiplication by the base is *prepending the digit 0*.
-3. **Laziness instead of limits; logic instead of evaluation.**  A real number is the stream of its approximants, computed on demand.  A relation between reals — or about an unknown — is never decided by evaluating streams: it is simplified by logic, from the definitions ([§13](#13-predicates-relations-simplified-to-their-simplest-form)), and when no rule decides it the answer is *undetermined*.
+3. **Laziness instead of limits; logic instead of evaluation.**  A real number is the stream of its approximants, computed on demand.  A relation between reals — or about a free parameter — is never decided by evaluating streams: it is simplified by logic, from the definitions ([§13](#13-predicates-relations-simplified-to-their-simplest-form)), and when no rule decides it the answer is *undetermined*.
 4. **Dimension is monotone.**  The Cayley–Dickson construction only adds dimensions.  The only conversion between depths is the inclusion *a ↦ (a, 0)*.
 5. **Declare first, then define.**  A symbol without a class declaration cannot be defined or used.  Classes are written as terms in the language itself, and the same line may be repeated to give a symbol several classes (an *overload set*).
 6. **Three notations, one meaning.**  Notation is a *spelling layer*.  Doc 1 and doc 2 are plain data files; translators between notations are mechanical and are tested for exact round trips.

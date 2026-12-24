@@ -10,4 +10,4 @@ PASS  @out in the program overrides the default, --out on the command line overr
 PASS  a function has no normal form: running it is an error, not a guess error: a value of class ℚ[i] → ℚ[i] has no normal form to print (it is a function) 
 PASS  a program without main says so error: this program has no main:  define  main ∶ <class>  (spec),  main in <Class> := …  (hum) 
 
-11/11 passed  (75.6s)
+11/11 passed  (883.4s)

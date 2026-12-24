@@ -1,13 +1,13 @@
 -- | Quote.hs -- the compiler side of statements (port of pymo/quote.py).  A statement — a relation on ℝ[i], a relation or
--- predicate about an unknown, a connective with a statement operand (Types.hs marks them TQuote φ …) — is simplified from
+-- predicate about a free parameter, a connective with a statement operand (Types.hs marks them TQuote φ …) — is simplified from
 -- DEFINITIONS whenever it is evaluated or output, so its checked term φ is replaced by a term that builds φ's CODE at run time:
 --
 --     numeral / Char / String / closed number or Boolean     (𝔮ⁿ value)       — decided directly (a subset of ℚ[i] or 𝔹)
 --     symbol                                                (𝔮ˢ code)        — its doc 1 code (a numeral; a local code for the program's own symbols)
---     unknown x (declared, never defined)                   (𝔮ˢ code of x)   — program-local codes, numbered in DECLARATION order
+--     free parameter x (x ≔ (sym "x"), or x‹D›)             (𝔮ˢ code of x)   — program-local codes, numbered in DECLARATION order
 --     application, λ, bound variable                        (𝔮ᵃ f a) (𝔮ˡ b) (𝔮ᵛ k)   — de Bruijn indices
---     a variable bound outside φ, not a number              (𝔮ᵛ k) with k beyond φ's binders: an unknown, the same for every use
---     a variable bound outside φ, of class Ω                its value (a statement IS its code)
+--     a variable bound outside φ, not a number              (𝔮ᵛ k) with k beyond φ's binders: any value, the same for every use
+--     a variable bound outside φ, of class Ω or Cls D       its value (a statement or a set IS its code)
 --     prop b, decide φ, ∧Ω ∨Ω ¬Ω ⇒Ω ⇔Ω                       transparent: the code of b or φ, and the plain connectives ∧ ∨ ¬ ⇒ ⇔
 --
 -- and the statement becomes  (simplify′ ε⌜⌝ ⌜φ⌝)  where  ε⌜⌝  is one table, for the whole program, of (code, ⌜definition⌝).
@@ -18,7 +18,7 @@ import Control.Monad (foldM, when)
 import Control.Monad.State.Strict
 import Data.List (elemIndex, sortOn)
 import qualified Data.Map.Strict as M
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, isJust)
 import qualified Data.Set as S
 import I1.Base
 import I1.Layers
@@ -39,7 +39,7 @@ data Quoter = Quoter
   { qC :: Checker
   , qDefs :: M.Map String ([String], Term, Ty)     -- ^ program symbol -> (params, body, declared class)
   , qPrelude :: M.Map String ([String], Term)      -- ^ prelude symbol -> (params, body)
-  , qUnknowns :: [(String, Int)]
+  , qFree :: [(String, Int)]
   , qStmt :: S.Set String                          -- ^ definitions that contain a statement
   }
 
@@ -60,9 +60,9 @@ nat k = digits (numeral (toDigits (toInteger k, 0)))
 -- | statements of the program, resolved: (trusted, resolved statement)
 mkQuoter :: Checker -> [(Bool, Maybe Stmt)] -> Doc1 -> (Quoter, Doc1)
 mkQuoter c sts d0 =
-  let defsP = M.fromList [ (n, (ps, b, head (M.findWithDefault [kk "?"] n (cSigs c)))) | (False, Just (Def n ps b)) <- sts ]
+  let defsP = M.fromList [ (n, (ps, b, head (M.findWithDefault [kk "?"] n (cSigs c)))) | (False, Just (Def n ps b)) <- sts, not (isFree c n) ]
       pre = M.fromList [ (n, (ps, b)) | (True, Just (Def n ps b)) <- sts, n `elem` unfold ]
-      unk = [(n, k) | (n, Just k) <- cUnknowns c]
+      unk = [(n, k) | (n, Just k) <- cFree c]
       d1 = foldl (\d (n, _) -> fst (doc1Code d n True)) d0 unk
       stmt = S.fromList [n | (n, (_, b, _)) <- M.toList defsP, hasQuote b]
   in (Quoter c defsP pre unk stmt, d1)
@@ -83,7 +83,7 @@ code name = do
 
 need :: Quoter -> String -> QM ()
 need qr name =
-  when (M.member name (qDefs qr) || M.member name (qPrelude qr) || name `elem` map fst (qUnknowns qr)) $
+  when (M.member name (qDefs qr) || M.member name (qPrelude qr) || name `elem` map fst (qFree qr)) $
     modify (\st -> if name `elem` sNeeded st then st else st { sNeeded = sNeeded st ++ [name] })
 
 isValueClass :: Quoter -> Maybe Ty -> Bool
@@ -123,19 +123,26 @@ q qr t ib outer typed = case t of
         in return (app "𝔮ᵛ" [nat (length names - idx)])
     | Just oc <- lookup n outer ->
         if isValueClass qr (Just oc) then return (app "𝔮ⁿ" [t])
-        else if isProp c oc then return (app "code_rd" [t])
+        else if isProp c oc || isJust (setElem c oc) then return (app "code_rd" [t])
         else return (app "𝔮ᵛ" [nat (length names + 1 + fromMaybe 0 (elemIndex n (map fst outer)))])
-    | n `elem` map fst (qUnknowns qr) -> do
+    | n `elem` map fst (qFree qr) -> do
         need qr n
         cd <- code n
         return (app "𝔮ˢ" [cd])
     | typed && not (M.member n (qDefs qr)) && M.member n (cSigs c) && all (isValueClass qr . Just) (cSigs c M.! n) -> return (app "𝔮ⁿ" [t])
-    | Just (_, _, dcls) <- M.lookup n (qDefs qr), isValueClass qr (Just dcls), not (S.member n (qStmt qr)), not (unknownish c n) ->
+    | Just (_, _, dcls) <- M.lookup n (qDefs qr), isValueClass qr (Just dcls), not (S.member n (qStmt qr)), not (needsFree c n) ->
         return (app "𝔮ⁿ" [t])
     | otherwise -> do
         need qr n
         cd <- code n
         return (app "𝔮ˢ" [cd])
+  TApp (TVar "unknown") _ -> return t                    -- a placeholder: no code, so whoever reads it demands it
+  TApp f@(TVar "setb") [TVar s, phi] | isJust (lookup s (qFree qr)), s `notElem` names -> do        -- (setb x φ) binds x: the code of φ is a λ-code
+    need qr s
+    body <- q qr phi (ib ++ [(s, case M.lookup s (cSigs c) of { Just (d : _) -> Just d; _ -> Nothing })]) outer typed
+    hd <- q qr f ib outer typed
+    cd <- code s
+    return (app "𝔮ᵃ" [app "𝔮ᵃ" [hd, app "𝔮ˢ" [cd]], app "𝔮ˡ" [body]])
   TApp f as
     | typed, TVar fn <- f, fn `elem` transparent, fn `notElem` names, not (locMember fn outer), [a] <- as -> q qr a ib outer typed
     | typed && not (hasRel qr t) && not (freeIn t (S.fromList names))
@@ -148,6 +155,7 @@ q qr t ib outer typed = case t of
     o <- q qr b inner outer typed
     return (iterate (\x -> app "𝔮ˡ" [x]) o !! length ps)
   TAsc _ _ -> throwParse "a statement cannot be written as a code: asc"
+  TEmbed _ _ -> throwParse "a statement cannot be written as a code: embed"
   where
     c = qC qr
     names = map fst ib
@@ -156,7 +164,7 @@ q qr t ib outer typed = case t of
 
 definitionCode :: Quoter -> String -> QM Term
 definitionCode qr name
-  | Just k <- lookup name (qUnknowns qr) = do
+  | Just k <- lookup name (qFree qr) = do
       cd <- code "𝔲"
       return (app "𝔮ᵃ" [app "𝔮ˢ" [cd], app "𝔮ⁿ" [TNum (numeral (toDigits (toInteger k, 0)))]])
   | Just (params, body, cls) <- M.lookup name (qDefs qr) = do
@@ -172,12 +180,19 @@ definitionCode qr name
       return (iterate (\x -> app "𝔮ˡ" [x]) out !! length params)
   | otherwise = throwParse ("no definition for " ++ name ++ " to write as a code")
 
--- | replace every statement φ by  simplify′ ε⌜⌝ ⌜φ⌝
+-- | is the quoted term a set (class Cls D), not a statement?
+isSetTerm :: Quoter -> Term -> Bool
+isSetTerm qr (TApp (TVar h) _)
+  | h `elem` sets = h /= "∈ᶜ"
+  | Just (_, _, k) <- M.lookup h (qDefs qr) = isJust (setElem (qC qr) (snd (chain k)))
+isSetTerm _ _ = False
+
+-- | replace every statement φ by  simplify′ ε⌜⌝ ⌜φ⌝, every set S by  set′ ε⌜⌝ ⌜S⌝
 quoteReplace :: Quoter -> Term -> QM Term
 quoteReplace qr t = case t of
   TQuote e loc -> do
     cd <- q qr e [] loc True
-    return (app "simplify′" [TVar envName, cd])
+    return (app (if isSetTerm qr e then "set′" else "simplify′") [TVar envName, cd])
   TApp f as -> do
     f' <- quoteReplace qr f
     as' <- mapM (quoteReplace qr) as
@@ -189,8 +204,9 @@ quoteReplace qr t = case t of
 quoteTable :: Quoter -> QM Term
 quoteTable qr = do
   entries <- loop 0 []
-  let unkNames = map fst (qUnknowns qr)
-      first = [e | (_, e) <- sortOn (\(n, _) -> fromMaybe 0 (elemIndex n unkNames)) [x | x@(n, _) <- entries, n `elem` unkNames]]
+  let unkNames = map fst (qFree qr)
+      -- in declaration order, the names that set-builders bind before them: {x in D | x + y == 3} is written so
+      first = [e | (_, e) <- sortOn (\(n, _) -> (not (isBinder n), fromMaybe 0 (elemIndex n unkNames))) [x | x@(n, _) <- entries, n `elem` unkNames]]
       rest = [e | (n, e) <- entries, n `notElem` unkNames]
   return (foldr (\e out -> app "∷" [e, out]) (TVar "⊘") (first ++ rest))
   where

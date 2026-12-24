@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  regular expressions: 496/496 tests (2.3s)
+
+496/496 passed  (2.3s)

@@ -128,7 +128,7 @@ def main():
         ("Cayley–Dickson tower with an automatic widening ↑", "q ∶ 𝔻\nq ≔ (⊠𝔻 𝕛 𝕛)\nr ∶ 𝔻\nr ≔ (⊞𝔻 𝕛 11)", True),
         ("class variables join across arguments (𝔗 ℝ and 𝔗 ℝ[i] meet in 𝔗 ℝ[i])", "t ∶ 𝔗 ℝ[i]\nt ≔ (❁ (❀ π) (❀ 𝕫))", True),
         ("narrowing 𝔻 -> ℚ[i] is rejected", "q ∶ ℚ[i]\nq ≔ 𝕛", False),
-        ("a user class with its own subclass fact widens to ℕ", "Foo ∶ 𝒦\n(⊆ Foo ℕ)\nfoo ∶ Foo\nbar ∶ ℕ\nbar ≔ foo", True),
+        ("a user class with its own subclass fact widens to ℕ", "Foo ∶ 𝒦\n(⊆ Foo ℕ)\nfoo ∶ Foo\nfoo ≔ (unknown \"foo\")\nbar ∶ ℕ\nbar ≔ foo", True),
         ("but a ℕ is not a Foo", "Foo ∶ 𝒦\n(⊆ Foo ℕ)\nfoo ∶ Foo\nfoo ≔ 1100", False),
         ("using a class as a value is rejected", "bad2 ∶ ℕ\nbad2 ≔ ℕ", False),
     ]

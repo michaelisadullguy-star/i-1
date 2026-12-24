@@ -12,4 +12,4 @@ PASS  frobeniuspattern (degrees of the factors modulo p, trial division) and isg
 PASS  eisensteinprime / iseisenstein against a direct test of the criterion (13 polynomials) [] 
 PASS  resolventcubic: monic cubic whose roots are alpha1 alpha2 + alpha3 alpha4, alpha1 alpha3 + alpha2 alpha4, alpha1 alpha4 + alpha2 alpha3 (6 quartics, one with a leading coefficient) [] 
 
-12/12 passed  (397.8s)
+12/12 passed  (341.7s)

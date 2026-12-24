@@ -1,6 +1,6 @@
 (* syntax.ml -- the SPEC notation reader of i-1 (port of rustimo/src/syntax.rs).
    spec text -> statements:  Def name params body | Decl name type | Fact term.
-   Named term AST: Num Chr Str Var App Lam (Asc and Quote are made by the human reader and the class checker).
+   Named term AST: Num Chr Str Var App Lam (Asc, Embed and Quote are made by the human reader and the class checker).
    Types: K name args (class constructor application), V name (class variable), F (the flexible class); '->' is the constructor of functions. *)
 open Base
 
@@ -17,6 +17,7 @@ type term =
   | App of term * term list
   | Lam of (string * ty option) list * term
   | Asc of term * ty
+  | Embed of (string * ty) list * term (* [{(sym "x") in D, …}] φ: an embedded declaration in front of a statement *)
   | Quote of term * loc (* a statement (class Omega) with the classes of the variables bound outside it *)
 
 type stmt = Def of string * string list * term | Decl of string * ty | Fact of term
@@ -340,6 +341,34 @@ let num_ast (s : string) : core =
     let den = "1" ^ String.make (String.length y) '0' in
     pair (int_ast bits) (int_ast den)
 
+(* the text of a string literal — written "…", or as the binary notation writes it (∷ (𝕔 n) … ⊘) — and None for any other term *)
+let str_literal (t : term) : string option =
+  let b = Buffer.create 16 in
+  let char = function
+    | Chr k -> Some k
+    | App (Var "𝕔", [ Num s ]) when not (String.contains s '.') -> (
+        let n = String.length s in
+        match val_digits_small (Array.init n (fun i -> if s.[n - 1 - i] = '1' then 1 else 0)) with
+        | Some (re, 0) when re >= 0 && re <= 0x10FFFF -> Some re
+        | _ -> None)
+    | _ -> None
+  in
+  let rec go = function
+    | Str s -> Buffer.add_string b s; true
+    | Var ("⊘" | "hum:nil") -> true
+    | App (Var ("∷" | "hum:cons"), [ c; r ]) -> (match char c with Some k -> add_cp b k; go r | None -> false)
+    | _ -> false
+  in
+  if go t then Some (Buffer.contents b) else None
+
+(* the argument of the term (f a), written with the spec or the human name of f; None when t is not of that form *)
+let applied_to (t : term) (f : string) : term option =
+  match t with App (Var g, [ a ]) when g = f || g = "hum:" ^ f -> Some a | _ -> None
+
+(* The primitive  unknown  (lib/param.imo; rule (unknown), docs/spec §10.1): the checker allows it only on the literal of a declared name, so
+   every (unknown "x") is a global of its own, unknown_g ^ x, whose value is the error  x unknown. *)
+let unknown_g = "unknown "
+
 (* scope: the binders in scope, innermost FIRST *)
 let rec erase (scope : string list) (t : term) : core =
   match t with
@@ -355,16 +384,19 @@ let rec erase (scope : string list) (t : term) : core =
     !r
   | Var nm -> (
       match position (fun x -> x = nm) scope with Some idx -> CV (idx + 1) | None -> CG nm)
-  | App (f, args) ->
-    let acc = ref (erase scope f) in
-    List.iter (fun a -> let x = erase scope a in acc := CA (!acc, x)) args;
-    !acc
+  | App (f, args) -> (
+      match (match applied_to t "unknown" with Some a when not (List.mem "unknown" scope) -> str_literal a | _ -> None) with
+      | Some x -> CG (unknown_g ^ x)
+      | None ->
+        let acc = ref (erase scope f) in
+        List.iter (fun a -> let x = erase scope a in acc := CA (!acc, x)) args;
+        !acc)
   | Lam (ps, b) ->
     let scope' = List.fold_left (fun sc (n, _) -> n :: sc) scope ps in
     let body = ref (erase scope' b) in
     List.iter (fun _ -> body := CL !body) ps;
     !body
-  | Asc (e, _) -> erase scope e
+  | Asc (e, _) | Embed (_, e) -> erase scope e
   | Quote (e, _) -> erase scope e
 
 let erase_def (name : string) (params : string list) (body : term) : string * core =
@@ -403,7 +435,7 @@ let rec pp_term (t : term) : string =
   | Lam (ps, b) ->
     let p = List.map (fun (n, ty) -> match ty with None -> n | Some ty -> n ^ " \xe2\x88\xb6 " ^ pp_type ty) ps in
     "(" ^ String.concat " " p ^ " \xe2\x86\xa6 " ^ pp_term b ^ ")"
-  | Asc (e, _) -> pp_term e
+  | Asc (e, _) | Embed (_, e) -> pp_term e
   | Quote (e, _) -> pp_term e
 
 let pp_statement (s : stmt) : string =
@@ -436,4 +468,5 @@ let rec repr_term (t : term) : string =
         "[" ^ String.concat ", " (List.map (fun (n, ty) -> tup [ py_repr n; (match ty with None -> "None" | Some ty -> repr_ty ty) ]) ps) ^ "]";
         repr_term b ]
   | Asc (e, ty) -> tup [ "'asc'"; repr_term e; repr_ty ty ]
+  | Embed (_, e) -> tup [ "'embed'"; "[]"; repr_term e ]
   | Quote (e, _) -> tup [ "'quote'"; repr_term e ]

@@ -18,16 +18,18 @@
 -- program's context — by the human reader and the class checker, and the resulting spec term is printed.
 {-# LANGUAGE ScopedTypeVariables #-}
 module I1.Output
-  ( Printer(..), modes, undetermined, outputMode, runMain, showValue, termOf
+  ( Printer(..), newPrinter, modes, undetermined, outputMode, runMain, showValue, termOf
   , cellOf, Cell(..), booleanOf
   ) where
 
 import Control.Exception
-import Data.Char (isAlpha)
+import Data.Char (isAlpha, isAlphaNum, isAscii)
 import Data.List (intercalate, isPrefixOf, isSuffixOf, isInfixOf)
+import Data.IORef
 import qualified Data.Map.Strict as M
 import Data.Maybe (fromMaybe)
 import qualified Data.Set as S
+import Control.Monad.State.Strict (runStateT)
 import I1.Base
 import I1.Core
 import I1.Hum
@@ -40,7 +42,7 @@ modes :: [String]
 modes = ["bin", "spec", "hum"]
 
 undetermined :: String
-undetermined = "undetermined: this truth value is neither proved nor refuted — a statement that depends on its unknowns, or a "
+undetermined = "undetermined: this truth value is neither proved nor refuted — a statement that depends on its free parameters, or a "
                ++ "relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)"
 
 data Cell = CCons V V | CNil
@@ -67,7 +69,15 @@ esc q = concatMap f
     f c | c == q = ['\\', c]
         | otherwise = [c]
 
-data Printer = Printer { prP :: Program, prMode :: String, prN :: Int }
+data Printer = Printer
+  { prP :: Program, prMode :: String, prN :: Int
+  , prLocal :: IORef [(String, String)]        -- ^ the symbols x‹D› of the statement that is spelled -> their names in a text that is read again
+  , prOpen :: IORef [String]                   -- ^ the symbols of the set-builders around the code that is being spelled
+  , prRenamed :: IORef (M.Map String String)   -- ^ the symbol that the name of a set-builder in a text is read as -> its symbol
+  }
+
+newPrinter :: Program -> String -> Int -> IO Printer
+newPrinter p mode n = Printer p mode n <$> newIORef [] <*> newIORef [] <*> newIORef M.empty
 
 prC :: Printer -> Checker
 prC = pChecker . prP
@@ -105,7 +115,10 @@ termOf pr v raw = do
       cls = norm c raw
   case cls of
     K hd args
-      | cls == propTy -> statement pr v
+      | cls == propTy || hd == "Cls" -> statement pr v cls        -- a set is the code of its set term
+      | cls == kk "Param" -> do                          -- a formal name prints as the identifier it spells (bin has only the term)
+          s <- textOf pr v
+          return (if prMode pr == "bin" then "(sym \"" ++ esc '"' s ++ "\")" else s)
       | isClass pr raw "𝕊" || (hd == "𝔏" && not (null args) && norm c (head' args) == kk "𝕮") -> do
           s <- textOf pr v
           return ("\"" ++ esc '"' s ++ "\"")
@@ -167,35 +180,49 @@ number pr v cls
       return (if mt == "1" then zt else "(÷ " ++ zt ++ " " ++ mt ++ ")")
 
 -- ---------------------------------------------------------------- statements (class Ω)
-statement :: Printer -> V -> IO String
-statement pr v = do
+statement :: Printer -> V -> Ty -> IO String
+statement pr v cls = do
+  writeIORef (prLocal pr) []
+  writeIORef (prOpen pr) []
+  writeIORef (prRenamed pr) M.empty
   text <- spell pr v
-  if prMode pr == "hum" then return text else reread pr text
+  if prMode pr == "hum" then return text else reread pr text cls
 
--- | the spec term of a human statement, read in the program's context (unknowns declared): the checker chooses ≐ or ≐ᴿ, inserts
+-- | the spec term of a human statement, read in the program's context (free parameters declared): the checker chooses ≐ or ≐ᴿ, inserts
 -- ⇡ and prop, and marks statements — the marks are dropped, the term is what a reader of the output reads back
-reread :: Printer -> String -> IO String
-reread pr text = do
+reread :: Printer -> String -> Ty -> IO String
+reread pr text want = do
   let p = prP pr
       c = pChecker p
+  local <- readIORef (prLocal pr)
+  renamed <- readIORef (prRenamed pr)
   parsed <- try (evaluate (let ts = lexHum text
-                               (term, rest) = humExpr (pHum p) ts 0 S.empty
+                               (term, rest) = humExpr (pHum p) ts 0 (S.fromList (map snd local))
                            in if not (null rest) then throwParse ("unexpected " ++ showTok (head rest)) else (length (show term) `seq` term)))
   term <- case parsed of
     Left (ParseError e) -> throwPrint ("the statement " ++ pyRepr text ++ " cannot be read in the human notation (" ++ e ++ ")")
     Left e -> throwIO e
     Right t -> return t
-  case synth c [] term of
+  -- the names of the symbols x‹D› in the text stand for these symbols
+  case runStateT (elaborate (M.fromList [(a, Just n) | (n, a) <- local]) term) c >>= \(t, c') -> (,) c' <$> synth c' [] t of
     Left e -> throwPrint ("the statement " ++ pyRepr text ++ " does not read back in this program: " ++ e)
-    Right (cls, t) -> case fit c t cls propTy of
-      Nothing -> throwPrint (pyRepr text ++ " reads back as a " ++ showType cls ++ ", not as a statement")
-      Just fitted -> return (ppTerm (stripQuotes fitted))
+    Right (c', (cls, t)) -> case fit c' t cls want of
+      Nothing -> throwPrint (pyRepr text ++ " reads back as a " ++ showType cls ++ ", not as a " ++ (if want == propTy then "statement" else showType want))
+      Just fitted -> return (ppTerm (rename renamed (stripQuotes fitted)))
 
 stripQuotes :: Term -> Term
 stripQuotes t = case t of
   TQuote e _ -> stripQuotes e
   TApp f as -> TApp (stripQuotes f) (map stripQuotes as)
   TLam ps b -> TLam ps (stripQuotes b)
+  _ -> t
+
+-- | the term with the symbols m[n] for the symbols n
+rename :: M.Map String String -> Term -> Term
+rename m t = case t of
+  TVar n -> TVar (M.findWithDefault n n m)
+  TApp f as -> TApp (rename m f) (map (rename m) as)
+  TLam ps b -> TLam ps (rename m b)
   _ -> t
 
 -- | the remark printed after a stream element (none in bin: the binary notation has no comments)
@@ -251,7 +278,8 @@ nodeOf v = do
     Right (VCV k) -> return (NV k)
     Right _ -> notACode
     Left (e :: SomeException) -> case fromException e of
-      Just (UnknownError m) -> throwIO (UnknownError m)
+      Just (DemandError m) -> throwIO (DemandError m)
+      Just (PlaceholderError m) -> throwIO (PlaceholderError m)
       _ -> notACode
   where notACode = throwPrint "a statement whose code is not a code (undetermined, or not built by the simplifier)"
 
@@ -296,8 +324,13 @@ go pr v formula = do
           nm <- symbolName pr c
           appPiece pr nm args formula
         _ -> throwPrint "a statement applies something that is not a symbol (a λ): it has no human spelling"
-    _ -> throwPrint "a statement contains a λ or a bound variable: it has no human spelling yet"
+    NV k -> do                                             -- the name a set-builder binds: chosen by builder
+      n' <- length <$> readIORef (prOpen pr)
+      let i = fromInteger (fst (giOf k))
+      if i >= 1 && i <= n' then return ([hole (n' - i)], 10, "atom") else noSpelling
+    NL _ -> noSpelling
   where
+    noSpelling = throwPrint "a statement contains a λ or a bound variable: it has no human spelling yet"
     spine (NA f a) acc = do
       f' <- nodeOf f
       spine f' (a : acc)
@@ -340,12 +373,18 @@ appPiece pr name args formula
   | name `elem` ["¬", "¬Ω"] && k == 1 = do
       a <- go pr (head args) True
       return ("not " ++ par a 4 [], 4, "not")
-  | otherwise = generic
+  | name == "setb" && k == 2 = do
+      t <- builder pr (args !! 0) (args !! 1)
+      return (t, 10, "atom")
+  | name `elem` enums && k == 1 = do
+      (t, _, _) <- go pr (head args) False
+      if "[" `isPrefixOf` t then return ("{" ++ init (drop 1 t) ++ "}", 10, "atom") else spelled
+  | otherwise = spelled
   where
     k = length args
+    spelled = maybe (own pr name) (return . eHum) entry >>= generic
     sub = name `elem` formulaArgs
     entry = M.lookup name (revTable pr)
-    h = maybe name eHum entry
     role = maybe "value" eRole entry
     listLoop rest acc = do
       n <- nodeOf rest
@@ -369,7 +408,7 @@ appPiece pr name args formula
             _ -> bad
         _ -> bad
     bad = throwPrint "a list code that does not end in ⊘"
-    generic
+    generic h
       | role `elem` ["infixl", "infixr", "infix"] && k == 2 = do
           let p' = fromMaybe 0 (entry >>= ePrec)
           a <- go pr (args !! 0) sub
@@ -395,6 +434,61 @@ appPiece pr name args formula
     head' [] = ' '
     head' (x : _) = x
 
+-- | stands for the bound name of the i-th open set-builder in a text that is not finished
+hole :: Int -> Char
+hole i = toEnum (0xE000 + i)
+
+-- | is x one of the words of the text?
+hasWord :: String -> String -> Bool
+hasWord x text = case dropWhile (not . word) text of
+  "" -> False
+  t -> let (w, rest) = span word t in w == x || hasWord x rest
+  where word ch = isAscii ch && isAlphaNum ch || ch == '_' || (ch >= '\x80' && not (ch >= '\xE000' && ch < '\xE100'))
+
+-- | { x in D | φ }: the bound name is x, or x_2, x_3, … (a name that nothing else in φ has) when φ mentions another x
+builder :: Printer -> V -> V -> IO String
+builder pr sym phi = do
+  n <- nodeOf sym
+  b <- nodeOf phi
+  (s, body) <- case (n, b) of
+    (NS c, NL body) -> do { s <- symbolName pr c; return (s, body) }
+    _ -> throwPrint "a set-builder without a symbol"
+  around <- readIORef (prOpen pr)
+  writeIORef (prOpen pr) (around ++ [s])
+  (t, _, _) <- go pr body True
+  writeIORef (prOpen pr) around
+  let base = baseName s
+      sigs = cSigs (prC pr)
+      d = case M.lookup s sigs of { Just (k : _) -> k; _ -> F }
+      names = base : [base ++ "_" ++ show k | k <- [2 :: Int ..], not (any (`elem` "01") (show k)), not (M.member (base ++ "_" ++ show k) sigs)]
+      x = head [a | a <- names, not (hasWord a t)]
+  if prMode pr /= "hum" && or [o == s && hole i `elem` t | (i, o) <- zip [0 ..] around]
+    then throwPrint ("a set-builder about " ++ base ++ " mentions the " ++ base ++ " of the one around it: it has no spec term")
+    else modifyIORef (prRenamed pr) (M.insert (binderName x d) s)
+  return ("{" ++ x ++ " in " ++ humClass pr d ++ " | " ++ concatMap (\ch -> if ch == hole (length around) then x else [ch]) t ++ "}")
+
+-- | the human spelling of a class (reverse doc 2; the last name when there are several: \\CC, not \\R)
+humClass :: Printer -> Ty -> String
+humClass pr c = case c of
+  K n as ->
+    let name = head ([eHum e | e <- reverse (d2Entries (pDoc2 (prP pr))), eRole e == "class", eRhs e == [n]] ++ [n])
+    in if null as then name else name ++ "(" ++ intercalate ", " (map (humClass pr) as) ++ ")"
+  _ -> showType c
+
+-- | the text of a symbol of the program: its name, or for x‹D› the name x — when the text is read again, a name that nothing else has
+own :: Printer -> String -> IO String
+own pr name
+  | x == name || prMode pr == "hum" = return x
+  | otherwise = do
+      local <- readIORef (prLocal pr)
+      case lookup name local of
+        Just a -> return a
+        Nothing -> do
+          let a = head [b | k <- [length local ..], let b = x ++ "_" ++ show k, not (M.member b (cSigs (prC pr))), b `notElem` map snd local]
+          writeIORef (prLocal pr) (local ++ [(name, a)])
+          return a
+  where x = baseName name
+
 -- | reverse doc 2: the first entry that has the spec symbol on its right
 revTable :: Printer -> M.Map String Entry
 revTable pr = M.fromListWith (\_ old -> old)
@@ -408,11 +502,11 @@ outputMode p override name = case override of
     Just m -> m
     Nothing -> M.findWithDefault "spec" name (pNotationOf p)
 
--- | evaluate `main` and write its output; returns the output notation used.  An unknown whose value is needed is reported
--- (PrintError), as an undetermined truth value is.
+-- | evaluate `main` and write its output; returns the output notation used.  A free parameter whose value is
+-- demanded is reported (PrintError), as an undetermined truth value is; a placeholder ends the run (PlaceholderError).
 runMain :: Program -> Maybe String -> Maybe Int -> (String -> IO ()) -> IO String
 runMain p mode0 n write =
-  handle (\e -> case e of UnknownError m -> throwIO (PrintError m); _ -> throwIO e) body
+  handle (\e -> case e of DemandError m -> throwIO (PrintError m); _ -> throwIO e) body
   where
     body = do
       let c = pChecker p
@@ -422,8 +516,8 @@ runMain p mode0 n write =
         Just (cls : _) -> do
           let mode = outputMode p mode0 "main"
               v = pval p "main"
-              pr = Printer p mode (fromMaybe 10 n)
               c0 = norm c cls
+          pr <- newPrinter p mode (fromMaybe 10 n)
           if leq c cls (kk "𝕊")
             then do
               let loop CNil = return ()

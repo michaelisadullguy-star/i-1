@@ -2,10 +2,11 @@
    (port of rustimo/src/base.rs). *)
 
 (* ---------------------------------------------------------------- errors of the host *)
-type err = Parse of string | Unknown of string | Print of string | Eval of string
+(* Demand: the value of a free parameter was demanded; Placeholder: a definition by `unknown` was (the text is the whole diagnostic: x unknown) *)
+type err = Parse of string | Demand of string | Placeholder of string | Print of string | Eval of string
 exception Err of err
 
-let err_text = function Parse m | Unknown m | Print m | Eval m -> m
+let err_text = function Parse m | Demand m | Placeholder m | Print m | Eval m -> m
 let parse_err m = raise (Err (Parse m))
 let print_err m = raise (Err (Print m))
 

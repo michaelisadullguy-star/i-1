@@ -823,12 +823,13 @@
 | `¬Ω` | `.10010110110.` | `not (prefix)` | `Ω → Ω` | negation of a statement (simplified) |
 | `⇒Ω` | `.10010110111.` | `implies` | `Ω → Ω → Ω` | implication between statements (simplified together) |
 | `⇔Ω` | `.10010111000.` | `iff` | `Ω → Ω → Ω` | equivalence of statements (simplified together) |
-| `code_rd` | `.10010111001.` |  | `Ω → 𝔔` | the code of a statement (a statement is its code; helper of the compiler) |
+| `code_rd` | `.10010111001.` |  | `Ω → 𝔔`<br>`(Cls α) → 𝔔` | the code of a statement (a statement is its code; helper of the compiler) |
 
 ### The simplifier — every statement reduced to its simplest form (`lib/solve.imo`)
 
 | spec | bin | human | class | meaning |
 |:--:|:--|:--|:--|:--|
+| `dj_sv` | `.110100001000.` |  | `α → (𝔏 α)` | the alternatives |
 | `simplify′` | `.111110001.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → Ω` | the simplest form of the statement ξ (a code), given the table ε of the definitions it uses |
 
 ### Types as decoding keys (`lib/codec.imo`)
@@ -1143,6 +1144,7 @@
 | `psubst` | `.101011111011.` |  | `(Term → Poly) → Poly → Poly` | replace every atom by a polynomial |
 | `acdeep` | `.101000110010.` |  | `Env → Term → Term` | the laws of the operators applied everywhere, bottom-up |
 | `monosign` | `.101000110101.` |  | `𝔹 → α → ℕ` | the sign of one term c·m: 2 non-negative, 1 non-positive, 4 unknown (a zero-degree term is a number) |
+| `pfsign′` | `.101101110001.` |  | `Env → Poly → ℕ` | the sign by the signs of the monomials: 3 positive, 2 non-negative, 1 non-positive, 0 negative, 4 unknown (a polynomial that is not zero) |
 | `pfsign` | `.101000111000.` |  | `Env → Poly → ℕ` | the sign of a polynomial that is not zero: by its monomials, and for polynomials of degree 2 by an exact positive semidefiniteness test (lib/psd.imo) |
 | `hasconst` | `.101000111010.` |  | `Poly → 𝔹` | is there a term of degree 0 (it comes last) |
 
@@ -1247,6 +1249,234 @@
 | `probmt` | `.101101011011.` |  | `(𝔏 Term) → (𝔏 (𝔓 Poly ℕ))` | the minterm probabilities are ≥ 0 and their sum is 1 |
 | `probprep` | `.101100011010.` |  | `Env → (𝔏 (𝔓 Poly ℕ)) → (𝔏 (𝔓 Poly ℕ))` | rows over the probabilities of intersections, written over the probabilities of the minterms (up to five events) |
 
+### The Gregorian calendar (`lib/calendar.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `isleap` | `.101101111011.` | `isleap` | `ℤ → 𝔹` |  |
+| `yearlen` | `.101101111100.` | `yearlen` | `ℤ → ℤ` |  |
+| `monthlen` | `.101101111101.` | `monthlen` | `ℤ → ℤ → ℤ` |  |
+| `daysbefore` | `.101101111110.` | `daysbefore` | `ℤ → ℤ → ℤ` |  |
+| `isvalid` | `.101101111111.` | `isvalid` | `ℤ → ℤ → ℤ → 𝔹` |  |
+| `dayofyear` | `.101110000000.` | `dayofyear` | `ℤ → ℤ → ℤ → ℤ` |  |
+| `daynumber` | `.101110000001.` | `daynumber` | `ℤ → ℤ → ℤ → ℤ` |  |
+| `fromdaynumber` | `.101110001000.` | `fromdaynumber` | `ℤ → (𝔓 ℤ (𝔓 ℤ ℤ))` |  |
+| `weekday` | `.101110001001.` | `weekday` | `ℤ → ℤ` |  |
+| `weekdayof` | `.101110001010.` | `weekdayof` | `ℤ → ℤ → ℤ → ℤ` |  |
+| `datediff` | `.101110001011.` | `datediff` | `ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ` |  |
+| `adddays` | `.101110010010.` | `adddays` | `ℤ → ℤ → ℤ → ℤ → (𝔓 ℤ (𝔓 ℤ ℤ))` |  |
+| `isoyear` | `.101110010011.` | `isoyear` | `ℤ → ℤ` |  |
+| `isoweek` | `.101110010100.` | `isoweek` | `ℤ → ℤ` |  |
+| `easter` | `.101110011001.` | `easter` | `ℤ → (𝔓 ℤ ℤ)` |  |
+| `monthname` | `.101110011010.` | `monthname` | `ℕ → 𝕊` |  |
+| `dayname` | `.101110011011.` | `dayname` | `ℕ → 𝕊` |  |
+| `isodate` | `.101110011100.` | `isodate` | `ℕ → ℕ → ℕ → 𝕊` |  |
+| `parseisodate` | `.101110011110.` | `parseisodate` | `𝕊 → (𝔏 (𝔓 ℕ (𝔓 ℕ ℕ)))` |  |
+
+### Graphs (`lib/graph.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `digraph` | `.101110100010.` | `digraph` | `(𝔏 ℤ[i]) → (𝔏 (𝔓 ℤ[i] ℤ[i])) → (Dict (𝔏 ℤ[i]))` |  |
+| `ugraph` | `.101110100100.` | `ugraph` | `(𝔏 ℤ[i]) → (𝔏 (𝔓 ℤ[i] ℤ[i])) → (Dict (𝔏 ℤ[i]))` |  |
+| `neighbors` | `.101110100101.` | `neighbors` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → (𝔏 ℤ[i])` |  |
+| `vertices` | `.101110100110.` | `vertices` | `(Dict (𝔏 ℤ[i])) → (𝔏 ℤ[i])` |  |
+| `degree` | `.101110100111.` | `degree` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → ℕ` |  |
+| `edges` | `.101110101000.` | `edges` | `(Dict (𝔏 ℤ[i])) → (𝔏 (𝔓 ℤ[i] ℤ[i]))` |  |
+| `reversed` | `.101110101001.` | `reversed` | `(Dict (𝔏 ℤ[i])) → (Dict (𝔏 ℤ[i]))` |  |
+| `bfs` | `.101110101110.` | `bfs` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → (𝔏 ℤ[i])` |  |
+| `dfs` | `.101110110001.` | `dfs` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → (𝔏 ℤ[i])` |  |
+| `reachable` | `.101110110010.` | `reachable` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → ℤ[i] → 𝔹` |  |
+| `components` | `.101110110100.` | `components` | `(Dict (𝔏 ℤ[i])) → (𝔏 (𝔏 ℤ[i]))` |  |
+| `distances` | `.101110111000.` | `distances` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → (Dict ℤ)` |  |
+| `shortestpath` | `.101110111101.` | `shortestpath` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → ℤ[i] → (𝔏 (𝔏 ℤ[i]))` |  |
+| `toposort` | `.101111000000.` | `toposort` | `(Dict (𝔏 ℤ[i])) → (𝔏 ℤ[i])` |  |
+| `isacyclic` | `.101111000001.` | `isacyclic` | `(Dict (𝔏 ℤ[i])) → 𝔹` |  |
+| `isbipartite` | `.101111000100.` | `isbipartite` | `(Dict (𝔏 ℤ[i])) → 𝔹` |  |
+| `isconnected` | `.101111000101.` | `isconnected` | `(Dict (𝔏 ℤ[i])) → 𝔹` |  |
+| `wdigraph` | `.101111001000.` | `wdigraph` | `(𝔏 ℤ[i]) → (𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ))) → (Dict (𝔏 (𝔓 ℤ[i] ℚ)))` |  |
+| `wugraph` | `.101111001001.` | `wugraph` | `(𝔏 ℤ[i]) → (𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ))) → (Dict (𝔏 (𝔓 ℤ[i] ℚ)))` |  |
+| `dijkstra` | `.101111001110.` | `dijkstra` | `(Dict (𝔏 (𝔓 ℤ[i] ℚ))) → ℤ[i] → (Dict ℚ)` |  |
+| `kruskal` | `.101111010001.` | `kruskal` | `(𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ))) → (𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ)))` |  |
+| `mstweight` | `.101111010010.` | `mstweight` | `(𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ))) → ℚ` |  |
+
+### Exact statistics on lists of rational numbers (`lib/stats.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `total` | `.101111010100.` | `total` | `(𝔏 ℚ) → ℚ` |  |
+| `average` | `.101111010101.` | `average` | `(𝔏 ℚ) → ℚ` |  |
+| `spread` | `.101111010110.` | `spread` | `(𝔏 ℚ) → ℚ` |  |
+| `median` | `.101111011000.` | `median` | `(𝔏 ℚ) → ℚ` |  |
+| `modes` | `.101111011001.` | `modes` | `(𝔏 ℚ) → (𝔏 ℚ)` |  |
+| `variance` | `.101111011010.` | `variance` | `(𝔏 ℚ) → ℚ` |  |
+| `svariance` | `.101111011011.` | `svariance` | `(𝔏 ℚ) → ℚ` |  |
+| `quantile` | `.101111011110.` | `quantile` | `ℚ → (𝔏 ℚ) → ℚ` |  |
+| `iqr` | `.101111011111.` | `iqr` | `(𝔏 ℚ) → ℚ` |  |
+| `covariance` | `.101111100000.` | `covariance` | `(𝔏 ℚ) → (𝔏 ℚ) → ℚ` |  |
+| `correlation2` | `.101111100010.` | `correlation2` | `(𝔏 ℚ) → (𝔏 ℚ) → ℚ` |  |
+| `linreg` | `.101111100011.` | `linreg` | `(𝔏 ℚ) → (𝔏 ℚ) → (𝔓 ℚ ℚ)` |  |
+| `cumsum` | `.101111100100.` | `cumsum` | `(𝔏 ℚ) → (𝔏 ℚ)` |  |
+| `movingavg` | `.101111100101.` | `movingavg` | `ℕ → (𝔏 ℚ) → (𝔏 ℚ)` |  |
+| `weightedmean` | `.101111100110.` | `weightedmean` | `(𝔏 ℚ) → (𝔏 ℚ) → ℚ` |  |
+| `ranks` | `.101111100111.` | `ranks` | `(𝔏 ℚ) → (𝔏 ℚ)` |  |
+
+### Plane geometry with exact rational coordinates (`lib/geom.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `ptx` | `.101111101001.` | `ptx` | `(𝔓 ℚ ℚ) → ℚ` |  |
+| `pty` | `.101111101010.` | `pty` | `(𝔓 ℚ ℚ) → ℚ` |  |
+| `vsub2` | `.101111101011.` | `vsub2` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ)` |  |
+| `vadd2` | `.101111101100.` | `vadd2` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ)` |  |
+| `vscale2` | `.101111101101.` | `vscale2` | `ℚ → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ)` |  |
+| `dotp` | `.101111101110.` | `dotp` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `crossp` | `.101111101111.` | `crossp` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `dist2` | `.101111110000.` | `dist2` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `cross3` | `.101111110001.` | `cross3` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `orient` | `.101111110010.` | `orient` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℤ` |  |
+| `triarea2` | `.101111110011.` | `triarea2` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `iscollinear` | `.101111110100.` | `iscollinear` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → 𝔹` |  |
+| `midpoint` | `.101111110101.` | `midpoint` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ)` |  |
+| `centroid` | `.101111110110.` | `centroid` | `(𝔏 (𝔓 ℚ ℚ)) → (𝔓 ℚ ℚ)` |  |
+| `bbox` | `.101111110111.` | `bbox` | `(𝔏 (𝔓 ℚ ℚ)) → (𝔓 (𝔓 ℚ ℚ) (𝔓 ℚ ℚ))` |  |
+| `onsegment` | `.101111111000.` | `onsegment` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → 𝔹` |  |
+| `segmentsintersect` | `.101111111001.` | `segmentsintersect` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → 𝔹` |  |
+| `lineintersection` | `.101111111010.` | `lineintersection` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔏 (𝔓 ℚ ℚ))` |  |
+| `circumcenter` | `.101111111011.` | `circumcenter` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔏 (𝔓 ℚ ℚ))` |  |
+| `polyarea2` | `.101111111101.` | `polyarea2` | `(𝔏 (𝔓 ℚ ℚ)) → ℚ` |  |
+| `polyarea` | `.101111111110.` | `polyarea` | `(𝔏 (𝔓 ℚ ℚ)) → ℚ` |  |
+| `signedarea2` | `.101111111111.` | `signedarea2` | `(𝔏 (𝔓 ℚ ℚ)) → ℚ` |  |
+| `polyperimeter2` | `.110000000000.` | `polyperimeter2` | `(𝔏 (𝔓 ℚ ℚ)) → (𝔏 ℚ)` |  |
+| `inpolygon` | `.110000000011.` | `inpolygon` | `(𝔓 ℚ ℚ) → (𝔏 (𝔓 ℚ ℚ)) → ℤ` |  |
+| `isconvex` | `.110000000100.` | `isconvex` | `(𝔏 (𝔓 ℚ ℚ)) → 𝔹` |  |
+| `convexhull` | `.110000001001.` | `convexhull` | `(𝔏 (𝔓 ℚ ℚ)) → (𝔏 (𝔓 ℚ ℚ))` |  |
+| `closestpair2` | `.110000001010.` | `closestpair2` | `(𝔏 (𝔓 ℚ ℚ)) → ℚ` |  |
+
+### Regular expressions by Brzozowski derivatives (`lib/regex.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `rxempty` | `.110000010000.` | `rxempty` | `Term` |  |
+| `rxeps` | `.110000010001.` | `rxeps` | `Term` |  |
+| `rxchar` | `.110000010010.` | `rxchar` | `𝕮 → Term` |  |
+| `rxrange` | `.110000010011.` | `rxrange` | `𝕮 → 𝕮 → Term` |  |
+| `rxclass` | `.110000010101.` | `rxclass` | `ℕ → (𝔏 Term) → Term` |  |
+| `rxany` | `.110000010111.` | `rxany` | `Term` |  |
+| `rxcat` | `.110000011000.` | `rxcat` | `Term → Term → Term` |  |
+| `rxalt` | `.110000011001.` | `rxalt` | `Term → Term → Term` |  |
+| `rxstar` | `.110000011010.` | `rxstar` | `Term → Term` |  |
+| `rxnullable` | `.110000011011.` | `rxnullable` | `Term → 𝔹` |  |
+| `rxderiv` | `.110000011110.` | `rxderiv` | `𝕮 → Term → Term` |  |
+| `rxderivs` | `.110000011111.` | `rxderivs` | `𝕊 → Term → Term` |  |
+| `rxmatches` | `.110000100000.` | `rxmatches` | `Term → 𝕊 → 𝔹` |  |
+| `rxparse` | `.110000101111.` | `rxparse` | `𝕊 → Term` |  |
+| `rxfull` | `.110000110000.` | `rxfull` | `𝕊 → 𝕊 → 𝔹` |  |
+| `rxprefix` | `.110000110100.` | `rxprefix` | `𝕊 → 𝕊 → (𝔏 ℕ)` |  |
+| `rxsearch` | `.110000110110.` | `rxsearch` | `𝕊 → 𝕊 → (𝔏 (𝔓 ℕ ℕ))` |  |
+| `rxfindall` | `.110000111000.` | `rxfindall` | `𝕊 → 𝕊 → (𝔏 𝕊)` |  |
+| `rxreplace` | `.110000111010.` | `rxreplace` | `𝕊 → 𝕊 → 𝕊 → 𝕊` |  |
+| `rxsplit` | `.110000111100.` | `rxsplit` | `𝕊 → 𝕊 → (𝔏 𝕊)` |  |
+
+### Encodings and checksums (`lib/encode.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `binand` | `.110000111110.` | `binand` | `ℕ → ℕ → ℕ` |  |
+| `binor` | `.110000111111.` | `binor` | `ℕ → ℕ → ℕ` |  |
+| `binxor` | `.110001000000.` | `binxor` | `ℕ → ℕ → ℕ` |  |
+| `binshl` | `.110001000001.` | `binshl` | `ℕ → ℕ → ℕ` |  |
+| `binshr` | `.110001000010.` | `binshr` | `ℕ → ℕ → ℕ` |  |
+| `graycode` | `.110001000011.` | `graycode` | `ℕ → ℕ` |  |
+| `fromgray` | `.110001000100.` | `fromgray` | `ℕ → ℕ` |  |
+| `utf8bytes` | `.110001000110.` | `utf8bytes` | `𝕊 → (𝔏 ℕ)` |  |
+| `utf8string` | `.110001001101.` | `utf8string` | `(𝔏 ℕ) → (𝔏 𝕊)` |  |
+| `hexencode` | `.110001001111.` | `hexencode` | `(𝔏 ℕ) → 𝕊` |  |
+| `hexdecode` | `.110001010001.` | `hexdecode` | `𝕊 → (𝔏 (𝔏 ℕ))` |  |
+| `base64encode` | `.110001010100.` | `base64encode` | `(𝔏 ℕ) → 𝕊` |  |
+| `base64decode` | `.110001011001.` | `base64decode` | `𝕊 → (𝔏 (𝔏 ℕ))` |  |
+| `percentencode` | `.110001011100.` | `percentencode` | `𝕊 → 𝕊` |  |
+| `percentdecode` | `.110001011110.` | `percentdecode` | `𝕊 → (𝔏 𝕊)` |  |
+| `adler32` | `.110001100000.` | `adler32` | `(𝔏 ℕ) → ℕ` |  |
+| `crc32` | `.110001100111.` | `crc32` | `(𝔏 ℕ) → ℕ` |  |
+| `luhncheck` | `.110001101011.` | `luhncheck` | `𝕊 → 𝔹` |  |
+| `luhndigit` | `.110001101100.` | `luhndigit` | `𝕊 → ℕ` |  |
+| `numwords` | `.110001110011.` | `numwords` | `ℕ → 𝕊` |  |
+| `vigenere` | `.110001111011.` | `vigenere` | `𝕊 → 𝕊 → 𝕊` |  |
+| `unvigenere` | `.110001111100.` | `unvigenere` | `𝕊 → 𝕊 → 𝕊` |  |
+
+### Pseudo-random numbers as pure functions of an explicit state, low-discrepancy sequences, and hash functions (`lib/prng.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `minstd` | `.110001111101.` | `minstd` | `ℕ → ℕ` |  |
+| `lcgansi` | `.110001111110.` | `lcgansi` | `ℕ → ℕ` |  |
+| `lcgmmix` | `.110001111111.` | `lcgmmix` | `ℕ → ℕ` |  |
+| `xorshift32` | `.110010001000.` | `xorshift32` | `ℕ → ℕ` |  |
+| `xorshift64` | `.110010001001.` | `xorshift64` | `ℕ → ℕ` |  |
+| `prngstream` | `.110010001100.` | `prngstream` | `(ℕ → ℕ) → ℕ → ℕ → (𝔏 ℕ)` |  |
+| `prngbelow` | `.110010001110.` | `prngbelow` | `(ℕ → ℕ) → ℕ → ℕ → ℕ → (𝔏 ℕ)` |  |
+| `shuffle` | `.110010010001.` | `shuffle` | `(ℕ → ℕ) → ℕ → (𝔏 α) → (𝔏 α)` |  |
+| `sample` | `.110010010010.` | `sample` | `(ℕ → ℕ) → ℕ → ℕ → (𝔏 α) → (𝔏 α)` |  |
+| `choice` | `.110010010011.` | `choice` | `(ℕ → ℕ) → ℕ → (𝔏 α) → (𝔏 α)` |  |
+| `vandercorput` | `.110010010100.` | `vandercorput` | `ℕ → ℕ → ℚ` |  |
+| `halton` | `.110010010101.` | `halton` | `ℕ → (𝔓 ℚ ℚ)` |  |
+| `fnvhash32` | `.110010010110.` | `fnvhash32` | `(𝔏 ℕ) → ℕ` |  |
+| `fnvhash64` | `.110010010111.` | `fnvhash64` | `(𝔏 ℕ) → ℕ` |  |
+| `djbhash` | `.110010011000.` | `djbhash` | `(𝔏 ℕ) → ℕ` |  |
+
+### Enumerative combinatorics: triangles of numbers, lists of combinatorial objects, permutations as numbers (`lib/combin.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `pascalrow` | `.110010011110.` | `pascalrow` | `ℕ → (𝔏 ℕ)` |  |
+| `pascaltriangle` | `.110010100000.` | `pascaltriangle` | `ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `multinomial` | `.110010100001.` | `multinomial` | `(𝔏 ℕ) → ℕ` |  |
+| `multichoose` | `.110010100011.` | `multichoose` | `ℕ → ℕ → ℕ` |  |
+| `fallingfactorial` | `.110010100100.` | `fallingfactorial` | `ℕ → ℕ → ℕ` |  |
+| `risingfactorial` | `.110010100101.` | `risingfactorial` | `ℕ → ℕ → ℕ` |  |
+| `derangements` | `.110010100110.` | `derangements` | `ℕ → ℕ` |  |
+| `rencontres` | `.110010100111.` | `rencontres` | `ℕ → ℕ → ℕ` |  |
+| `eulerianrow` | `.110010101010.` | `eulerianrow` | `ℕ → (𝔏 ℕ)` |  |
+| `eulerian` | `.110010101011.` | `eulerian` | `ℕ → ℕ → ℕ` |  |
+| `narayana` | `.110010101100.` | `narayana` | `ℕ → ℕ → ℕ` |  |
+| `motzkin` | `.110010101101.` | `motzkin` | `ℕ → ℕ` |  |
+| `schroeder` | `.110010101110.` | `schroeder` | `ℕ → ℕ` |  |
+| `compositions` | `.110010101111.` | `compositions` | `ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `partitionlist` | `.110010110001.` | `partitionlist` | `ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `dyckpaths` | `.110010110011.` | `dyckpaths` | `ℕ → (𝔏 𝕊)` |  |
+| `lyndonwords` | `.110010110111.` | `lyndonwords` | `ℕ → ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `lehmer` | `.110010111000.` | `lehmer` | `(𝔏 ℕ) → (𝔏 ℕ)` |  |
+| `unlehmer` | `.110010111101.` | `unlehmer` | `(𝔏 ℕ) → (𝔏 ℕ)` |  |
+| `permrank` | `.110010111111.` | `permrank` | `(𝔏 ℕ) → ℕ` |  |
+| `permunrank` | `.110011000001.` | `permunrank` | `ℕ → ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `nextperm` | `.110011000010.` | `nextperm` | `(𝔏 ℕ) → (𝔏 (𝔏 ℕ))` |  |
+| `inversions` | `.110011000011.` | `inversions` | `(𝔏 ℕ) → ℕ` |  |
+| `descents` | `.110011000100.` | `descents` | `(𝔏 ℕ) → ℕ` |  |
+| `permsign` | `.110011000101.` | `permsign` | `(𝔏 ℕ) → ℤ` |  |
+| `setpartitions` | `.110011001000.` | `setpartitions` | `(𝔏 α) → (𝔏 (𝔏 (𝔏 α)))` |  |
+
+### Formal names, the two bodies a declaration may have, and the raw codes (`lib/param.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `sym` | `.110011110111.` | `sym` | `𝕊 → Param` | the formal name a string spells; x in D := sym "x" declares the free parameter x |
+| `=param` | `.110011111000.` | `==` | `Param → Param → 𝔹` | two formal names are the same |
+| `unknown` | `.110011111001.` | `unknown` | `𝕊 → α` | a placeholder: demanding it ends the run with "x unknown" |
+
+### Definition sets (`lib/sets.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `setb` | `.110100001100.` | `setb` | `α → Ω → (Cls α)` | {x in D \| φ}: the elements x of D at which φ is true |
+| `enum` | `.110100001101.` | `enum` | `(𝔏 α) → (Cls α)` | {a, b, …}: the elements of the list |
+| `enumᴿ` | `.110100001110.` |  | `(𝔏 α) → (Cls α)` | the same over ℝ or ℝ[i], where the elements are compared by ≐ᴿ |
+| `∈ᶜ` | `.110100001111.` | `member` | `α → (Cls α) → Ω` | α is an element of S (a statement) |
+| `∪ᶜ` | `.110100010000.` | `union` | `(Cls α) → (Cls α) → (Cls α)` | union |
+| `∩ᶜ` | `.110100010001.` | `inter` | `(Cls α) → (Cls α) → (Cls α)` | intersection |
+| `∖ᶜ` | `.110100010010.` | `setminus` | `(Cls α) → (Cls α) → (Cls α)` | the elements of the first set that are not in the second |
+| `∁ᶜ` | `.110100010011.` | `compl` | `(Cls α) → (Cls α)` | the elements of the class that are not in the set |
+
 ### Internal helpers (trusted, not meant to be called directly)
 
 | spec | bin | human | class | meaning |
@@ -1280,4 +1510,4 @@
 | `↓ᶻ` | `.10101110.` |  | `ℚ[i] → 𝔇` | the Gaussian integer of an integral value |
 | `decⁿ` | `.101001110.` |  | `𝔇 → 𝕊 → 𝕊` | decimal digits of a natural (generated tables) |
 
-**Further helpers** (named in doc 1, described in the source files): `+ˡ` `+ᵈ` `=ᶻ` `BDD` `Bag` `Chclass` `Dict` `Env` `FSet` `Heap` `Poly` `Queue` `Sig` `Term` `Theory` `abel_gr` `abinv_gr` `absᶻ` `acm` `acnorm′` `acosF_cx` `acoshF_cx` `acoshX_cx` `acoshq_cx` `ad_fd` `ad_pl` `add_pl` `add_rg` `add_sv` `addb_sv` `addf_sv` `addrule` `adds_sv` `adm_pl` `adr_pl` `adv_nt` `adz_pl` `aff_sv` `agl_cx` `agmq_cx` `allreal_sv` `am` `andl_sv` `ap_gr` `applya` `applyac` `applyc` `applyexact` `applyn′` `applyrule′` `applyrule″` `apps` `apr_sv` `ap′_gr` `ar_rg` `args²` `args¹` `arl_rg` `asinhC_cx` `asinhF_cx` `asinhR_cx` `asinhX_cx` `asinhq_cx` `asl_cx` `asm_sv` `assoc_gr` `at2S_cx` `atF_sv` `atS_cx` `at_cx` `atan2R_cx` `atan2q_cx` `atanR_cx` `atanq_cx` `atom_sv` `atomindex` `atomᴾ` `atp_cx` `atpos_cx` `ats_sv` `atser_cx` `b32_nt` `back′` `bat_nt` `batoms` `bby_nt` `bdand` `bdiff` `bdimp` `bdnot` `bdor` `bdxor` `beq` `bern_cx` `berns_cx` `bevalc` `bevalt` `bfrompaths` `bfsn_gr` `bfsn′_gr` `bgen′_gr` `biS_cx` `bi_sv` `bits_nt` `bjS_cx` `bk_nt` `blc_sv` `blen_cx` `blf_sv` `blk_sv` `blz_cx` `bmk` `bo_fd` `boolatomsT` `boolpassT` `boolsyms` `bpaths` `bpv_gr` `bq_sv` `bre_sv` `brw_nt` `bsatisfiable` `bsc_nt` `bsetverdict` `bsgs_nt` `btq_cx` `buch_rg` `burn_gr` `bz_cx` `caesar′` `cands_gr` `canonT` `cat_sv` `cauchyᵖ` `cb_pl` `ccl_gr` `ccl′_gr` `cd_pl` `cells_sv` `cent_gr` `cf_fd` `cf_nt` `cfq_nt` `cfs_nt` `chadd` `chcd` `chci` `chcl` `chcn` `chco` `chcp` `chcs` `chcu` `chcx` `chdigits` `chiS_cx` `chkey` `choose′` `chtable` `chunks′` `chz_pl` `ciS_cx` `cj_fd` `cj_sv` `ckey` `cl_fd` `cl_gl` `clen_gr` `clen′_gr` `clo_sv` `clos_gr` `cm_fd` `cmb_pl` `cmd_pl` `cmp_nt` `cmp_pl` `cmp_sv` `cmpl_sv` `cmpo_gr` `cmpp_gr` `cmps_gr` `cmpu_gr` `cn_pl` `cn_sv` `cnd_fd` `cnt_sv` `cof_sv` `colr_gr` `combinations′` `comm_gr` `comp_gr` `compile` `compiledof` `compiledtable` `conjR_cx` `conj_gr` `conjevents` `constᴾ` `cop_rg` `corehook` `cosR_cx` `cosS_cx` `coshS_cx` `coshᴾ` `cos′_gr` `cp_la` `cp_pl` `cplx_sv` `cpr_pl` `cpxR_cx` `crf_pl` `crow_gr` `crs_nt` `cst_sv` `ctg_pl` `ctl_pl` `ctx_nt` `ctz_pl` `cvp_nt` `cyc_gr` `cyc_nt` `cycap_gr` `cycl_gr` `cycs_gr` `cycz_gr` `cyc′_gr` `cysub_gr` `cz_sv` `czr_sv` `czz_sv` `d^` `daS_cx` `dd_fd` `dd_la` `ddf_pl` `ddh_pl` `ddp_nt` `ddp_pl` `dd′_gr` `decᵈ` `dec⁸` `defaultnames` `degs_gr` `dep_sv` `der_pl` `dfb_sv` `dg_pl` `dgq_cx` `dgs_pl` `diag2_cx` `difR_cx` `diff_gr` `dih_gr` `disc` `divR_cx` `divu_gr` `dk_pl` `dkget` `dkgetd` `dks_pl` `dl_fd` `dlt` `dlz_nt` `dlz_pl` `dlz′_nt` `dmm_pl` `dn_cx` `dnr_cx` `domU_sv` `domaincons` `dpp_nt` `dprod_gr` `dq_pl` `dr_fd` `dr_nt` `dr_pl` `dred_nt` `dropj4_cx` `dropj_cx` `dropl_cx` `dropl_pl` `dropn4_cx` `dropn_cx` `dropu_gr` `dropz′` `drop′` `drw_nt` `drz_pl` `dsm_nt` `dstu_gr` `dv_fd` `dv_nt` `dv_pl` `dvd_rg` `dvdu_gr` `dvg_nt` `dvm_pl` `dvn_pl` `dvo_nt` `dvq_pl` `dvr_pl` `dvs_pl` `dvs′_pl` `dz⁰` `d²ˡ` `d×` `d⁺` `ech_sv` `ed_fd` `edf_pl` `edg_gr` `eds_pl` `edv_pl` `edz_pl` `eeq_cx` `efuel` `eg_fd` `eg_nt` `egg_nt` `egi_nt` `egm_pl` `egz_nt` `egz_pl` `ehooks` `eiS_cx` `einR_cx` `einS_cx` `ekind` `ekl_cx` `ekq_cx` `el2u_cx` `elemT` `elem′` `elim′` `elm_sv` `emq_cx` `enames` `encᴾ` `encᵃ` `encᵐ` `eord_gr` `epos_sv` `eprec` `eprops` `eqe_rg` `eql_gr` `eqo_gr` `eqs_gr` `eqterm_rg` `equ_gr` `equp_gr` `eqz_nt` `erfS_cx` `erules` `es_pl` `esig` `esym` `etok` `eul_cx` `eur_cx` `evQ′` `ev_pl` `evl_gr` `evs_sv` `evz_sv` `ev²` `ev¹` `evᵖ` `excess_cx` `expR_cx` `expS_cx` `exp_sv` `expd_sv` `expq_cx` `expqz_cx` `expᴾ` `fA_sv` `fAnd_sv` `fC_sv` `fO_sv` `fOr_sv` `fa_fd` `fa_sv` `fact′` `fb_sv` `fbp_nt` `fc_fd` `fc_sv` `fcl_sv` `fcq_nt` `fcr_nt` `fct_nt` `fdb_nt` `fi_la` `fi_nt` `fi_sv` `fin_sv` `findindex′` `first_sv` `firstjust` `fixΦ_sv` `fix′_gr` `fl_cx` `fl_sv` `flip_sv` `flo_sv` `fls_nt` `fmabs` `fmadd` `fmisbad` `fmloopb` `fmloopb′` `fmnormb` `fmpathok` `fmscale` `fmscaleb` `fmtight` `fmtight′` `fmvarsonly` `fnde_gr` `fnz_gr` `fo′` `fr_pl` `frc_nt` `frombdd` `fromfactor` `frommono` `frompoly` `fromroman′` `fromterm` `fs_pl` `fsf_pl` `fsm_pl` `fst_rg` `fuel` `fwd′` `fxc_pl` `fxm_pl` `fxq_pl` `fy_nt` `gamS_cx` `gb_rg` `gc_fd` `gcd_pl` `gcdᶻ′` `gcmp_nt` `gcp_pl` `gdv_pl` `gen_gr` `gent_nt` `gen′_gr` `geu_gr` `gf_sv` `gfa_nt` `gfdeg_fd` `ggcdᶻ` `ggen_gr` `ggen′_gr` `gi_pl` `gl_sv` `gminv_nt` `gmq_cx` `gp3_nt` `gpe_nt` `gpi_nt` `gpm_nt` `gpq_pl` `gpr_pl` `gps_nt` `gpw_pl` `grp_gr` `grp_sv` `grp′_gr` `gz_pl` `gzi_pl` `hasO_sv` `hasop_sv` `hasprop` `hb_cx` `heads′` `hfx_pl` `hl_pl` `hla_pl` `hlf_nt` `hlp_cx` `hm_gr` `hmerge` `hmk` `hp_fd` `hpr_nt` `hrank` `hs_pl` `hsum_cx` `hsum_nt` `hv_pl` `iand` `iapply` `iapplyimp` `idchar` `idecide` `idstart` `idx_la` `idx_sv` `idx′_gr` `idz_sv` `ieccoef` `ieg_pl` `ig_pl` `igp_nt` `iimp` `iinvl` `ileft` `imR_cx` `in_fd` `ing2_gr` `ing_gr` `inl_gr` `inon` `inorm` `inp_gr` `ins_gr` `ins_rg` `ins_sv` `insk_sv` `insl_rg` `insp_sv` `insr_sv` `insᴾ` `insᵐ` `ins′` `intatoms` `intpass` `invR_cx` `inv_gr` `inv_pl` `invs_gr` `ior` `iotau_gr` `iotau′_gr` `ip_pl` `ipr_pl` `iprove` `iprove′` `ipw_nt` `irc_sv` `irt_nt` `irt′_nt` `irun_sv` `isC_sv` `isU_sv` `isaff_sv` `isc_sv` `isd_pl` `isg_gl` `isg_nt` `isimp` `isint_cx` `islat` `islower′` `isneg_cx` `isneg_sv` `iso_gr` `iso_pl` `isol_pl` `isopchar` `ispr_nt` `ispunc` `isreal_cx` `issq_nt` `it_pl` `ivl_cx` `jac_nt` `jn_cx` `jn_nt` `kdec_nt` `kenc_nt` `kindnum` `kle_sv` `kmerge_gr` `kmul_nt` `knrm_nt` `ko_sv` `kone_nt` `kpw_nt` `kpw′_nt` `ksort_gr` `lAdd_sv` `lCnj_sv` `lDiv_sv` `lEmb_sv` `lEq_sv` `lGe_sv` `lGt_sv` `lIm_sv` `lLe_sv` `lLt_sv` `lMul_sv` `lNe_sv` `lNeg_sv` `lNoUnf_sv` `lPow_sv` `lRe_sv` `lSplit_sv` `lSqrt_sv` `lSub_sv` `lastrun_sv` `lb_cx` `lbk_cx` `lbq_cx` `lcl_nt` `lcmu_gr` `lcmu′_gr` `lcn_nt` `lco_sv` `lcode_sv` `ldv_sv` `le_cx` `lens_gr` `lenu_gr` `leq_cx` `levfold′` `lev′` `lex_rg` `lex_sv` `lfa_sv` `lfb_sv` `lg2_cx` `lg2d_cx` `lg2u_cx` `lg_fd` `lgl_cx` `lgq_cx` `lgs_cx` `lgw_cx` `lgz_cx` `lhs_sv` `liS_cx` `lin_pl` `lku_sv` `ll_sv` `lmul_cx` `ln2_cx` `ln2a_cx` `logR_cx` `logS_cx` `logcR_cx` `logpos_cx` `logq_cx` `look` `lpS_cx` `lpe_nt` `lsp_nt` `lst_nt` `lt_cx` `lt_nt` `ltc_pl` `lub_la` `lud_la` `luf_la` `lug_la` `lun_la` `lup_la` `lv_pl` `lwS_cx` `lwdom_cx` `lwl_cx` `lwn_cx` `lwq_cx` `m35_nt` `m3_nt` `mag_cx` `magp_cx` `maxu_gr` `mb_pl` `mcmp_rg` `mctx_nt` `md_fd` `mdeg` `mdp_pl` `mdv_rg` `mem_gr` `mem_sv` `meq` `meq_la` `mexp_la` `mfac_pl` `mflat_la` `mid′` `minim_rg` `minv_nt` `mir_sv` `mk_cx` `mkhooks` `mkq_cx` `mktheory` `ml_fd` `mlex` `mlm_pl` `mlr_pl` `mlt_nt` `mlz_pl` `mm_pl` `mn_nt` `mnc_fd` `mnm_pl` `mo_fd` `mod_nt` `mon_pl` `mon_rg` `mono_rg` `mono_sv` `mp_fd` `mp_la` `mpadd_sv` `mpc_sv` `mpconst_sv` `mpl_pl` `mpmap_sv` `mpmul_sv` `mpneg_sv` `mpow_la` `mppow_sv` `mpscale_sv` `mpv_sv` `mpw_nt` `mr_nt` `mrb_nt` `mrg_nt` `mrg_rg` `mrg_sv` `mrgc_nt` `mrgl_nt` `mrl_nt` `msim_sv` `msort_nt` `mtm_rg` `mu_fd` `mu_sv` `mulR_cx` `mul_pl` `mul_rg` `mult_la` `mulu_gr` `mv_sv` `mz_cx` `n2_rg` `n_gr` `natmode` `nats_cx` `nc_pl` `ndv_pl` `negR_cx` `neg_cx` `neg_pl` `negΦ_sv` `nf_rg` `nfc_pl` `ng_fd` `ng_pl` `ngp_nt` `nl_rg` `nm_gl` `nn_rg` `nocst_sv` `normR_cx` `normR′` `norm_gr` `norm_sv` `npi_cx` `nr_sv` `nrm_nt` `nrm_rg` `nsr_pl` `nt_sv` `nthu_gr` `nums_gr` `numtok` `nw_cx` `nwt_cx` `nxo_nt` `nxp_nt` `nz_nt` `nz_pl` `nzr_gr` `nzr_la` `n′_gr` `odd_gr` `odd_nt` `odl_nt` `okb_sv` `ol_pl` `olp_pl` `one_rg` `opr_pl` `or_gl` `orb_gr` `orbs_gr` `orbs′_gr` `orb′_gr` `ord_nt` `ordu_gr` `orl_sv` `orq_nt` `orth_pl` `ot_pl` `outA_sv` `outI_sv` `outR_sv` `out_sv` `outg_gr` `outp_gr` `p2_pl` `p4_nt` `pa_sv` `pad_gr` `pad_rg` `padd` `pad′_gr` `pairs_rg` `pargs` `pargsend` `pargs′` `pat_nt` `pathalts` `pathconsistent` `patom` `patorder` `pb_sv` `pbinder` `pcall` `pcallorvar` `pch_cx` `pchain_pl` `pcst` `pctx_nt` `pdq_pl` `perm_gl` `permi_gr` `permm_la` `perms_gr` `pexpr` `pf_sv` `pfa_sv` `pfb_sv` `pfmmul` `pfpow` `pf′_pl` `pi_cx` `pia_cx` `picks′` `pick′` `pident` `pih_cx` `pin_gl` `plS_cx` `pld_cx` `plneg_cx` `ploop` `plq_cx` `pm_sv` `pmd_nt` `pmul` `pneg` `pol_sv` `polyhook` `polysqfree_pl` `pop` `pos_cx` `posr_gr` `pos′_gr` `pow_rg` `powu_gr` `powᶻ′` `pp_pl` `ppl_nt` `ppos_pl` `pprefix` `pprefixop` `pps_nt` `ppunct` `ppw_cx` `ppw_gr` `pr_fd` `prep` `primeu_gr` `prl_nt` `prm_nt` `probatoms` `probevents` `probhook` `probrows` `prs_nt` `prt_nt` `prz_pl` `ps_pl` `ps_rg` `pscale` `psr_pl` `pst_pl` `psum` `psw_cx` `pts_sv` `pvo_nt` `pvp_nt` `pvt_la` `pw2_cx` `pw_fd` `pw_gr` `pw_nt` `pw_pl` `pw_rg` `pwl_pl` `pwm_pl` `pwq_pl` `pwr_sv` `pwz_nt` `q4_gl` `qa_pl` `qadd_cx` `qd_sv` `qdiv_cx` `qk_sv` `qmul_cx` `qnorm` `qnr_nt` `qo_fd` `qr_sv` `qrc_sv` `qrl_nt` `qs_pl` `qsub_cx` `quo_pl` `quoᶻ` `qz_pl` `qzi_pl` `ratQ′` `rb_pl` `rb_sv` `rc_pl` `rcd_pl` `rcf_sv` `rcn_sv` `rd_pl` `rdc_nt` `reR_cx` `realᶻ` `red_la` `red_rg` `redr_gr` `refls_gr` `reg_gr` `regs_sv` `reg′_gr` `rel_cx` `rel_sv` `relcanon` `relhook` `relhook′` `relsym_sv` `relt_sv` `rem_pl` `remᶻ` `replace′` `reqs′_gr` `res_pl` `rf_pl` `rfc_pl` `rg_pl` `rgc_pl` `rgp_pl` `rgq_cx` `rgt_pl` `rhc_nt` `rhi_sv` `rhl_sv` `rho_nt` `rhu_sv` `rkl_sv` `rl_pl` `rl_sv` `rle_gr` `rle′_gr` `rlo_sv` `rm` `rm_fd` `rm_pl` `rmac` `rmc` `rml` `rmm_pl` `rmv_la` `rmv_pl` `rnd_nt` `rnd²` `rndᶻ` `ro_fd` `roman′` `rootS_cx` `rootu_cx` `rots_gr` `rq_pl` `rq_sv` `rqf_sv` `rqg_sv` `rr_gl` `rr_pl` `rrefp_la` `rr²` `rr¹` `rs_pl` `rsc_pl` `rsf_pl` `rsix_cx` `rst_nt` `rsz_pl` `rt_fd` `rt_pl` `rts_sv` `ru_sv` `rul2_cx` `ruler_cx` `runc_sv` `runs_sv` `r×` `r÷` `r⁺` `r⁻` `r∗` `s2c_nt` `s2p_nt` `s2s_nt` `sEs_cx` `sa_pl` `sadd` `sb_fd` `sbig` `sbm_pl` `sbq_fd` `sbz_pl` `sc4_cx` `sc_fd` `sca_rg` `scard` `sched` `sclR_cx` `scl_cx` `scl_pl` `scm_pl` `scz_pl` `sdiff` `serE_cx` `serEl_cx` `serN_cx` `serNl_cx` `ser_cx` `serl_cx` `setrel` `setrelneg` `setscheck` `setsok` `sf_fd` `sfd_nt` `sfl_nt` `sfr_nt` `sg_nt` `sg_pl` `sg_sv` `sgn_pl` `sgn_sv` `sgp_gr` `sgrs_gr` `sgr′_gr` `shiS_cx` `shn_cx` `showbase′` `showⁱ` `siS_cx` `sigadd` `sim_sv` `simplifyl` `simp′` `sinR_cx` `sinS_cx` `single_sv` `sinhS_cx` `sinhᴾ` `sinter` `sinv_gr` `sjoin` `sl_pl` `slm_pl` `slq_nt` `slr_nt` `smeet` `smem` `sminterm` `smul` `sneg` `snf_gr` `snp_gr` `solv_gr` `sord` `sorted_rg` `sosD_sv` `sosF_sv` `sosG_sv` `spS_cx` `sp_fd` `spf_cx` `spine` `spine′` `spl_gl` `spl_nt` `split_gr` `splitat′` `splitneg` `splitpos` `spl′` `spoly_rg` `spow` `spower` `spr_nt` `spr_pl` `sprob` `sprod` `spsp_nt` `spt_gl` `sq2_cx` `sq_fd` `sqchain_pl` `sqfp_sv` `sqj_cx` `sqm_nt` `sqn_nt` `sqp_pl` `sqq_gl` `sqr_nt` `sqrtR_cx` `sqrtS_cx` `sqrtpos_cx` `sqrtq_cx` `sqs_nt` `sqz_nt` `sq⁺` `sr2_sv` `sr3_sv` `sr_sv` `srdiv` `srs_pl` `srt_gl` `srt_sv` `sset` `ssl_nt` `ssr_nt` `ssub` `ssubset` `ssubsetz` `st_pl` `step` `stp_nt` `sub_pl` `sub_rg` `sub_sv` `subs_gr` `subs_la` `subsequences′` `subsetl` `subu_gr` `subΦ_sv` `sumR_cx` `sum_gl` `sunion` `sv_nt` `sv_sv` `swap_gr` `swp_gr` `sy_pl` `syeq` `syl_gr` `syle` `sylt` `syl′_gr` `symᶜ` `sz_pl` `s¬` `sⁱᶠ` `s⇒` `s⇔` `s∧` `s∨` `s⊤` `s⊥` `s⊻` `ta_sv` `tab_gl` `tails′` `takeu_gr` `take′` `tan_nt` `tand` `tang_cx` `tapp₁` `tapp₂` `tb_sv` `tcj_sv` `td_nt` `tdp_nt` `tds_nt` `tdv_sv` `teql` `tfalse` `tg_nt` `thabelian` `thabelianaxioms` `thabeliandoc` `thabeliansig` `thabeliantheorems` `tharith` `tharithaxioms` `tharithdoc` `tharithrules` `tharithsig` `thariththeorems` `thaxioms` `thclassical` `thclassicalaxioms` `thclassicaldoc` `thclassicaltheorems` `thclosure` `thclosure′` `thconflicts` `thcore` `thcoreaxioms` `thcoredoc` `thcorerules` `thcoresig` `thcoretheorems` `thdefault` `thdoc` `thetcs` `thetcsaxioms` `thetcsdoc` `thetcsrules` `thetcssig` `thetcstheorems` `thgroup` `thgroupaxioms` `thgroupdoc` `thgrouprules` `thgroupsig` `thgrouptheorems` `thhooks` `thintegers` `thintegersaxioms` `thintegersdoc` `thintegersrules` `thintegerstheorems` `thintuitionistic` `thintuitionisticaxioms` `thintuitionisticdoc` `thintuitionistictheorems` `thlattice` `thlatticeaxioms` `thlatticedoc` `thlatticerules` `thlatticesig` `thlatticetheorems` `thlookup` `thname` `thpeano` `thpeanoaxioms` `thpeanodoc` `thpeanorules` `thpeanosig` `thpeanotheorems` `thprob` `thprobaxioms` `thprobdoc` `thprobrules` `thprobsig` `thprobtheorems` `thprune` `threals` `threalsaxioms` `threalsdoc` `threalstheorems` `threquires` `thrules` `thsets` `thsetsaxioms` `thsetsdoc` `thsetsrules` `thsetssig` `thsetstheorems` `thsig` `ththeorems` `thzfc` `thzfcaxioms` `thzfcdoc` `thzfcrules` `thzfcsig` `thzfctheorems` `tisapp` `tisnum` `tisvar` `tk_nt` `tle` `tltl` `tm_pl` `tm_rg` `tm_sv` `tmapargs` `tmatchl` `tmp_sv` `tmpa_sv` `tmpb_sv` `tnot` `tnub` `tnumval` `tobdd` `tobdd′` `topoly` `topolyapp` `tor` `tpo_sv` `tprintapp` `tprintapp′` `tprintarg` `tprintcall` `tpw_sv` `tr2_fd` `tr3_fd` `tr_cx` `tr_fd` `tr_sv` `trc₀` `trc₁` `trdel` `trdiff` `tre_gr` `treq` `trfilter` `trfoldr` `trget` `trim_pl` `trimᵖ` `trint` `trinter` `tritems` `trj_cx` `trkey` `trmap` `trmk` `trows_cx` `trp_cx` `trput` `trsize` `trunion` `trv` `trz_pl` `ts_nt` `tsc_cx` `tsc_nt` `tsp_cx` `tsq_pl` `tsq_sv` `tsr_nt` `ttrue` `tups_gr` `tval_gr` `tvars′` `tz_nt` `u_gr` `ub_cx` `ube_cx` `ubs_cx` `uc_gr` `uc′_gr` `ud_nt` `ukh_cx` `ul_nt` `um_nt` `umerge_gr` `un_sv` `unary_cx` `unk_sv` `up_cx` `up_nt` `up_pl` `upl_nt` `up²` `use_sv` `usort_gr` `uvec_gr` `u′_gr` `v2_nt` `v2′_nt` `valid` `varof_sv` `vat_pl` `vmi_pl` `vn` `vn_rg` `vpi_pl` `vr_pl` `vuse_sv` `whit` `wil_nt` `wix_gr` `wix′_gr` `xeg_pl` `xm_pl` `xs_pl` `yl_pl` `yun_pl` `z_pl` `zelems` `zemS_cx` `zem_cx` `zer_sv` `zetaS_cx` `zf_pl` `zfchook` `zfe_cx` `zis_cx` `zl_cx` `zl_fd` `zm_pl` `zm_sv` `zmk` `zneg_cx` `zpl_cx` `zq_pl` `zs_pl` `zset` `zset_sv` `zw_gr` `¬³` `·ᴾ` `·ᵖ` `½ᶻ` `×⁴ᵈ` `÷ᴴ` `Σᴾ` `Ω` `βs` `βᶜ` `λᶜ` `ᶜ^` `ᶜ^ᴿ` `ᶜatan` `ᶜcos` `ᶜcosh` `ᶜexp` `ᶜlog` `ᶜroot` `ᶜsin` `ᶜsinh` `ᶜ¬` `ᶜ÷` `ᶜ÷ᴿ` `ᶜΣ` `ᶜℑ` `ᶜℑᴿ` `ᶜℜ` `ᶜℜᴿ` `ᶜ⇒` `ᶜ⇔` `ᶜ⇡` `ᶜ∗` `ᶜ∗ᴿ` `ᶜ√` `ᶜ∧` `ᶜ∨` `ᶜ∷` `ᶜ≐` `ᶜ≐ᴿ` `ᶜ≠` `ᶜ≠ᴿ` `ᶜ≺` `ᶜ≺ᴿ` `ᶜ≻` `ᶜ≻ᴿ` `ᶜ⊕` `ᶜ⊖` `ᶜ⊖ᴿ` `ᶜ⊘` `ᶜ⊛` `ᶜ⊞` `ᶜ⊟` `ᶜ⊟ᴿ` `ᶜ⊠` `ᶜ⊤` `ᶜ⊥` `ᶜ⩽` `ᶜ⩽ᴿ` `ᶜ⩾` `ᶜ⩾ᴿ` `ᶜ𝔲` `‖` `⁴ᴸ` `⁴ᶻ` `ℑᶻ′` `ℚ[i][x]` `ℚ[i][𝐱]` `ℜᶻ′` `ℤ²` `⇑ᶜ` `⇓ᶜ` `∂′` `∅ᵖ` `∗ᴾ` `∗ᵃ` `∗ᵖ` `√?ᶜ` `√merge` `√ᑫ` `√ᶜ′` `√ᶻ` `√ᶻ′` `√ᶻⁱ` `√⁺?ᵃ` `√⁺′` `∧³` `∧ᵈ` `∨³` `∨ᵈ` `≡ᵃ` `≡ᵐ` `≡ᶜ` `⊖ᴾ` `⊖ᵖ` `⊞ᴾ` `⊞ᵖ` `⊞ᶜ′` `⊟ᶜ` `⊟ᶜ′` `⊠ᴾ` `⊠ᵐ` `⊠ᵖ` `⊡′` `⊻ᵈ` `⋚ʳ′` `⋚ⁱ′` `⌄⁴` `⌊½⌋ᶻ` `⌊ᶻ` `⌜ᶻ` `①` `②` `③` `④` `⑤` `⑥` `⑦` `⑧` `⑨` `⓪` `⟐′` `⩾⁰` `⫽ᶻ′` `𝒦` `𝒮` `𝔡` `𝔲` `𝕊²` `𝕓⁴`
+**Further helpers** (named in doc 1, described in the source files): `+ˡ` `+ᵈ` `=ᶻ` `BDD` `Bag` `Chclass` `Cls` `Code` `Dict` `Env` `FSet` `Heap` `Param` `Poly` `Queue` `Sig` `Term` `Theory` `ab_st` `abel_gr` `abinv_gr` `absᶻ` `acm` `acnorm′` `acosF_cx` `acoshF_cx` `acoshX_cx` `acoshq_cx` `ad_fd` `ad_pl` `add_pl` `add_rg` `add_sv` `addb_sv` `addedge′` `addf_sv` `addrule` `adds_sv` `adler′` `adm_pl` `adr_pl` `adv_nt` `adz_pl` `aff_sv` `agl_cx` `agmq_cx` `allreal_sv` `alt_st` `am` `andl_sv` `any_st` `ap_gr` `applya` `applyac` `applyc` `applyexact` `applyn′` `applyrule′` `applyrule″` `apps` `apr_sv` `ap′_gr` `ar_rg` `args²` `args¹` `arl_rg` `asinhC_cx` `asinhF_cx` `asinhR_cx` `asinhX_cx` `asinhq_cx` `asl_cx` `asm_sv` `assoc_gr` `at2S_cx` `atF_sv` `atS_cx` `at_cx` `atan2R_cx` `atan2q_cx` `atanR_cx` `atanq_cx` `atom_sv` `atomindex` `atomᴾ` `atp_cx` `atpos_cx` `ats_sv` `atser_cx` `b32_nt` `b64char′` `b64decgroup′` `b64group′` `b64last′` `b64val′` `b64wellformed′` `back′` `bat_nt` `batoms` `bby_nt` `bdand` `bdiff` `bdimp` `bdnot` `bdor` `bdxor` `beq` `bern_cx` `berns_cx` `bevalc` `bevalt` `bfrompaths` `bfsexpand′` `bfsgo′` `bfsn_gr` `bfsn′_gr` `bgen′_gr` `biS_cx` `bi_sv` `bipcomp′` `bits_nt` `bjS_cx` `bk_nt` `blc_sv` `blen_cx` `blf_sv` `blk_sv` `blz_cx` `bmk` `bo_fd` `boolatomsT` `boolpassT` `boolsyms` `bpaths` `bpv_gr` `bq_sv` `bre_sv` `brw_nt` `bsatisfiable` `bsc_nt` `bsetverdict` `bsgs_nt` `btq_cx` `buch_rg` `burn_gr` `bxor′` `bz_cx` `caesar′` `cands_gr` `canonT` `cat_sv` `cauchyᵖ` `cb_pl` `cbadd′` `cbcycle′` `cbdy′` `cbeuiter′` `cbeunext′` `cbfd′` `cbins′` `cblet′` `cblyn′` `cbmul′` `cbnth′` `cbplist′` `cbpnext′` `cbptri′` `cbrank′` `cbrm′` `cbstrip′` `cbunleh′` `cbwith′` `ccl_gr` `ccl′_gr` `cd_pl` `cells_sv` `cent_gr` `centuryc′` `cf_fd` `cf_nt` `cfq_nt` `cfs_nt` `chadd` `chain′` `chcd` `chci` `chcl` `chcn` `chco` `chcp` `chcs` `chcu` `chcx` `chdigits` `chiS_cx` `chkey` `choose′` `chtable` `chunks′` `chz_pl` `ciS_cx` `cj_fd` `cj_sv` `ckey` `cl_fd` `cl_gl` `cl_st` `clen_gr` `clen′_gr` `clo_sv` `clos_gr` `cm_fd` `cmb_pl` `cmd_pl` `cmp_nt` `cmp_pl` `cmp_sv` `cmpl_sv` `cmpo_gr` `cmpp_gr` `cmps_gr` `cmpu_gr` `cn_pl` `cn_sv` `cnd_fd` `cnt_sv` `cof_sv` `colr_gr` `combinations′` `comm_gr` `comp_gr` `compile` `compiledof` `compiledtable` `compsgo′` `conjR_cx` `conj_gr` `conjevents` `constᴾ` `cop_rg` `corehook` `cosR_cx` `cosS_cx` `coshS_cx` `coshᴾ` `cos′_gr` `cp_la` `cp_pl` `cpfour′` `cplx_sv` `cpr_pl` `cpthree′` `cptwo′` `cpxR_cx` `crcbyte′` `crcstep′` `crf_pl` `crosses′` `crow_gr` `crs_nt` `cst_sv` `ctg_pl` `ctl_pl` `ctx_nt` `ctz_pl` `cvp_nt` `cyc_gr` `cyc_nt` `cycap_gr` `cycl_gr` `cycleyear′` `cycs_gr` `cycz_gr` `cyc′_gr` `cysub_gr` `cz_sv` `czr_sv` `czz_sv` `d^` `daS_cx` `dayof′` `dd_fd` `dd_la` `ddf_pl` `ddh_pl` `ddp_nt` `ddp_pl` `dd′_gr` `decᵈ` `dec⁸` `defaultnames` `degs_gr` `dep_sv` `der_pl` `dfb_sv` `dfsgo′` `dg_pl` `dgq_cx` `dgs_pl` `diag2_cx` `difR_cx` `diff_gr` `dif′` `dih_gr` `dijgo′` `disc` `distgo′` `divR_cx` `divu_gr` `dk_pl` `dkget` `dkgetd` `dks_pl` `dl_fd` `dlt` `dlz_nt` `dlz_pl` `dlz′_nt` `dmm_pl` `dn_cx` `dnr_cx` `domU_sv` `domaincons` `dpp_nt` `dprod_gr` `dq_pl` `dr_fd` `dr_nt` `dr_pl` `dred_nt` `dropj4_cx` `dropj_cx` `dropl_cx` `dropl_pl` `dropn4_cx` `dropn_cx` `dropu_gr` `dropz′` `drop′` `drw_nt` `drz_pl` `dsm_nt` `dstu_gr` `dv_fd` `dv_nt` `dv_pl` `dvd_rg` `dvdu_gr` `dvg_nt` `dvm_pl` `dvn_pl` `dvo_nt` `dvq_pl` `dvr_pl` `dvs_pl` `dvs′_pl` `dz⁰` `d²ˡ` `d×` `d⁺` `easterh′` `easterl′` `easterm′` `easterx′` `ech_sv` `ed_fd` `edf_pl` `edg_gr` `edges′` `eds_pl` `edv_pl` `edz_pl` `eeq_cx` `efuel` `eg_fd` `eg_nt` `egg_nt` `egi_nt` `egm_pl` `egz_nt` `egz_pl` `ehooks` `eiS_cx` `einR_cx` `einS_cx` `ekind` `ekl_cx` `ekq_cx` `el2u_cx` `el_st` `elemT` `elem′` `elim′` `elm_sv` `elt` `elts_st` `emb_st` `emq_cx` `enames` `encᴾ` `encᵃ` `encᵐ` `ensure′` `enum_st` `eord_gr` `epos_sv` `eprec` `eprops` `eq_st` `eqe_rg` `eql_gr` `eqo_gr` `eqs_gr` `eqterm_rg` `equ_gr` `equp_gr` `eqz_nt` `erfS_cx` `erules` `es_pl` `esig` `esym` `etok` `eul_cx` `eur_cx` `evQ′` `ev_pl` `evl_gr` `evs_sv` `evz_sv` `ev²` `ev¹` `evᵖ` `excess_cx` `expR_cx` `expS_cx` `exp_sv` `expd_sv` `expq_cx` `expqz_cx` `expᴾ` `fA_sv` `fAnd_sv` `fC_sv` `fO_sv` `fOr_sv` `fa_fd` `fa_sv` `fact′` `fb_sv` `fbp_nt` `fc_fd` `fc_sv` `fcl_sv` `fcq_nt` `fcr_nt` `fct_nt` `fdb_nt` `fi_la` `fi_nt` `fi_sv` `fin_st` `fin_sv` `findindex′` `find′` `first_sv` `firstjust` `fixΦ_sv` `fix′_gr` `fl_cx` `fl_sv` `flip_sv` `flo_sv` `fls_nt` `fmabs` `fmadd` `fmisbad` `fmloopb` `fmloopb′` `fmnormb` `fmpathok` `fmscale` `fmscaleb` `fmtight` `fmtight′` `fmvarsonly` `fnde_gr` `fnz_gr` `fo′` `fr_pl` `frc_nt` `frombdd` `frombits′` `fromfactor` `frommono` `frompoly` `fromroman′` `fromterm` `fs_pl` `fsf_pl` `fsm_pl` `fst_rg` `fuel` `fwd′` `fxc_pl` `fxm_pl` `fxq_pl` `fy_nt` `gamS_cx` `gb_rg` `gc_fd` `gcd_pl` `gcdᶻ′` `gcmp_nt` `gcp_pl` `gdv_pl` `gen_gr` `gent_nt` `gen′_gr` `geu_gr` `gf_sv` `gfa_nt` `gfdeg_fd` `ggcdᶻ` `ggen_gr` `ggen′_gr` `gi_pl` `gl_sv` `glet′` `gminv_nt` `gmlet′` `gmq_cx` `gp3_nt` `gpe_nt` `gpi_nt` `gpm_nt` `gpq_pl` `gpr_pl` `gps_nt` `gpw_pl` `grp_gr` `grp_sv` `grp′_gr` `gz_pl` `gzi_pl` `hasO_sv` `hasop_sv` `hasprop` `hb_cx` `heads′` `hexdigit′` `hexval′` `hfx_pl` `hl_pl` `hla_pl` `hlf_nt` `hlp_cx` `hm_gr` `hmerge` `hmk` `hp_fd` `hpr_nt` `hrank` `hs_pl` `hsum_cx` `hsum_nt` `hullpush′` `hv_pl` `iand` `iapply` `iapplyimp` `idchar` `idecide` `idstart` `idx_la` `idx_sv` `idx′_gr` `idz_sv` `ieccoef` `ieg_pl` `ig_pl` `igp_nt` `iimp` `iinvl` `ileft` `imR_cx` `in_fd` `inclass′` `indeg′` `ing2_gr` `ing_gr` `inl_gr` `inon` `inorm` `inp_gr` `inrange′` `ins_gr` `ins_rg` `ins_sv` `insk_sv` `insl_rg` `insp_sv` `insr_sv` `insᴾ` `insᵐ` `ins′` `intatoms` `intpass` `invR_cx` `inv_gr` `inv_pl` `invs_gr` `ior` `iotau_gr` `iotau′_gr` `ip_pl` `ipr_pl` `iprove` `iprove′` `ipw_nt` `irc_sv` `irt_nt` `irt′_nt` `irun_sv` `isC_sv` `isU_sv` `isaff_sv` `isc_sv` `iscont′` `isd_pl` `isg_gl` `isg_nt` `isimp` `isint_cx` `islat` `isletter′` `islower′` `isneg_cx` `isneg_sv` `iso_gr` `iso_pl` `isofield′` `isol_pl` `isopchar` `ispr_nt` `ispunc` `isreal_cx` `issq_nt` `it_pl` `ivl_cx` `jac_nt` `jn_cx` `jn_nt` `kdec_nt` `kenc_nt` `keyshift′` `kindnum` `kle_sv` `kmerge_gr` `kmul_nt` `knrm_nt` `ko_sv` `kone_nt` `kpw_nt` `kpw′_nt` `kruskalgo′` `ksort_gr` `lAdd_sv` `lCnj_sv` `lDiv_sv` `lEmb_sv` `lEq_sv` `lGe_sv` `lGt_sv` `lIm_sv` `lLe_sv` `lLt_sv` `lMul_sv` `lNe_sv` `lNeg_sv` `lNoUnf_sv` `lPow_sv` `lRe_sv` `lSplit_sv` `lSqrt_sv` `lSub_sv` `lastrun_sv` `lb_cx` `lbk_cx` `lbq_cx` `lcl_nt` `lcmu_gr` `lcmu′_gr` `lcn_nt` `lco_sv` `lcode_sv` `ldv_sv` `le_cx` `leaf_st` `lens_gr` `lenu_gr` `leq_cx` `levfold′` `lev′` `lex_rg` `lex_sv` `lfa_sv` `lfb_sv` `lg2_cx` `lg2d_cx` `lg2u_cx` `lg_fd` `lgl_cx` `lgq_cx` `lgs_cx` `lgw_cx` `lgz_cx` `lhs_sv` `liS_cx` `lin_pl` `lku_sv` `ll_sv` `lmul_cx` `ln2_cx` `ln2a_cx` `logR_cx` `logS_cx` `logcR_cx` `logpos_cx` `logq_cx` `look` `lpS_cx` `lpe_nt` `lsp_nt` `lst_nt` `lt_cx` `lt_nt` `ltc_pl` `lub_la` `lud_la` `luf_la` `lug_la` `luhnsum′` `luhnval′` `lun_la` `lup_la` `lv_pl` `lwS_cx` `lwdom_cx` `lwl_cx` `lwn_cx` `lwq_cx` `m35_nt` `m3_nt` `mag_cx` `magp_cx` `maxu_gr` `mb_pl` `mcmp_rg` `mctx_nt` `md_fd` `mdeg` `mdp_pl` `mdv_rg` `medsorted′` `mem_gr` `mem_sv` `meq` `meq_la` `mexp_la` `mfac_pl` `mflat_la` `mid′` `minim_rg` `minv_nt` `mir_sv` `mk_cx` `mkhooks` `mkq_cx` `mktheory` `ml_fd` `mlex` `mlm_pl` `mlr_pl` `mlt_nt` `mlz_pl` `mm_pl` `mn_nt` `mnc_fd` `mnm_pl` `mo_fd` `mod_nt` `mon_pl` `mon_rg` `mono_rg` `mono_sv` `monthof′` `mp_fd` `mp_la` `mpadd_sv` `mpc_sv` `mpconst_sv` `mpl_pl` `mpmap_sv` `mpmul_sv` `mpneg_sv` `mpow_la` `mppow_sv` `mpscale_sv` `mpv_sv` `mpw_nt` `mr_nt` `mrb_nt` `mrg_nt` `mrg_rg` `mrg_sv` `mrgc_nt` `mrgl_nt` `mrl_nt` `msim_sv` `msort_nt` `mtm_rg` `mu_fd` `mu_sv` `mulR_cx` `mul_pl` `mul_rg` `mult_la` `mulu_gr` `mv_sv` `mz_cx` `n2_rg` `n_gr` `natmode` `nats_cx` `nc_pl` `ndv_pl` `negR_cx` `neg_cx` `neg_pl` `negΦ_sv` `nf_rg` `nfc_pl` `ng_fd` `ng_pl` `ngp_nt` `nl_rg` `nm_gl` `nn_rg` `nocst_sv` `normR_cx` `normR′` `norm_gr` `norm_sv` `not_st` `npi_cx` `nr_sv` `nrm_nt` `nrm_rg` `nsr_pl` `nt_sv` `nthu_gr` `nub_st` `num_st` `nums_gr` `numtok` `nw_cx` `nwt_cx` `nxo_nt` `nxp_nt` `nz_nt` `nz_pl` `nzr_gr` `nzr_la` `n′_gr` `occ_st` `odd_gr` `odd_nt` `odl_nt` `okb_sv` `ol_pl` `olp_pl` `one_rg` `op_st` `opr_pl` `or_gl` `orb_gr` `orbs_gr` `orbs′_gr` `orb′_gr` `ord_nt` `ordu_gr` `orl_sv` `orq_nt` `orth_pl` `ot_pl` `outA_sv` `outI_sv` `outR_sv` `out_sv` `outg_gr` `outp_gr` `p2_pl` `p4_nt` `pa_sv` `pad_gr` `pad_rg` `padd` `pad′_gr` `pairs_rg` `par_sv` `pargo′` `pargs` `pargsend` `pargs′` `parity′` `parl_sv` `pat_nt` `pathalts` `pathconsistent` `patom` `patorder` `pb_sv` `pbinder` `pbits′` `pcall` `pcallorvar` `pcbyte′` `pcgo′` `pch_cx` `pchain_pl` `pcst` `pctx_nt` `pdq_pl` `perm_gl` `permi_gr` `permm_la` `perms_gr` `pexpr` `pf_sv` `pfa_sv` `pfalses′` `pfb_sv` `pfmmul` `pfpow` `pf′_pl` `pgo′` `pi_cx` `pia_cx` `pickgo′` `picks′` `pick′` `pident` `pih_cx` `pin_gl` `plS_cx` `pld_cx` `plneg_cx` `ploop` `plq_cx` `pm_sv` `pmd_nt` `pmul` `pneg` `pol_sv` `polybits′` `polyhook` `polysqfree_pl` `pop` `pos_cx` `posr_gr` `pos′_gr` `pow_rg` `powu_gr` `powᴾ` `powᶻ′` `pp_pl` `ppl_nt` `ppos_pl` `pprefix` `pprefixop` `pps_nt` `ppunct` `ppw_cx` `ppw_gr` `pr_fd` `prep` `primeu_gr` `prl_nt` `prm_nt` `probatoms` `probevents` `probhook` `probrows` `prs_nt` `prt_nt` `prz_pl` `ps_pl` `ps_rg` `pscale` `psdapplicable′` `psdatoms′` `psdcell′` `psdclass′` `psddeg′` `psdmat′` `psdneg′` `psdokmono′` `psdpos′` `psdrowzero′` `psdsign′` `psdsum′` `psd′` `pshl′` `pshr′` `psr_pl` `pst_pl` `psum` `psw_cx` `pteq′` `ptle′` `pts_sv` `punbits′` `pvo_nt` `pvp_nt` `pvt_la` `pw2_cx` `pw_fd` `pw_gr` `pw_nt` `pw_pl` `pw_rg` `pwl_pl` `pwm_pl` `pwq_pl` `pwr_sv` `pwz_nt` `pxorl′` `pxs′` `q4_gl` `qa_pl` `qadd_cx` `qd_sv` `qdiv_cx` `qinterp′` `qk_sv` `qmul_cx` `qnorm` `qnr_nt` `qo_fd` `qr_sv` `qrc_sv` `qrl_nt` `qs_pl` `qsub_cx` `quadc′` `quadsign` `quo_pl` `quoᶻ` `qz_pl` `qzi_pl` `ratQ′` `rb_pl` `rb_sv` `rc_pl` `rcd_pl` `rcf_sv` `rcn_sv` `rd_pl` `rdc_nt` `reR_cx` `realc` `realᶻ` `red_la` `red_rg` `redr_gr` `refls_gr` `reg_gr` `regs_sv` `reg′_gr` `rel_cx` `rel_sv` `relax′` `relcanon` `relhook` `relhook′` `relsym_sv` `relt_sv` `rem_pl` `remᶻ` `replace′` `reqs′_gr` `res_pl` `rf_pl` `rfc_pl` `rg_pl` `rgc_pl` `rgp_pl` `rgq_cx` `rgt_pl` `rhc_nt` `rhi_sv` `rhl_sv` `rho_nt` `rhu_sv` `rkl_sv` `rl_pl` `rl_sv` `rle_gr` `rle′_gr` `rlo_sv` `rm` `rm_fd` `rm_pl` `rmac` `rmc` `rml` `rmm_pl` `rmv_la` `rmv_pl` `rnd_nt` `rnd²` `rndᶻ` `ro_fd` `roman′` `rootS_cx` `rootu_cx` `rots_gr` `rq_pl` `rq_sv` `rqf_sv` `rqg_sv` `rr_gl` `rr_pl` `rrefp_la` `rr²` `rr¹` `rs_pl` `rsc_pl` `rsf_pl` `rsix_cx` `rst_nt` `rsz_pl` `rt_fd` `rt_pl` `rts_sv` `ru_sv` `rul2_cx` `ruler_cx` `runc_sv` `runs_sv` `rxalt′` `rxatom′` `rxcat′` `rxclassp′` `rxdigits′` `rxescape′` `rxescchar′` `rxfindgo′` `rxitems′` `rxlbrack′` `rxlongest′` `rxlparen′` `rxl′` `rxrbrack′` `rxreplacego′` `rxrep′` `rxrparen′` `rxsearchgo′` `rxspace′` `rxsplitgo′` `rxsub′` `rxsuffix′` `rxword′` `r×` `r÷` `r⁺` `r⁻` `r∗` `s2c_nt` `s2p_nt` `s2s_nt` `sEs_cx` `sa_pl` `sadd` `same_st` `sb_fd` `sbig` `sbm_pl` `sbq_fd` `sbz_pl` `sc4_cx` `sc_fd` `sca_rg` `scales′` `scard` `sched` `sclR_cx` `scl_cx` `scl_pl` `scm_pl` `scz_pl` `sdiff` `serE_cx` `serEl_cx` `serN_cx` `serNl_cx` `ser_cx` `serl_cx` `setrel` `setrelneg` `setscheck` `setsok` `set′` `sf_fd` `sfd_nt` `sfl_nt` `sfr_nt` `sg_nt` `sg_pl` `sg_sv` `sgn_pl` `sgn_sv` `sgp_gr` `sgrs_gr` `sgr′_gr` `shiS_cx` `shiftletter′` `shn_cx` `shoelace′` `showbase′` `showⁱ` `siS_cx` `sift_st` `sigadd` `sim_sv` `simplifyl` `simp′` `sinR_cx` `sinS_cx` `single_sv` `sinhS_cx` `sinhᴾ` `sinter` `sinv_gr` `sjoin` `sl_pl` `slet′` `slm_pl` `slq_nt` `slr_nt` `smallnames′` `smeet` `smem` `sminterm` `smul` `sneg` `snf_gr` `snp_gr` `solv_gr` `sord` `sorted_rg` `sosD_sv` `sosF_sv` `sosG_sv` `spS_cx` `sp_fd` `spf_cx` `spine` `spine′` `spl_gl` `spl_nt` `split_gr` `splitat′` `splitneg` `splitpos` `spl′` `spoly_rg` `spow` `spower` `spr_nt` `spr_pl` `sprob` `sprod` `spsp_nt` `spt_gl` `sq2_cx` `sq_fd` `sqchain_pl` `sqfp_sv` `sqj_cx` `sqm_nt` `sqn_nt` `sqp_pl` `sqq_gl` `sqr_nt` `sqrtR_cx` `sqrtS_cx` `sqrtpos_cx` `sqrtq_cx` `sqs_nt` `sqz_nt` `sq⁺` `sr2_sv` `sr3_sv` `sr_sv` `srdiv` `srs_pl` `srt_gl` `srt_sv` `sset` `ssl_nt` `ssr_nt` `ssub` `ssubset` `ssubsetz` `st_pl` `step` `stp_nt` `sub_pl` `sub_rg` `sub_sv` `subs_gr` `subs_la` `subsequences′` `subsetl` `subu_gr` `subΦ_sv` `sumR_cx` `sum_gl` `sunion` `sv_nt` `sv_sv` `swap_gr` `swp_gr` `sy_pl` `syeq` `syl_gr` `syle` `sylt` `syl′_gr` `symᶜ` `sz_pl` `s¬` `sⁱᶠ` `s⇒` `s⇔` `s∧` `s∨` `s⊤` `s⊥` `s⊻` `ta_sv` `tab_gl` `tails′` `takeu_gr` `take′` `tan_nt` `tand` `tang_cx` `tapp₁` `tapp₂` `tb_sv` `tcj_sv` `td_nt` `tdp_nt` `tds_nt` `tdv_sv` `tensnames′` `teql` `tfalse` `tg_nt` `thabelian` `thabelianaxioms` `thabeliandoc` `thabeliansig` `thabeliantheorems` `tharith` `tharithaxioms` `tharithdoc` `tharithrules` `tharithsig` `thariththeorems` `thaxioms` `thclassical` `thclassicalaxioms` `thclassicaldoc` `thclassicaltheorems` `thclosure` `thclosure′` `thcmonoid` `thcmonoidaxioms` `thcmonoiddoc` `thcmonoidrules` `thcmonoidsig` `thcmonoidtheorems` `thconflicts` `thcore` `thcoreaxioms` `thcoredoc` `thcorerules` `thcoresig` `thcoretheorems` `thdefault` `thdoc` `thelliptic` `thellipticaxioms` `thellipticdoc` `thellipticrules` `thellipticsig` `thelliptictheorems` `thetcs` `thetcsaxioms` `thetcsdoc` `thetcsrules` `thetcssig` `thetcstheorems` `theuclid` `theuclidaxioms` `theucliddoc` `theuclidrules` `theuclidsig` `theuclidtheorems` `thgroup` `thgroupaxioms` `thgroupdoc` `thgrouprules` `thgroupsig` `thgrouptheorems` `thhilbert` `thhilbertaxioms` `thhilbertdoc` `thhilbertrules` `thhilbertsig` `thhilberttheorems` `thhooks` `thhyperbolic` `thhyperbolicaxioms` `thhyperbolicdoc` `thhyperbolicrules` `thhyperbolicsig` `thhyperbolictheorems` `thincidence` `thincidenceaxioms` `thincidencedoc` `thincidencerules` `thincidencesig` `thincidencetheorems` `thintegers` `thintegersaxioms` `thintegersdoc` `thintegersrules` `thintegerstheorems` `thintuitionistic` `thintuitionisticaxioms` `thintuitionisticdoc` `thintuitionistictheorems` `thlattice` `thlatticeaxioms` `thlatticedoc` `thlatticerules` `thlatticesig` `thlatticetheorems` `thlookup` `thmonoid` `thmonoidaxioms` `thmonoiddoc` `thmonoidrules` `thmonoidsig` `thmonoidtheorems` `thname` `thpeano` `thpeanoaxioms` `thpeanodoc` `thpeanorules` `thpeanosig` `thpeanotheorems` `thpiecewise` `thpiecewiseaxioms` `thpiecewisedoc` `thpiecewiserules` `thpiecewisesig` `thpiecewisetheorems` `thprob` `thprobaxioms` `thprobdoc` `thprobrules` `thprobsig` `thprobtheorems` `thprune` `threals` `threalsaxioms` `threalsdoc` `threalstheorems` `threquires` `thrules` `thsets` `thsetsaxioms` `thsetsdoc` `thsetsrules` `thsetssig` `thsetstheorems` `thsig` `ththeorems` `thtopology` `thtopologyaxioms` `thtopologydoc` `thtopologyrules` `thtopologysig` `thtopologytheorems` `thzfc` `thzfcaxioms` `thzfcdoc` `thzfcrules` `thzfcsig` `thzfctheorems` `tisapp` `tisnum` `tisvar` `tk_nt` `tle` `tltl` `tm_pl` `tm_rg` `tm_sv` `tmapargs` `tmatchl` `tmp_sv` `tmpa_sv` `tmpb_sv` `tnot` `tnub` `tnumval` `tobdd` `tobdd′` `tobits′` `top_st` `topogo′` `topoly` `topolyapp` `tor` `tpo_sv` `tprintapp` `tprintapp′` `tprintarg` `tprintcall` `tpw_sv` `tr2_fd` `tr3_fd` `tr_cx` `tr_fd` `tr_sv` `trc₀` `trc₁` `trdel` `trdiff` `tre_gr` `treq` `trfilter` `trfoldr` `trget` `trim_pl` `trimᵖ` `trint` `trinter` `tritems` `trj_cx` `trkey` `trmap` `trmk` `trows_cx` `trp_cx` `trput` `trsize` `trunion` `trv` `trz_pl` `ts_nt` `tsc_cx` `tsc_nt` `tsp_cx` `tsq_pl` `tsq_sv` `tsr_nt` `ttrue` `tups_gr` `tval_gr` `tvars′` `two_st` `tz_nt` `u_gr` `ub_cx` `ube_cx` `ubs_cx` `uc_gr` `uc′_gr` `ud_nt` `ukh_cx` `ul_nt` `um_nt` `umerge_gr` `un_sv` `unary_cx` `unk_sv` `unreserved′` `unwind′` `up_cx` `up_nt` `up_pl` `upl_nt` `up²` `use_sv` `usort_gr` `utf8char′` `utf8go′` `utf8next′` `uvec_gr` `u′_gr` `v2_nt` `v2′_nt` `val_st` `valid` `varof_sv` `vat_pl` `vigenerego′` `vmi_pl` `vn` `vn_rg` `vpi_pl` `vr_pl` `vuse_sv` `waddedge′` `wensure′` `whit` `wil_nt` `wix_gr` `wix′_gr` `wordsgo′` `wordshundred′` `wordsthousand′` `xeg_pl` `xm_pl` `xs_pl` `yearc′` `yl_pl` `yun_pl` `z_pl` `zelems` `zemS_cx` `zem_cx` `zer_sv` `zetaS_cx` `zf_pl` `zfchook` `zfe_cx` `zis_cx` `zl_cx` `zl_fd` `zm_pl` `zm_sv` `zmk` `zneg_cx` `zpl_cx` `zq_pl` `zs_pl` `zset` `zset_sv` `zw_gr` `¬³` `·ᴾ` `·ᵖ` `½ᶻ` `×⁴ᵈ` `÷ᴴ` `Σᴾ` `Ω` `βs` `βᶜ` `λᶜ` `ᶜ^` `ᶜ^ᴿ` `ᶜatan` `ᶜcos` `ᶜcosh` `ᶜelt` `ᶜenum` `ᶜenumᴿ` `ᶜexp` `ᶜlog` `ᶜroot` `ᶜsetb` `ᶜsin` `ᶜsinh` `ᶜ¬` `ᶜ÷` `ᶜ÷ᴿ` `ᶜΣ` `ᶜℑ` `ᶜℑᴿ` `ᶜℜ` `ᶜℜᴿ` `ᶜ⇒` `ᶜ⇔` `ᶜ⇡` `ᶜ∁ᶜ` `ᶜ∈ᶜ` `ᶜ∖ᶜ` `ᶜ∗` `ᶜ∗ᴿ` `ᶜ√` `ᶜ∧` `ᶜ∨` `ᶜ∨Ω` `ᶜ∩ᶜ` `ᶜ∪ᶜ` `ᶜ∷` `ᶜ≐` `ᶜ≐ᴿ` `ᶜ≠` `ᶜ≠ᴿ` `ᶜ≺` `ᶜ≺ᴿ` `ᶜ≻` `ᶜ≻ᴿ` `ᶜ⊕` `ᶜ⊖` `ᶜ⊖ᴿ` `ᶜ⊘` `ᶜ⊛` `ᶜ⊞` `ᶜ⊟` `ᶜ⊟ᴿ` `ᶜ⊠` `ᶜ⊤` `ᶜ⊥` `ᶜ⩽` `ᶜ⩽ᴿ` `ᶜ⩾` `ᶜ⩾ᴿ` `ᶜ𝔲` `‖` `⁴ᴸ` `⁴ᶻ` `ℑᶻ′` `ℚ[i][x]` `ℚ[i][𝐱]` `ℜᶻ′` `ℤ²` `⇑ᶜ` `⇓ᶜ` `∂′` `∅ᵖ` `∗ᴾ` `∗ᵃ` `∗ᵖ` `√?ᶜ` `√merge` `√ᑫ` `√ᶜ′` `√ᶻ` `√ᶻ′` `√ᶻⁱ` `√⁺?ᵃ` `√⁺′` `∧³` `∧ᵈ` `∨³` `∨ᵈ` `≡ᵃ` `≡ᵐ` `≡ᶜ` `⊖ᴾ` `⊖ᵖ` `⊞ᴾ` `⊞ᵖ` `⊞ᶜ′` `⊟ᶜ` `⊟ᶜ′` `⊠ᴾ` `⊠ᵐ` `⊠ᵖ` `⊡′` `⊻ᵈ` `⋚ʳ′` `⋚ⁱ′` `⌄⁴` `⌊½⌋ᶻ` `⌊ᶻ` `⌜ᶻ` `①` `②` `③` `④` `⑤` `⑥` `⑦` `⑧` `⑨` `⓪` `⟐′` `⩾⁰` `⫽ᶻ′` `𝒦` `𝒮` `𝔡` `𝔲` `𝕊²` `𝕓⁴`

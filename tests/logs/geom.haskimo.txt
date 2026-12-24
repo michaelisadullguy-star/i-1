@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  plane geometry: 977/977 tests (8.1s)
+
+977/977 passed  (8.1s)

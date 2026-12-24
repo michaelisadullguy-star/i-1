@@ -14,11 +14,14 @@ open Types
 let modes = [ "bin"; "spec"; "hum" ]
 
 let undetermined =
-  "undetermined: this truth value is neither proved nor refuted — a statement that depends on its unknowns, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)"
+  "undetermined: this truth value is neither proved nor refuted — a statement that depends on its free parameters, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)"
 
 type cell = Cons of v * v | Nil
 
-type printer = { p : program; mode : string; n : int }
+(* aliases: the symbols x‹D› of the statement that is spelled -> their names in a text that is read again;
+   opened: the symbols of the set-builders around the code that is being spelled;
+   renamed: the symbol that the name of a set-builder in a text is read as -> its symbol *)
+type printer = { p : program; mode : string; n : int; mutable aliases : (string * string) list; mutable opened : string list; mutable renamed : (string * string) list }
 
 let esc (q : int) (s : string) : string =
   let b = Buffer.create (String.length s) in
@@ -32,7 +35,7 @@ let esc (q : int) (s : string) : string =
     (decode s);
   Buffer.contents b
 
-let make_printer p mode n = { p; mode; n }
+let make_printer p mode n = { p; mode; n; aliases = []; opened = []; renamed = [] }
 let mach pr = machine pr.p
 let chk pr = pr.p.checker
 let is_hum pr = pr.mode = "hum"
@@ -82,7 +85,7 @@ let rec strip_quotes (t : term) : term =
   | _ -> t
 
 (* ------------------------------------------------------------ the Speller: the human spelling of the code of a statement *)
-type node = NN of v | NS of v | NA of v * v | NLam | NVar
+type node = NN of v | NS of v | NA of v * v | NLam of v | NVar of v
 
 (* text, precedence, kind *)
 type piece = string * int * string
@@ -102,11 +105,31 @@ let node_of pr (v : v) : node =
   | Ok (VCN x) -> NN x
   | Ok (VCS x) -> NS x
   | Ok (VCA (f, a)) -> NA (f, a)
-  | Ok (VCL _) -> NLam
-  | Ok (VCV _) -> NVar
+  | Ok (VCL b) -> NLam b
+  | Ok (VCV k) -> NVar k
   | Ok _ -> not_a_code ()
-  | Error (Unknown msg) -> raise (Err (Unknown msg))
+  | Error ((Demand _ | Placeholder _) as e) -> raise (Err e)
   | Error _ -> not_a_code ()
+
+(* stands for the bound name of the i-th open set-builder in a text that is not finished *)
+let hole_cp (i : int) : int = 0xE000 + i
+
+let has_word (text : string) (x : string) : bool =
+  let word c = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c = 95 || (c >= 0x80 && not (c >= 0xE000 && c < 0xE100)) in
+  let x = Array.to_list (decode x) in
+  let rec scan cur = function
+    | [] -> List.rev cur = x
+    | c :: r -> if word c then scan (c :: cur) r else List.rev cur = x || scan [] r
+  in
+  scan [] (Array.to_list (decode text))
+
+(* the term with the symbols m[n] for the symbols n *)
+let rec rename (m : (string * string) list) (t : term) : term =
+  match t with
+  | Var n -> (match List.assoc_opt n m with Some a -> var a | None -> t)
+  | App (f, args) -> App (rename m f, List.map (rename m) args)
+  | Lam (ps, b) -> Lam (ps, rename m b)
+  | _ -> t
 
 let symbol_name pr (c : v) : string =
   let ds = trim_digits (to_list (mach pr) c) in
@@ -118,6 +141,21 @@ let symbol_name pr (c : v) : string =
 (* reverse doc 2: the first entry that has the spec symbol on its right *)
 let rev_entry pr (spec : string) : entry option =
   List.find_opt (fun e -> List.mem e.role [ "value"; "infixl"; "infixr"; "infix"; "prefix" ] && List.mem spec e.rhs) pr.p.doc2.entries
+
+(* the text of a symbol of the program: its name, or for x‹D› the name x — when the text is read again, a name that nothing else has *)
+let own pr (name : string) : string =
+  let x = base_name name in
+  if x = name || is_hum pr then x
+  else
+    match List.assoc_opt name pr.aliases with
+    | Some a -> a
+    | None ->
+      let k = ref (List.length pr.aliases) in
+      let taken a = Hashtbl.mem (chk pr).sigs a || List.exists (fun (_, b) -> b = a) pr.aliases in
+      while taken (Printf.sprintf "%s_%d" x !k) do incr k done;
+      let a = Printf.sprintf "%s_%d" x !k in
+      pr.aliases <- pr.aliases @ [ (name, a) ];
+      a
 
 let number_piece pr (q : v) : piece =
   let t =
@@ -157,7 +195,14 @@ let rec go pr (v : v) (formula : bool) : piece =
       | _ -> print_err "a statement applies something that is not a symbol (a λ): it has no human spelling"
     done;
     (match !res with Some r -> r | None -> assert false)
-  | _ -> print_err "a statement contains a λ or a bound variable: it has no human spelling yet"
+  | nd -> (
+      let n = List.length pr.opened in
+      match nd with
+      | NVar k when (match val_digits_small (to_list (mach pr) k) with Some (k, _) -> k >= 1 && k <= n | None -> false) ->
+        (* the name a set-builder binds: chosen by builder *)
+        let k = match val_digits_small (to_list (mach pr) k) with Some (k, _) -> k | None -> 0 in
+        (string_of_cp (hole_cp (n - k)), 10, "atom")
+      | _ -> print_err "a statement contains a λ or a bound variable: it has no human spelling yet")
 
 and app_piece pr (name : string) (args : v list) (formula : bool) : piece =
   let k = List.length args in
@@ -184,10 +229,13 @@ and app_piece pr (name : string) (args : v list) (formula : bool) : piece =
     let a = go pr (arg 0) true in
     ("not " ^ par a 4 [], 4, "not")
   end
-  else begin
+  else if name = "setb" && k = 2 then (builder pr (arg 0) (arg 1), 10, "atom")
+  else match (if List.mem name enums && k = 1 then (let t, _, _ = go pr (arg 0) false in t) else "") with
+  | t when starts_with t "[" -> ("{" ^ String.sub t 1 (String.length t - 2) ^ "}", 10, "atom")
+  | _ -> begin
     let sub = List.mem name formula_args in
     let entry = rev_entry pr name in
-    let h = match entry with Some e -> e.hum | None -> name in
+    let h = match entry with Some e -> e.hum | None -> own pr name in
     let role = match entry with Some e -> e.role | None -> "value" in
     let prec = match entry with Some { prec = Some p; _ } -> p | _ -> 0 in
     if List.mem role [ "infixl"; "infixr"; "infix" ] && k = 2 then begin
@@ -217,6 +265,37 @@ and app_piece pr (name : string) (args : v list) (formula : bool) : piece =
     end
   end
 
+(* { x in D | φ }: the bound name is x, or x_2, x_3, … (a name that nothing else in φ has) when φ mentions another x *)
+and builder pr (sym : v) (phi : v) : string =
+  let s, body = match (node_of pr sym, node_of pr phi) with NS c, NLam b -> (symbol_name pr c, b) | _ -> print_err "a set-builder without a symbol" in
+  let base = base_name s and sigs = (chk pr).sigs and around = pr.opened in
+  let d = match sigs_of (chk pr) s with k :: _ -> k | [] -> F in
+  pr.opened <- around @ [ s ];
+  let t, _, _ = go pr body true in
+  pr.opened <- around;
+  let cps = decode t in
+  if (not (is_hum pr)) && List.exists (fun x -> x) (List.mapi (fun i o -> o = s && Array.mem (hole_cp i) cps) around) then
+    print_err (Printf.sprintf "a set-builder about %s mentions the %s of the one around it: it has no spec term" base base);
+  let x = ref base and k = ref 1 in
+  while has_word t !x do
+    incr k;
+    while (let d = string_of_int !k in String.contains d '0' || String.contains d '1') || Hashtbl.mem sigs (Printf.sprintf "%s_%d" base !k) do incr k done;
+    x := Printf.sprintf "%s_%d" base !k
+  done;
+  let key = binder_name !x d in
+  pr.renamed <- (key, s) :: List.remove_assoc key pr.renamed;
+  let out = Buffer.create 64 in
+  Array.iter (fun c -> if c = hole_cp (List.length around) then Buffer.add_string out !x else add_cp out c) cps;
+  Printf.sprintf "{%s in %s | %s}" !x (hum_class pr d) (Buffer.contents out)
+
+(* the human spelling of a class (reverse doc 2; the last name when there are several: \\CC, not \\R) *)
+and hum_class pr (c : ty) : string =
+  match c with
+  | K (n, args) ->
+    let name = match List.find_opt (fun e -> e.role = "class" && e.rhs = [ n ]) (List.rev pr.p.doc2.entries) with Some e -> e.hum | None -> n in
+    if args = [] then name else Printf.sprintf "%s(%s)" name (String.concat ", " (List.map (hum_class pr) args))
+  | _ -> show_type c
+
 and list_loop pr (rest : v) (acc : string list) : string list =
   let bad () = print_err "a list code that does not end in ⊘" in
   let cur = ref rest and acc = ref acc and res = ref None in
@@ -242,28 +321,32 @@ and list_loop pr (rest : v) (acc : string list) : string list =
 
 let spell pr (v : v) : string = let t, _, _ = go pr v true in t
 
-(* the spec term of a human statement, read in the program's context (unknowns declared): the checker chooses ≐ or ≐ᴿ, inserts ⇡ and prop,
+(* the spec term of a human statement, read in the program's context (free parameters declared): the checker chooses ≐ or ≐ᴿ, inserts ⇡ and prop,
    and marks statements — the marks are dropped, the term is what a reader of the output reads back *)
-let reread pr (text : string) : string =
+let reread pr (text : string) (want : ty) : string =
   let c = chk pr in
   let term =
     try
       let ts = lex_hum text in
-      let term, rest = hum_expr pr.p.hum ts 0 SS.empty in
+      let term, rest = hum_expr pr.p.hum ts 0 (SS.of_list (List.map snd pr.aliases)) in
       (match rest with t :: _ -> parse_err ("unexpected " ^ show_tok t) | [] -> ());
       term
     with Err (Parse e) -> print_err (Printf.sprintf "the statement %s cannot be read in the human notation (%s)" (py_repr text) e)
   in
-  match (try Ok (synth c [] term) with Class_error e -> Error e) with
+  match (* the names of the symbols x‹D› in the text stand for these symbols *)
+    (try Ok (synth c [] (elaborate c (List.map (fun (n, a) -> (a, Some n)) pr.aliases) term)) with Class_error e -> Error e) with
   | Error e -> print_err (Printf.sprintf "the statement %s does not read back in this program: %s" (py_repr text) e)
   | Ok (cls, t) -> (
-      match fit c t cls prop_ty with
-      | None -> print_err (Printf.sprintf "%s reads back as a %s, not as a statement" (py_repr text) (show_type cls))
-      | Some fitted -> pp_term (strip_quotes fitted))
+      match fit c t cls want with
+      | None -> print_err (Printf.sprintf "%s reads back as a %s, not as a %s" (py_repr text) (show_type cls) (if want = prop_ty then "statement" else show_type want))
+      | Some fitted -> pp_term (rename pr.renamed (strip_quotes fitted)))
 
-let statement pr (v : v) : string =
+let statement pr (v : v) (cls : ty) : string =
+  pr.aliases <- [];
+  pr.opened <- [];
+  pr.renamed <- [];
   let text = spell pr v in
-  if is_hum pr then text else reread pr text
+  if is_hum pr then text else reread pr text cls
 
 let number pr (v : v) (cls : ty) : string =
   let m = mach pr in
@@ -286,7 +369,12 @@ let rec term_of pr (v : v) (raw : ty) : string =
   let hum = is_hum pr in
   let cls = norm c raw in
   let hd, args = match cls with K (hd, args) -> (hd, args) | _ -> print_err (Printf.sprintf "cannot print a value whose class is not known (%s)" (show_type raw)) in
-  if cls = prop_ty then statement pr v
+  if cls = prop_ty || hd = "Cls" then statement pr v cls (* a set is the code of its set term *)
+  else if cls = kk "Param" then begin
+    (* a formal name prints as the identifier it spells (bin has only the term) *)
+    let s = text_of pr v in
+    if pr.mode = "bin" then "(sym \"" ^ esc 34 s ^ "\")" else s
+  end
   else if is_class pr raw "𝕊" || (hd = "𝔏" && args <> [] && norm c (List.hd args) = kk "𝕮") then begin
     let s = text_of pr v in
     "\"" ^ esc 34 s ^ "\""
@@ -434,7 +522,7 @@ let run_main_inner (p : program) (mode0 : string option) (n : int option) (write
       write (s ^ "\n");
       mode
 
-(* evaluate `main` and write its output; returns the output notation used.  An unknown whose value is needed is reported (Print), as an
-   undetermined truth value is. *)
+(* evaluate `main` and write its output; returns the output notation used.  A free parameter whose value is demanded is reported
+   (Print), as an undetermined truth value is; a placeholder ends the run (Placeholder). *)
 let run_main (p : program) (mode0 : string option) (n : int option) (write : string -> unit) : string =
-  try run_main_inner p mode0 n write with Err (Unknown m) -> raise (Err (Print m))
+  try run_main_inner p mode0 n write with Err (Demand m) -> raise (Err (Print m))

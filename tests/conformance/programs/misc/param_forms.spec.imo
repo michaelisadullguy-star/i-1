@@ -1,0 +1,7 @@
+⍝ the spec notation of the same symbols: x‹D› is the symbol of an embedded declaration
+x ∶ ℝ
+x ≔ (sym "x")
+x‹ℚ› ∶ ℚ
+x‹ℚ› ≔ (sym "x")
+main ∶ (𝔏 Ω)
+main ≔ (∷ (≐ᴿ x (⇡ 1)) (∷ (≐ x‹ℚ› 1) ⊘))

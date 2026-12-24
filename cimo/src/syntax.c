@@ -26,6 +26,7 @@ Term *t_var(const char *n) { Term *t = mkterm(T_VAR); t->s = n; return t; }
 Term *t_app(Term *f, L *args) { Term *t = mkterm(T_APP); t->f = f; t->args = args; return t; }
 Term *t_lam(L *ps, Term *body) { Term *t = mkterm(T_LAM); t->ps = ps; t->body = body; return t; }
 Term *t_asc(Term *e, Ty *ty) { Term *t = mkterm(T_ASC); t->body = e; t->ty = ty; return t; }
+Term *t_embed(L *names, Term *body) { Term *t = NEW(Term); t->tag = T_EMBED; t->ps = names; t->body = body; return t; }
 Term *t_quote(Term *e, L *loc) { Term *t = mkterm(T_QUOTE); t->body = e; t->loc = loc; return t; }
 Term *app_s(const char *f, L *args) { return t_app(t_var(f), args); }
 static int terms_eq(L *a, L *b) {
@@ -371,6 +372,38 @@ static Core *num_ast(const char *s) {
   for (int i = 0; i < (int)strlen(y); i++) baddc(b, '0');
   return c_a(c_a(c_g("⊗"), int_ast(bits)), int_ast(bstr(b)));
 }
+static int lit_char(Term *c) {
+  if (c->tag == T_CHR) return c->c;
+  if (c->tag == T_APP && c->f->tag == T_VAR && !strcmp(c->f->s, "𝕔") && llen(c->args) == 1 && ((Term *)c->args->h)->tag == T_NUM) {
+    const char *s = ((Term *)c->args->h)->s;
+    if (strchr(s, '.')) return -1;
+    int n = (int)strlen(s);
+    Digits ds; ds.n = n; ds.d = (unsigned char *)GC_MALLOC_ATOMIC((size_t)n + 1);
+    for (int i = 0; i < n; i++) ds.d[i] = s[n - 1 - i] == '1';
+    int64_t re, im;
+    if (val_digits_small(ds, &re, &im) && im == 0 && re >= 0 && re <= 0x10FFFF) return (int)re;
+  }
+  return -1;
+}
+char *str_literal(Term *t) {
+  Buf *b = bnew();
+  for (;;) {
+    if (t->tag == T_STR) { badd(b, t->s); return bstr(b); }
+    if (t->tag == T_VAR && (!strcmp(t->s, "⊘") || !strcmp(t->s, "hum:nil"))) return bstr(b);
+    if (!(t->tag == T_APP && t->f->tag == T_VAR && (!strcmp(t->f->s, "∷") || !strcmp(t->f->s, "hum:cons")) && llen(t->args) == 2)) return NULL;
+    int c = lit_char((Term *)t->args->h);
+    if (c < 0) return NULL;
+    baddcp(b, c);
+    t = (Term *)t->args->t->h;
+  }
+}
+Term *applied_to(Term *t, const char *f) {
+  if (t->tag != T_APP || t->f->tag != T_VAR || llen(t->args) != 1) return NULL;
+  const char *g = t->f->s;
+  return !strcmp(g, f) || (starts_with(g, "hum:") && !strcmp(g + 4, f)) ? (Term *)t->args->h : NULL;
+}
+/* The primitive  unknown  (lib/param.imo; rule (unknown), docs/spec §10.1): the checker allows it only on the literal of a declared name, so
+   every (unknown "x") is a global of its own, whose value is the error  x unknown. */
 Core *erase(L *scope, Term *t) {
   switch (t->tag) {
     case T_NUM: return num_ast(t->s);
@@ -387,6 +420,9 @@ Core *erase(L *scope, Term *t) {
       return c_g(t->s);
     }
     case T_APP: {
+      Term *a0 = applied_to(t, "unknown");
+      char *x = a0 && !lmem_str("unknown", scope) ? str_literal(a0) : NULL;
+      if (x) return c_g(scat(UNKNOWN_G, x));
       Core *acc = erase(scope, t->f);
       for (L *a = t->args; a; a = a->t) acc = c_a(acc, erase(scope, (Term *)a->h));
       return acc;
@@ -398,7 +434,7 @@ Core *erase(L *scope, Term *t) {
       for (L *p = t->ps; p; p = p->t) body = c_l(body);
       return body;
     }
-    default: return erase(scope, t->body);   /* Asc, Quote */
+    default: return erase(scope, t->body);   /* Asc, Embed, Quote */
   }
 }
 Core *erase_def(L *params, Term *body) {
@@ -503,6 +539,7 @@ char *repr_term(Term *t) {
       return xfmt("('lam', [%s], %s)", sjoin(lrev(a), ", "), repr_term(t->body));
     }
     case T_ASC: return xfmt("('asc', %s, %s)", repr_term(t->body), repr_ty(t->ty));
+    case T_EMBED: return xfmt("('embed', [], %s)", repr_term(t->body));
     default: return xfmt("('quote', %s)", repr_term(t->body));
   }
 }

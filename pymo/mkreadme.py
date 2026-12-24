@@ -185,6 +185,8 @@ ROLE = {
  'lib/prove.imo': 'prelude 20: Prop, the relations on ℝ[i], the three-valued prover, predicates',
  'lib/solve.imo': 'prelude 21: simplify′ — the engine that finds the simplest form',
  'lib/codec.imo': 'prelude 22: types as decoding keys — pairs of integers as a + b·i, strings as numbers, pairs of strings',
+ 'lib/param.imo': 'prelude 49: sym and unknown — formal names, free parameters and placeholders',
+ 'lib/sets.imo': 'prelude 50: definition sets — set-builders, written-out sets, union, intersection, difference, complement, membership',
  'lib/prelude.bin.imo': 'the whole prelude in binary notation (generated)',
  'tests/harness.py': 'shared helpers of the suites; --core pymo|haskimo|rustimo chooses the core under test',
  'tests/core_serve.py': 'Haskimo and Rustimo as cores of the shared suites: haskimo serve / rustimo serve behind the API of the harness',
@@ -201,7 +203,9 @@ ROLE = {
  'tests/test_library.py': 'the library, from the human notation, against Python references',
  'tests/test_output.py': 'main, the printer, output notations and round trips',
  'tests/test_prove.py': 'predicates: true / false / undetermined answers, the all-binary program, the one-system laws',
- 'tests/test_predicates.py': 'statements: unknowns, Prop, quotation, printing',
+ 'tests/test_predicates.py': 'statements: free parameters, Prop, quotation, printing',
+ 'tests/test_params.py': 'declarations: sym, unknown, embedded declarations, the static errors',
+ 'tests/test_sets.py': 'definition sets: set-builders, written-out sets, operations, membership',
  'tests/test_solve.py': 'the simplifier against hand-checked answers and exact arithmetic',
  'tests/test_poly.py': 'polynomials',
  'tests/test_numtheory.py': 'number theory',
@@ -258,7 +262,7 @@ ROLE = {
  'compimo/rt/imo_rt.h': 'Compimo (C): the header of the run-time system',
 }
 SUITES = ('layers', 'algebra', 'axioms', 'library', 'output', 'prove', 'readme')        # their output is quoted in the README
-MORE = ('predicates', 'solve', 'poly', 'numtheory', 'group', 'linalg', 'complex', 'ring', 'field', 'galois', 'codec')      # timed only
+MORE = ('predicates', 'params', 'sets', 'solve', 'poly', 'numtheory', 'group', 'linalg', 'complex', 'ring', 'field', 'galois', 'codec')      # timed only
 ALL = SUITES + MORE
 # ----------------------------------------------------------------------------------------------------------------- the table of files (§16.2)
 # The rows of ROLE come first, one file each (ROLE also annotates the tree of §17); then the single files of LOC_EXTRA; then the bundles of LOC_BUNDLES, each
@@ -337,7 +341,7 @@ def loc_files():                                           # everything git trac
             ds[:] = [x for x in ds if x not in ('.git', 'build', 'dist-newstyle', 'target', '__pycache__', 'compiled')]
             fs += [os.path.relpath(os.path.join(d, n), ROOT).replace(os.sep, '/') for n in names
                    if not n.endswith('.pyc') and not re.match(r'data[_-]gen\.', n)]
-    return sorted(f for f in set(fs) if f != 'README.md' and os.path.isfile(path(f)))
+    return sorted(f for f in set(fs) if f != 'README.md' and not f.endswith('.pdf') and os.path.isfile(path(f)))      # a PDF has no lines
 def braces(pat):                                           # 'a/{b,c}.x' -> ['a/b.x', 'a/c.x']
     m = re.search(r'\{([^{}]*)\}', pat)
     return [pat] if not m else [x for alt in m.group(1).split(',') for x in braces(pat[:m.start()] + alt + pat[m.end():])]
@@ -431,7 +435,7 @@ def p_conformance():
     return (f"The suite has {len(ids)} cases: {len(ex)} on the shipped examples (every command of [§2](#2-quick-start), the three output notations, the all-binary prelude); "
             f"{len(sess)} on {n_sess} programs recorded from the Python test-suites (each with `check`, `translate --to spec`, `translate --to bin` and `run`); "
             f"{len(err)} on the programs of the error-message table of [§7.6](#76-error-messages-as-the-checker-prints-them), {len(misc)} on hand-written edge cases "
-            f"(literals and escapes, comments, mixed sections, errors, unknowns, big numbers), {len(cli)} on the command line itself and {len(theory)} on the theories of [`docs/lib-theory.md`](docs/lib-theory.md) (simplest forms, verdicts, packages); "
+            f"(literals and escapes, comments, mixed sections, errors, free parameters, big numbers), {len(cli)} on the command line itself and {len(theory)} on the theories of [`docs/lib-theory.md`](docs/lib-theory.md) (simplest forms, verdicts, packages); "
             f"and {len(lib)} in the library sweep (`pymo/mkconformance.py` writes one-line programs `main in <class> := name(arguments)` for every function of the standard library "
             f"that has a human name and a signature it can write literals for; a few are also printed in `--out spec` and `--out bin`).  "
             f"`python3 tests/conformance/run.py --fast` skips the slow cases.")

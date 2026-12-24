@@ -7,12 +7,15 @@
 //!
 //! human statements (one per logical line)
 //!     name in Class := expr                      declaration + definition
-//!     name in Class                              declaration only: an UNKNOWN of a number class
+//!     name in Class := sym "name"                a FREE PARAMETER of the project (docs/predicates.md §2): it occupies the name
+//!     name in Class := unknown "name"            a PLACEHOLDER: the program compiles, demanding name fails with  name unknown
 //!     name(x, y) in A -> B -> C := expr          parameters take their classes from the declaration
 //!     A subseteq B                               fact (⊆ A B)
 //! human terms
 //!     1, 12, 3.25   "text"  'c'   f(a, b)   a + b   a - b   -a   a * b   a / b   a == b   a geq b   (e in Class)
 //!     x in Class |-> body                        lambda (binder classes are mandatory)
+//!     f "text"                                   f("text"): a name in front of a string literal is applied to it
+//!     [{(sym "x") in Class, ...}] statement      EMBEDDED declaration: x is a free parameter in this statement and nowhere else
 use crate::base::*;
 use crate::bigint::Int;
 use crate::layers::{is_bin_sym, Doc1};
@@ -252,7 +255,7 @@ pub fn lex_hum(line0: &str) -> R<Vec<HTok>> {
             i += op.chars().count();
             continue;
         }
-        if "-+*/^(),[]".contains(c) {
+        if "-+*/^(),[]{}|".contains(c) {
             out.push(HTok::Op(c.to_string()));
             i += 1;
             continue;
@@ -271,8 +274,8 @@ pub fn hum_logical_lines(text: &str) -> Vec<String> {
         let ln: &str = if ln0.contains("--") && !ln0.contains('"') { ln0.split("--").next().unwrap_or("") } else { ln0 };
         cur.push(' ');
         cur.push_str(ln);
-        let count = |c: char| ln.chars().filter(|&x| x == c).count() as i64;
-        depth = depth + count('(') - count(')') + count('[') - count(']');
+        let count = |cs: &str| ln.chars().filter(|&x| cs.contains(x)).count() as i64;
+        depth = depth + count("([{") - count(")]}");
         if depth <= 0 {
             let s = strip(&cur).to_string();
             if !s.is_empty() {
@@ -419,6 +422,7 @@ fn atom<'a>(h: &Hum, ts: &'a [HTok], scope: &Scope) -> R<(Term, &'a [HTok])> {
                 _ => parse_err("missing ] in list"),
             }
         }
+        Some(HTok::Op(o)) if o == "{" => braces(h, &ts[1..], scope),
         Some(HTok::Op(o)) if o == "(" => {
             let (e, r1) = hum_expr(h, &ts[1..], 0, scope)?;
             match r1.first() {
@@ -444,6 +448,8 @@ fn atom<'a>(h: &Hum, ts: &'a [HTok], scope: &Scope) -> R<(Term, &'a [HTok])> {
             }
             let hd = if scope.contains(name) || h.doc.find(name, &["value"]).is_none() { var(name) } else { var(&format!("hum:{}", name)) };
             match r.first() {
+                // sym "x", unknown "x": a name applied to the literal after it
+                Some(HTok::Str(s)) => Ok((Term::App(Box::new(hd), vec![Term::Str(s.clone())]), &r[1..])),
                 Some(t) if is_op(t, "(") => {
                     if r.get(1).map_or(false, |t| is_op(t, ")")) {
                         return Ok((Term::App(Box::new(hd), vec![]), &r[2..]));
@@ -456,6 +462,39 @@ fn atom<'a>(h: &Hum, ts: &'a [HTok], scope: &Scope) -> R<(Term, &'a [HTok])> {
         }
         Some(t) => parse_err(format!("unexpected {}", show_tok(t))),
     }
+}
+
+/// { x in D | φ }, the x of D at which the statement φ is true, is  [{(sym "x") in D}] setb(x, φ);  { a, b, … }  is  enum([a, b, …])
+fn braces<'a>(h: &Hum, ts: &'a [HTok], scope: &Scope) -> R<(Term, &'a [HTok])> {
+    let is = |r: &[HTok], o: &str| r.first().map_or(false, |t| is_op(t, o));
+    if let (Some(HTok::Id(name)), Some(HTok::Id(w))) = (ts.first(), ts.get(1)) {
+        if w == "in" {
+            let (c, r) = class_expr(h, &ts[2..])?;
+            if !is(r, "|") {
+                return parse_err(format!(
+                    "write  {{ {} in <Class> | statement }}  for a set,  [{{(sym \"{}\") in <Class>}}] statement  for an embedded declaration",
+                    name, name
+                ));
+            }
+            let mut sc = scope.clone();
+            sc.insert(name.clone());
+            let (body, r2) = hum_expr(h, &r[1..], 0, &sc)?;
+            if !is(r2, "}") {
+                return parse_err("missing } in a set");
+            }
+            let set = app("hum:setb", vec![var(name), body]);
+            return Ok((Term::Embed(vec![(name.clone(), c)], Box::new(set)), &r2[1..]));
+        }
+    }
+    let (items, r) = if ts.is_empty() || is(ts, "}") { (vec![], ts) } else { list_items(h, ts, scope)? };
+    if !is(r, "}") {
+        return parse_err("missing } in a set");
+    }
+    let mut e = var("hum:nil");
+    for a in items.into_iter().rev() {
+        e = app("hum:cons", vec![a, e]);
+    }
+    Ok((app("hum:enum", vec![e]), &r[1..]))
 }
 
 fn list_items<'a>(h: &Hum, ts: &'a [HTok], scope: &Scope) -> R<(Vec<Term>, &'a [HTok])> {
@@ -493,9 +532,61 @@ fn op_key(t: &HTok) -> Option<&str> {
     }
 }
 
+/// [{(sym "x") in D, sym "y", …}] φ: a binder in front of a statement, as far to the right as a λ reaches.  Its operand is a syntactic
+/// list of names, each the expression of an independent declaration; a name without a class has the universal domain Code.
+fn embedded<'a>(h: &Hum, ts: &'a [HTok], scope: &Scope) -> R<(Term, &'a [HTok])> {
+    fn name_at(ts: &[HTok]) -> R<(String, &[HTok])> {
+        match (ts.first(), ts.get(1)) {
+            (Some(HTok::Id(s)), Some(HTok::Str(n))) if s == "sym" => Ok((n.clone(), &ts[2..])),
+            _ => parse_err("an embedded declaration lists names: [{(sym \"x\") in D, sym \"y\"}] statement"),
+        }
+    }
+    let mut names: Vec<(String, Ty)> = vec![];
+    let mut r = &ts[2..];
+    loop {
+        if r.first().map_or(false, |t| is_op(t, "(")) {
+            let (n, r1) = name_at(&r[1..])?;
+            if !(r1.first().map_or(false, |t| is_op(t, ")")) && matches!(r1.get(1), Some(HTok::Id(w)) if w == "in")) {
+                return parse_err(format!("write  (sym \"{}\") in <Class>  in an embedded declaration", n));
+            }
+            let (c, r2) = class_expr(h, &r1[2..])?;
+            names.push((n, c));
+            r = r2;
+        } else {
+            let (n, r1) = name_at(r)?;
+            names.push((n, kk("Code")));
+            r = r1;
+        }
+        if r.first().map_or(false, |t| is_op(t, ",")) {
+            r = &r[1..];
+        } else {
+            break;
+        }
+    }
+    if !(r.first().map_or(false, |t| is_op(t, "}")) && r.get(1).map_or(false, |t| is_op(t, "]"))) {
+        return parse_err("missing }] in an embedded declaration");
+    }
+    if r.len() == 2 {
+        return parse_err("an embedded declaration stands in front of a statement");
+    }
+    let mut sc = scope.clone();
+    sc.extend(names.iter().map(|(n, _)| n.clone()));
+    let (body, r2) = hum_expr(h, &r[2..], 0, &sc)?;
+    Ok((Term::Embed(names, Box::new(body)), r2))
+}
+
 pub fn hum_expr<'a>(h: &Hum, ts: &'a [HTok], minprec: i64, scope: &Scope) -> R<(Term, &'a [HTok])> {
     if ts.is_empty() {
         return oob();
+    }
+    if is_op(&ts[0], "[") && ts.get(1).map_or(false, |t| is_op(t, "{")) {
+        // a declaration when a name  sym "x"  follows, else a list of sets
+        let j = if ts.get(2).map_or(false, |t| is_op(t, "(")) { 3 } else { 2 };
+        if let (Some(HTok::Id(s)), Some(HTok::Str(_))) = (ts.get(j), ts.get(j + 1)) {
+            if s == "sym" {
+                return embedded(h, ts, scope);
+            }
+        }
     }
     // lambda:  x in Class |-> body
     if let (HTok::Id(name), Some(HTok::Id(w))) = (&ts[0], ts.get(1)) {
@@ -599,7 +690,7 @@ pub fn hum_statement(h: &Hum, line: &str) -> R<Vec<Stmt>> {
                     let (cls, r3) = class_expr(h, &r1[1..])?;
                     if r3.is_empty() {
                         if !params.is_empty() {
-                            return parse_err(format!("{}: a declaration without := takes no parameters (an unknown is a number)", name));
+                            return parse_err(format!("{}: a declaration without := takes no parameters", name));
                         }
                         return Ok(vec![Stmt::Decl(spec_name(h, name), cls)]);
                     }

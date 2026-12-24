@@ -7,6 +7,9 @@
      * lambda binders must be annotated; definition parameters take their classes from the declaration;
      * numerals get the smallest class containing their value;
      * 'trusted' files (the prelude) have their signatures recorded but their bodies are NOT checked.
+   Declarations of a program (docs/predicates.md §2; the rules are those of pymo/imotypes.py): every declaration has a definition;
+   x ≔ (sym "x")  makes x a FREE PARAMETER,  x ≔ (unknown "x")  a placeholder; an embedded declaration and an ascribed name
+   ((sym "x") in D) build the symbol σ(x, D), written x‹D›; the errors are  name mismatch  and  name occupied.
    A class error is raised as Class_error (the host's own exceptions are Base.Err): the program is checked statement by statement and
    every error is collected. *)
 open Base
@@ -22,9 +25,14 @@ let arrow = "→"
 let rel_r = [ "≐ᴿ"; "≠ᴿ"; "≺ᴿ"; "⩽ᴿ"; "≻ᴿ"; "⩾ᴿ" ]
 let conn_o = [ ("∧Ω", "∧"); ("∨Ω", "∨"); ("¬Ω", "¬"); ("⇒Ω", "⇒"); ("⇔Ω", "⇔") ]
 let is_conn_o n = List.mem_assoc n conn_o
+
+(* definition sets (lib/sets.imo): a set term is a code, simplified as a statement is *)
+let sets = [ "setb"; "enum"; "enumᴿ"; "∈ᶜ"; "∪ᶜ"; "∩ᶜ"; "∖ᶜ"; "∁ᶜ" ]
+let enums = [ "enum"; "enumᴿ" ]
+let set_of d = K ("Cls", [ d ])
 let coercion_cost name = if name = "decide" then 2 else 1
 
-(* the domains of unknowns: the first number class (in this order) that contains the declared class *)
+(* the domains of free parameters: the first number class (in this order) that contains the declared class *)
 let domains = [ ("ℕ", 6); ("ℤ", 5); ("ℚ", 3); ("ℤ[i]", 4); ("ℚ[i]", 2); ("ℝ", 1); ("ℝ[i]", 0) ]
 let prop_ty = kk "Ω"
 let bool_ty = kk "𝔹"
@@ -99,10 +107,13 @@ type checker = {
   cov : (string, unit) Hashtbl.t; (* the covariant class constructors *)
   defined : (string, unit) Hashtbl.t;
   overloads : (string, string list) Hashtbl.t; (* human symbol -> spec symbols *)
-  mutable unknowns : (string * int option) list; (* unknown -> its domain code, in declaration order *)
-  user_defined : (string, unit) Hashtbl.t;
-  raw_taint : (string, unit) Hashtbl.t; (* program symbols whose definitions mention an unknown (estimated before checking) *)
-  taint : (string, bool) Hashtbl.t; (* program symbol -> does its checked body need the value of an unknown? *)
+  mutable free : (string * int option) list; (* free parameter -> its domain code (0 ℂ … 6 ℕ), in declaration order *)
+  program : (string, ty * int) Hashtbl.t; (* name the program defines -> (its declared class, the number of its definitions) *)
+  undefined : (string, unit) Hashtbl.t; (* names the program declares and nothing defines: an error *)
+  mutable embedded : (string * ty) list; (* the symbols x‹D› built while the current statement is checked, the last first *)
+  human : (string, string) Hashtbl.t; (* spec symbol -> its human name (reverse doc 2), set by the program *)
+  raw_taint : (string, unit) Hashtbl.t; (* program symbols whose definitions mention a free parameter (estimated before checking) *)
+  taint : (string, bool) Hashtbl.t; (* program symbol -> does its checked body need the value of a free parameter? *)
 }
 
 let new_checker () : checker =
@@ -114,7 +125,8 @@ let new_checker () : checker =
   List.iter (fun s -> Hashtbl.replace cov s ()) [ "𝔏"; "𝔖"; "𝔗"; "𝔓" ];
   {
     classes; formers = Hashtbl.create 64; sigs = Hashtbl.create 16384; facts = []; fact_idx = Hashtbl.create 64; eqs = Hashtbl.create 16;
-    coercions = []; cov; defined = Hashtbl.create 16384; overloads = Hashtbl.create 256; unknowns = []; user_defined = Hashtbl.create 64;
+    coercions = []; cov; defined = Hashtbl.create 16384; overloads = Hashtbl.create 256; free = []; program = Hashtbl.create 64;
+    undefined = Hashtbl.create 16; embedded = []; human = Hashtbl.create 1024;
     raw_taint = Hashtbl.create 16; taint = Hashtbl.create 64;
   }
 
@@ -122,8 +134,8 @@ let copy_checker (c : checker) : checker =
   {
     classes = Hashtbl.copy c.classes; formers = Hashtbl.copy c.formers; sigs = Hashtbl.copy c.sigs; facts = c.facts;
     fact_idx = Hashtbl.copy c.fact_idx; eqs = Hashtbl.copy c.eqs; coercions = c.coercions; cov = Hashtbl.copy c.cov;
-    defined = Hashtbl.copy c.defined; overloads = Hashtbl.copy c.overloads; unknowns = c.unknowns;
-    user_defined = Hashtbl.copy c.user_defined; raw_taint = Hashtbl.copy c.raw_taint; taint = Hashtbl.copy c.taint;
+    defined = Hashtbl.copy c.defined; overloads = Hashtbl.copy c.overloads; free = c.free;
+    program = Hashtbl.copy c.program; undefined = Hashtbl.copy c.undefined; embedded = c.embedded; human = c.human; raw_taint = Hashtbl.copy c.raw_taint; taint = Hashtbl.copy c.taint;
   }
 
 (* ------------------------------------------------------------ class terms *)
@@ -264,7 +276,7 @@ let rec do_match (c : checker) (p0 : ty) (a0 : ty) (s : subst) (mode : mode) : s
         else None
     end
 
-(* the domain code of an unknown of class t: the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i], that contains t *)
+(* the domain code of a free parameter of class t: the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i], that contains t *)
 let domain (c : checker) (t0 : ty) : int option =
   let t = norm c t0 in
   match t with
@@ -272,15 +284,133 @@ let domain (c : checker) (t0 : ty) : int option =
     (match List.find_opt (fun (name, _) -> Hashtbl.mem c.classes name && leq c t (kk name)) domains with Some (_, k) -> Some k | None -> None)
   | _ -> None
 
-(* is `name` an unknown, or a program symbol whose value needs the value of an unknown? *)
-let unknownish (c : checker) (name : string) : bool =
-  if List.exists (fun (n, _) -> n = name) c.unknowns then true
+(* ------------------------------------------------------------ free parameters *)
+(* the symbol of the name x that a set-builder { x in D | φ } binds *)
+let binder_name (x : string) (d : ty) : string = x ^ "‹∈" ^ show_type d ^ "›"
+let is_binder (n : string) : bool = ends_with n "›" && find_sub n "‹∈" <> None
+
+(* the name x of a symbol x‹D› or x‹∈D› (any other name is its own) *)
+let base_name (n : string) : string =
+  if ends_with n "›" then (match find_sub n "‹" with Some k when k > 0 -> String.sub n 0 k | _ -> n) else n
+
+(* the human name of a spec symbol (reverse doc 2; a symbol of the program is its own name, and x‹D› is x) *)
+let c_hum_name (c : checker) (n : string) : string = match Hashtbl.find_opt c.human n with Some h -> h | None -> base_name n
+
+(* the class of the elements of a set class (Cls D); None for any other class *)
+let set_elem (c : checker) (t : ty) : ty option = match norm c t with K ("Cls", [ d ]) -> Some d | _ -> None
+
+let free_over = "a free parameter ranges over"
+
+let check_domain (c : checker) (t : ty) (what : string) : int =
+  match domain c t with
+  | Some k -> k
+  | None ->
+    cerr
+      (what ^ " a number class (a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human \\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not over "
+       ^ show_type t)
+
+let is_free (c : checker) (n : string) : bool = List.mem_assoc n c.free
+
+(* is the string the name of the declared symbol?  (its spec or its human name; x for x‹D›) *)
+let names_it (c : checker) (name : string) (literal : string) : bool = List.mem literal [ name; c_hum_name c name; base_name name ]
+
+let mismatch (c : checker) (name : string) (f : string) : 'a =
+  cerr (Printf.sprintf "name mismatch: %s takes the literal of the name that is declared:  %s \"%s\"" f f (c_hum_name c (base_name name)))
+
+let sigs_of (c : checker) (cn : string) : ty list = match Hashtbl.find_opt c.sigs cn with Some v -> v | None -> []
+
+(* is there a registered embedding of the class a in the class b — a chain of subclass facts, or one canonical coercion that loses nothing
+   (ℚ → ℝ) between two such chains? *)
+let embeds (c : checker) (a : ty) (b : ty) : bool =
+  leq c a b
+  || List.exists
+       (fun f ->
+          coercion_cost f = 1 && List.exists (fun e -> match chain e with [ p ], r -> leq c a p && leq c r b | _ -> false) (sigs_of c f))
+       c.coercions
+
+(* the symbol σ(name, d) of an embedded declaration or an ascribed name: its spec name (x, or x‹D›); for the name that a set-builder binds
+   (binder) x‹∈D›, which is never a free parameter *)
+let symbol ?(binder = false) (c : checker) (name : string) (d : ty) : string =
+  wf c d;
+  let k = check_domain c d free_over in
+  let same t = leq c t d && leq c d t in
+  let shared () =
+    (* one symbol for each name and class *)
+    match
+      List.find_opt
+        (fun (n, _) -> (not (Hashtbl.mem c.program n)) && base_name n = name && is_binder n = binder && (match sigs_of c n with t :: _ -> same t | [] -> false))
+        c.free
+    with
+    | Some (n, _) -> n
+    | None ->
+      let n = if binder then binder_name name d else name ^ "‹" ^ show_type d ^ "›" in
+      c.free <- c.free @ [ (n, Some k) ];
+      Hashtbl.replace c.sigs n [ d ];
+      c.embedded <- (n, d) :: c.embedded;
+      n
+  in
+  match Hashtbl.find_opt c.program name with
+  | Some (t, _) ->
+    if is_free c name && same t && not binder then name (* the registered parameter itself *)
+    else if not (embeds c d t) then
+      cerr
+        (Printf.sprintf "name occupied: %s is %s in %s, which does not contain %s" name
+           (if is_free c name then "a free parameter" else "defined")
+           (show_type t) (show_type d))
+    else shared ()
+  | None -> shared ()
+
+let rec map_seq f = function [] -> [] | x :: r -> let y = f x in y :: map_seq f r
+
+(* the raw term t with its symbols built, before any class is inferred: an ascribed name ((sym "x") in D) becomes the symbol σ(x, D), and the
+   names of an embedded declaration are replaced by their symbols in its statement — Embed ([], φ) remains, so that synth can check that φ is
+   one.  env: name -> the symbol it stands for, or None where a λ or a parameter binds it *)
+let rec elaborate (c : checker) (env : (string * string option) list) (t : term) : term =
+  match t with
+  | Var n -> (match List.assoc_opt n env with Some (Some s) -> var s | _ -> t)
+  | App (f, args) ->
+    let f = elaborate c env f in
+    App (f, map_seq (elaborate c env) args)
+  | Lam (ps, b) -> Lam (ps, elaborate c (List.map (fun (n, _) -> (n, None)) ps @ env) b)
+  | Embed (names, b) ->
+    let binder = match (names, b) with [ (n, _) ], App (Var ("setb" | "hum:setb"), Var x :: _) -> x = n | _ -> false in
+    let m =
+      List.fold_left
+        (fun m (n, d) ->
+           if List.mem_assoc n m then cerr (Printf.sprintf "name occupied: the embedded declaration names %s twice" n);
+           (n, Some (symbol ~binder c n d)) :: m)
+        [] names
+    in
+    Embed ([], elaborate c (m @ env) b)
+  | Asc (e, d) -> (
+      match applied_to e "sym" with
+      | Some a when (not (List.mem_assoc "sym" env)) && norm c d <> kk "Param" -> (
+          match str_literal a with
+          | None -> cerr "name mismatch: the name of a symbol is written as a string literal:  (sym \"x\") in <class>"
+          | Some n -> var (symbol c n d))
+      | _ -> Asc (elaborate c env e, d))
+  | _ -> t
+
+(* every use of `unknown` in the definition of `name` names it by its literal *)
+let rec placeholders (c : checker) (name : string) (t : term) : unit =
+  match applied_to t "unknown" with
+  | Some a -> (match str_literal a with Some l when names_it c name l -> () | _ -> mismatch c name "unknown")
+  | None -> (
+      match t with
+      | Var "unknown" -> mismatch c name "unknown"
+      | App (f, args) -> placeholders c name f; List.iter (placeholders c name) args
+      | Lam (_, b) | Quote (b, _) -> placeholders c name b
+      | _ -> ())
+
+(* is `name` a free parameter, or a program symbol whose value needs the value of one? *)
+let needs_free (c : checker) (name : string) : bool =
+  if is_free c name then true
   else match Hashtbl.find_opt c.taint name with Some b -> b | None -> Hashtbl.mem c.raw_taint name
 
-(* does the (checked) term t mention an unknown (or a symbol that needs one) — outside quoted statements? *)
+(* does the (checked) term t mention a free parameter (or a symbol that needs one) — outside quoted statements? *)
 let rec mentions (c : checker) (t : term) (bound : SS.t) : bool =
   match t with
-  | Var n -> (not (SS.mem n bound)) && unknownish c n
+  | Var n -> (not (SS.mem n bound)) && needs_free c n
   | App (f, args) -> mentions c f bound || List.exists (fun a -> mentions c a bound) args
   | Lam (ps, b) -> mentions c b (List.fold_left (fun bd (n, _) -> SS.add n bd) bound ps)
   | _ -> false
@@ -359,8 +489,6 @@ let entries_for (c : checker) (hd : string) : (string * ty) list =
        | Some es -> List.map (fun e -> (n, e)) es)
     names
 
-let sigs_of (c : checker) (cn : string) : ty list = match Hashtbl.find_opt c.sigs cn with Some v -> v | None -> []
-
 let best_coercion (c : checker) (p : ty) (a_ty : ty) (s : subst) : (string * subst) option =
   let best = ref None in
   List.iter
@@ -433,8 +561,8 @@ let resolve_app (c : checker) (hd : string) (args : (ty * term) list) (label : s
   let name, _, (rt, nw, _) = List.hd pool in
   (name, rt, nw)
 
-(* the checked application (name new…) of class rt — marked as a quoted statement (class Ω) when it is one *)
-let statement_of (c : checker) (loc : loc) (name : string) (rt : ty) (nw : term list) : ty * term =
+(* the checked application (name new…) of class rt that is not a set — marked as a quoted statement (class Ω) when it is one *)
+let relation (c : checker) (loc : loc) (name : string) (rt : ty) (nw : term list) : ty * term =
   let app_t = App (var name, nw) in
   let bound = SS.of_list (loc_names loc) in
   let r = norm c rt in
@@ -443,7 +571,20 @@ let statement_of (c : checker) (loc : loc) (name : string) (rt : ty) (nw : term 
   else if (r = prop_ty || r = bool_ty) && List.exists (fun a -> mentions c a bound) nw then (prop_ty, Quote (app_t, loc))
   else (rt, app_t)
 
-let rec map_seq f = function [] -> [] | x :: r -> let y = f x in y :: map_seq f r
+(* the symbol of an enumeration of elements of class d: elements of ℝ and ℝ[i] are compared by ≐ᴿ *)
+let enum_name (c : checker) (d : ty option) : string = match d with Some d when d <> F && not (leq c d num_ty) -> "enumᴿ" | _ -> "enum"
+
+(* the checked application of any symbol: a set is its code, simplified as a statement is *)
+let statement_of (c : checker) (loc : loc) (name : string) (rt : ty) (nw : term list) : ty * term =
+  let el = set_elem c rt in
+  let name = if List.mem name enums then enum_name c el else name in
+  if List.mem name sets || (el <> None && Hashtbl.mem c.program name) then begin
+    if name = "setb" && not (match nw with Var x :: _ -> is_free c x && not (loc_member loc x) | _ -> false) then
+      cerr "the first part of a set-builder is a symbol:  { x in <Class> | statement }";
+    (match el with Some d when d <> F -> ignore (check_domain c d "a set has its elements in") | _ -> ());
+    (rt, Quote (App (var name, nw), loc))
+  end
+  else relation c loc name rt nw
 
 let rec synth (c : checker) (loc : loc) (t : term) : ty * term =
   match t with
@@ -478,23 +619,90 @@ let rec synth (c : checker) (loc : loc) (t : term) : ty * term =
     let rt, body2 = synth c !loc2 body in
     (mk_chain !ptys rt, Lam (ps, body2))
   | Quote _ -> (prop_ty, t)
+  | Embed (_, e) ->
+    (* what elaborate leaves of [{…}] φ *)
+    let k, body = synth c loc e in
+    if not (List.mem (norm c k) [ prop_ty; bool_ty ] || set_elem c k <> None) then
+      cerr ("an embedded declaration stands in front of a statement or a set, not of a term of class " ^ show_type k);
+    (k, body)
   | App (f, as_) -> (
+      let set = match f with Var h when (h = "hum:enum" || List.mem h enums) && not (loc_member loc h) -> enumeration c loc as_ | _ -> None in
+      match set with
+      | Some r -> r
+      | None -> application c loc t f as_)
+
+and application (c : checker) (loc : loc) (t : term) (f : term) (as_ : term list) : ty * term =
       let args = map_seq (fun a -> synth c loc a) as_ in
       match f with
       | Var h when not (loc_member loc h) -> (
-          let r = try Ok (resolve_app c h args h) with Class_error e -> Error e in
+          let resolve args = try Ok (resolve_app c h args h) with Class_error e -> Error e in
+          let r = match resolve args with
+            | Error e -> (match join_sets c h args with None -> Error e | Some joined -> resolve joined)
+            | ok -> ok in
           match r with
           | Ok (name, rt, nw) -> statement_of c loc name rt nw
-          | Error e -> (match join_list c loc t with None -> cerr e | Some j -> j))
+          | Error e -> (
+              match (h, args) with
+              | ("setb" | "hum:setb"), [ _; (k, _) ] -> cerr ("the condition of a set is a statement, not a term of class " ^ show_type k)
+              | _ -> (match join_list c loc t with None -> cerr e | Some j -> j)))
       | _ -> (
           let ft, fterm = synth c loc f in
           match try_apply c ft args with
           | None ->
             cerr (Printf.sprintf "cannot apply a function of class %s to (%s)" (show_type ft) (comma_sep (List.map (fun (a, _) -> show_type a) args)))
-          | Some (r, nw, _) -> (r, App (fterm, nw))))
+          | Some (r, nw, _) -> (r, App (fterm, nw)))
+
+(* one class D that all the parts (class of its elements, class, term) of a set term fit, and the terms made to fit; None when there is none.
+   The candidates are the classes of the parts, in their order, and the least class that contains them all. *)
+and common (c : checker) (els : (ty * ty * term) list) : (ty * term list) option =
+  let ds = List.fold_left (fun ds (d, _, _) -> if d = F || List.mem d ds then ds else ds @ [ d ]) [] els in
+  let whole = match ds with
+    | [] -> []
+    | d :: rest -> Option.to_list (List.fold_left (fun j x -> Option.bind j (fun j -> join c j x)) (Some d) rest) in
+  first_some
+    (fun d ->
+       let fitted = List.map (fun (_, k, x) -> fit c x k (if set_elem c k <> None then set_of d else d)) els in
+       if List.mem None fitted then None else Some (d, List.map Option.get fitted))
+    (ds @ whole)
+
+(* the arguments of an operation on sets (α ∈ S, S ∪ T, …) made to have one class of elements, those of a function with one declaration made to
+   fit its classes; None when no argument is a set, or that is not possible *)
+and join_sets (c : checker) (hd : string) (args : (ty * term) list) : (ty * term) list option =
+  if not (List.exists (fun (k, _) -> set_elem c k <> None) args) then None
+  else
+    let ents = entries_for c hd in
+    if List.exists (fun (n, _) -> List.mem n sets) ents then
+      match common c (List.map (fun (k, x) -> ((match set_elem c k with Some d -> d | None -> norm c k), k, x)) args) with
+      | None -> None
+      | Some (d, nw) -> Some (List.map2 (fun (k, _) x -> ((if set_elem c k <> None then set_of d else d), x)) args nw)
+    else
+      match ents with
+      | [ (_, e) ] ->
+        let ps = take (List.length args) (fst (chain e)) in
+        if List.length ps <> List.length args || List.exists has_var ps then None
+        else
+          let nw = List.map2 (fun p (k, x) -> (p, fit c x k p)) ps args in
+          if List.exists (fun (_, x) -> x = None) nw then None else Some (List.map (fun (p, x) -> (p, Option.get x)) nw)
+      | _ -> None
+
+(* { a, b, … } whose elements meet in one class; None for a list that is not written out *)
+and enumeration (c : checker) (loc : loc) (args : term list) : (ty * term) option =
+  let rec collect acc = function
+    | App (Var h, [ x; rest ]) when (h = "∷" || h = "hum:cons") && not (loc_member loc h) -> let el = synth c loc x in collect (el :: acc) rest
+    | tl -> (List.rev acc, tl)
+  in
+  match args with
+  | [ list ] -> (
+      match collect [] list with
+      | (_ :: _ as items), Var ("⊘" | "hum:nil") -> (
+          match common c (List.map (fun (k, x) -> (norm c k, k, x)) items) with
+          | None -> cerr ("the elements of a set have one class, not " ^ comma_sep (List.map (fun (k, _) -> show_type k) items))
+          | Some (d, nw) -> Some (statement_of c loc "enum" (set_of d) [ List.fold_right (fun x l -> App (var "∷", [ x; l ])) nw (var "⊘") ]))
+      | _ -> None)
+  | _ -> None
 
 (* a cons chain (a list literal) whose elements are truth values and statements is a list of statements: the truth values are made
-   statements (prop).  None when that is not the case. *)
+   statements (prop); one whose elements are sets is a list of sets with one class of elements.  None when neither is the case. *)
 and join_list (c : checker) (loc : loc) (t : term) : (ty * term) option =
   let items = ref [] and tl = ref t and go = ref true in
   while !go do
@@ -510,7 +718,11 @@ and join_list (c : checker) (loc : loc) (t : term) : (ty * term) option =
     let el = map_seq (fun x -> synth c loc x) items in
     let tc, tt = synth c loc !tl in
     let list_prop = K ("𝔏", [ prop_ty ]) in
-    if (not (List.exists (fun (cl, _) -> is_prop c cl) el || norm c tc = list_prop)) || not (leq c tc list_prop) then None
+    if tt = var "⊘" && List.for_all (fun (k, _) -> set_elem c k <> None) el then
+      match common c (List.map (fun (k, x) -> (Option.get (set_elem c k), k, x)) el) with
+      | None -> None
+      | Some (d, nw) -> Some (K ("𝔏", [ set_of d ]), List.fold_right (fun x l -> App (var "∷", [ x; l ])) nw tt)
+    else if (not (List.exists (fun (cl, _) -> is_prop c cl) el || norm c tc = list_prop)) || not (leq c tc list_prop) then None
     else begin
       (* build from the last element outwards *)
       let out = ref (Some tt) in
@@ -544,7 +756,16 @@ and fit (c : checker) (term : term) (got : ty) (want : ty) : term option =
            (sigs_of c cn))
       c.coercions;
     if !via <> None then !via
-    else if term = var "⊘" && (match w with K ("𝔏", _) -> true | _ -> false) then Some term
+    else
+    match (term, set_elem c g, set_elem c w) with
+    | Quote (App (Var h, xs), l), Some ge, Some we when List.mem h sets && h <> "setb" ->
+      (* {a, b, …} and the operations on sets: each element made to fit *)
+      let is_enum = List.mem h enums in
+      let cls d = if is_enum then K ("𝔏", [ d ]) else set_of d in
+      let nw = List.map (fun x -> fit c x (cls ge) (cls we)) xs in
+      if List.mem None nw then None else Some (Quote (App (var (if is_enum then enum_name c (Some we) else h), List.map Option.get nw), l))
+    | _ ->
+    if term = var "⊘" && (match w with K ("𝔏", _) -> true | _ -> false) then Some term
     else begin
       (* a list or pair literal, element by element *)
       let lit =
@@ -580,8 +801,9 @@ and fit (c : checker) (term : term) (got : ty) (want : ty) : term option =
     end
   end
 
-(* after checking: which program symbols need the value of an unknown (the least fixed point over their checked bodies) *)
+(* after checking: which program symbols need the value of a free parameter (the least fixed point over their checked bodies) *)
 let settle_taint (c : checker) (defs : (string * string list * term) list) : unit =
+  let defs = List.filter (fun (n, _, _) -> not (is_free c n)) defs in
   Hashtbl.reset c.taint;
   List.iter (fun (n, _, _) -> Hashtbl.replace c.taint n false) defs;
   let changed = ref true in
@@ -605,6 +827,7 @@ let check_entry (c : checker) (name : string) (params : string list) (body : ter
   let want = mk_chain (drop (List.length params) ps) r in
   let got, newbody = synth c !loc body in
   match fit c newbody got want with
+  | None when norm c got = kk "Param" && domain c want <> None -> mismatch c name "sym"
   | None -> cerr (Printf.sprintf "%s: the body has class %s but %s was declared" name (show_type got) (show_type want))
   | Some fixed -> fixed
 
@@ -615,26 +838,39 @@ let check_statement (c : checker) (st : stmt) (trusted : bool) : stmt option =
   match st with
   | Decl (name, ty) ->
     declare c name ty;
-    if (not trusted) && List.exists (fun (n, _) -> n = name) c.unknowns then begin
-      if List.length (sigs_of c name) > 1 then cerr (Printf.sprintf "%s is declared but never defined, so it is an unknown, and an unknown has one class" name);
-      match domain c ty with
-      | None ->
-        cerr
-          (Printf.sprintf
-             "%s is declared but never defined, so it is an unknown; an unknown must be a number (a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human \\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not %s"
-             name (show_type ty))
-      | Some k ->
-        c.unknowns <- List.map (fun (n, d) -> if n = name then (n, Some k) else (n, d)) c.unknowns;
-        None
-    end
-    else None
+    if (not trusted) && Hashtbl.mem c.undefined name then begin
+      let h = c_hum_name c name in
+      cerr
+        (Printf.sprintf
+           "%s is declared and never defined; every declaration needs a definition:  sym \"%s\"  makes it a free parameter, unknown \"%s\" a placeholder"
+           name h h)
+    end;
+    (* (a second definition of a free parameter reports  name occupied) *)
+    if (not trusted) && is_free c name && (match Hashtbl.find_opt c.program name with Some (_, k) -> k | None -> 1) <= 1 then begin
+      if List.length (sigs_of c name) > 1 then cerr (name ^ " is a free parameter, and a free parameter has one class");
+      let k = check_domain c ty free_over in
+      c.free <- List.map (fun (n, d) -> if n = name then (n, Some k) else (n, d)) c.free
+    end;
+    None
   | Fact t -> fact c t; None
   | Def (name, params, body) ->
-    if Hashtbl.mem c.defined name then cerr (Printf.sprintf "%s is defined twice" name);
+    if Hashtbl.mem c.defined name then
+      cerr
+        (if is_free c name then Printf.sprintf "name occupied: %s is a free parameter of the project, or already defined, and is defined again" name
+         else Printf.sprintf "%s is defined twice" name);
     if not (Hashtbl.mem c.sigs name) then cerr (Printf.sprintf "%s is defined before it is declared:  write  %s ∶ <class>  first" name name);
     Hashtbl.replace c.defined name ();
+    let sym_arg = if is_free c name then applied_to body "sym" else None in
     if trusted then None
+    else if sym_arg <> None then begin
+      (* x ≔ (sym "x"): x is bound to the symbol σ(x, its class) *)
+      if params <> [] && List.assoc name c.free <> None then cerr (name ^ " is a free parameter, and a free parameter takes no parameters");
+      match str_literal (Option.get sym_arg) with
+      | Some l when names_it c name l -> Some (Def (name, [], App (var "sym", [ Str l ])))
+      | _ -> mismatch c name "sym"
+    end
     else begin
+      let body = elaborate c (List.map (fun p -> (p, None)) params) body in
       let entries = sigs_of c name in
       let out = ref None in
       List.iter
@@ -644,6 +880,7 @@ let check_statement (c : checker) (st : stmt) (trusted : bool) : stmt option =
              let bound = SS.of_list params in
              let t = mentions c newbody bound in
              Hashtbl.replace c.taint name t;
+             placeholders c name newbody;
              out := Some (Def (name, params, newbody))
            end)
         entries;

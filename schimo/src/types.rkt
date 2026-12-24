@@ -4,6 +4,9 @@
 ;; carry several declarations (overloads); facts (⊆ A B) subclass, (≣ A B) class equation, (↪ f) f is a canonical (widening) coercion; lambda
 ;; binders must be annotated; numerals get the smallest class containing their value; 'trusted' files (the prelude) have their signatures
 ;; recorded but their bodies are NOT checked.  A class error is raised as a class-err (the host's own exceptions are host-err).
+;; Declarations of a program (docs/predicates.md §2; the rules are those of pymo/imotypes.py): every declaration has a definition;
+;; x ≔ (sym "x")  makes x a FREE PARAMETER,  x ≔ (unknown "x")  a placeholder; an embedded declaration and an ascribed name ((sym "x") in D)
+;; build the symbol σ(x, D), written x‹D›; the errors are  name mismatch  and  name occupied.
 (require racket/list racket/match racket/set "base.rkt" "syntax.rkt")
 (provide (all-defined-out))
 
@@ -14,6 +17,10 @@
 (define rel-r '("≐ᴿ" "≠ᴿ" "≺ᴿ" "⩽ᴿ" "≻ᴿ" "⩾ᴿ"))
 (define conn-o '(("∧Ω" . "∧") ("∨Ω" . "∨") ("¬Ω" . "¬") ("⇒Ω" . "⇒") ("⇔Ω" . "⇔")))
 (define (conn-o? n) (and (assoc n conn-o) #t))
+;; definition sets (lib/sets.imo): a set term is a code, simplified as a statement is
+(define sets '("setb" "enum" "enumᴿ" "∈ᶜ" "∪ᶜ" "∩ᶜ" "∖ᶜ" "∁ᶜ"))
+(define enums '("enum" "enumᴿ"))
+(define (set-of d) (K "Cls" (list d)))
 (define (coercion-cost name) (if (equal? name "decide") 2 1))
 (define domains '(("ℕ" . 6) ("ℤ" . 5) ("ℚ" . 3) ("ℤ[i]" . 4) ("ℚ[i]" . 2) ("ℝ" . 1) ("ℝ[i]" . 0)))
 (define prop-ty (kk "Ω"))
@@ -77,14 +84,20 @@
 
 ;; ---------------------------------------------------------------- the checker
 (struct checker (classes formers sigs [facts #:mutable] [fact-idx #:mutable] eqs [coercions #:mutable] cov defined overloads
-                 [unknowns #:mutable] user-defined raw-taint taint))
+                 [free #:mutable]        ; the free parameters: (name . domain code, or #f while it is not known), in declaration order
+                 program                 ; name the program defines -> (cons declared-class number-of-definitions)
+                 undefined               ; names the program declares and nothing defines: an error
+                 [embedded #:mutable]    ; the symbols x‹D› built while the current statement is checked: (name . class), the last first
+                 human                   ; spec symbol -> its human name (reverse doc 2), set by the program
+                 raw-taint taint))
 
 (define (new-checker)
   (define classes (make-hash))
   (hash-set! classes "→" 2) (hash-set! classes "𝒦" 0) (hash-set! classes "𝒮" 0)
   (define cov (make-hash))
   (for ([s '("𝔏" "𝔖" "𝔗" "𝔓")]) (hash-set! cov s #t))
-  (checker classes (make-hash) (make-hash) '() (make-hash) (make-hash) '() cov (make-hash) (make-hash) '() (make-hash) (make-hash) (make-hash)))
+  (checker classes (make-hash) (make-hash) '() (make-hash) (make-hash) '() cov (make-hash) (make-hash)
+           '() (make-hash) (make-hash) '() (make-hash) (make-hash) (make-hash)))
 
 ;; ------------------------------------------------------------ class terms
 (define (term-to-type t)
@@ -211,22 +224,116 @@
            (and supers (first-some (lambda (y) (do-match c p y s mode)) supers))]
           [else #f])])]))
 
-;; the domain code of an unknown of class t: the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i], that contains t
+;; the domain code of a free parameter of class t: the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i], that contains t
 (define (domain c t0)
   (define t (norm c t0))
   (and (K? t) (not (has-var? t))
        (for/first ([d (in-list domains)] #:when (and (hash-has-key? (checker-classes c) (car d)) (leq c t (kk (car d))))) (cdr d))))
 
-;; is `name` an unknown, or a program symbol whose value needs the value of an unknown?
-(define (unknownish c name)
-  (cond [(assoc name (checker-unknowns c)) #t]
+;; ------------------------------------------------------------ free parameters
+;; the symbol of the name x that a set-builder { x in D | φ } binds
+(define (binder-name x d) (format "~a‹∈~a›" x (show-type d)))
+(define (binder? n) (and (ends-with? n "›") (find-sub n "‹∈" 0) #t))
+;; the name x of a symbol x‹D› or x‹∈D› (any other name is its own)
+(define (base-name n)
+  (define k (and (ends-with? n "›") (find-sub n "‹" 0)))
+  (if (and k (> k 0)) (substring n 0 k) n))
+;; the human name of a spec symbol (reverse doc 2; a symbol of the program is its own name, and x‹D› is x)
+(define (c-hum-name c n) (hash-ref (checker-human c) n (lambda () (base-name n))))
+(define (free? c name) (and (assoc name (checker-free c)) #t))
+;; the class of the elements of a set class (Cls D); #f for any other class
+(define (set-elem c t) (match (norm c t) [(K "Cls" (list d)) d] [_ #f]))
+(define (check-domain c t [what "a free parameter ranges over"])
+  (or (domain c t)
+      (cerr (format "~a a number class (a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human \\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not over ~a"
+                    what (show-type t)))))
+;; is the string the name of the declared symbol?  (its spec or its human name; x for x‹D›)
+(define (names-it? c name literal) (and literal (member literal (list name (c-hum-name c name) (base-name name))) #t))
+(define (mismatch c name f)
+  (cerr (format "name mismatch: ~a takes the literal of the name that is declared:  ~a \"~a\"" f f (c-hum-name c (base-name name)))))
+;; is there a registered embedding of the class a in the class b — a chain of subclass facts, or one canonical coercion that loses nothing (ℚ → ℝ)
+;; between two such chains?
+(define (embeds? c a b)
+  (or (leq c a b)
+      (for*/or ([f (in-list (checker-coercions c))] #:when (= (coercion-cost f) 1) [e (in-list (sigs-of c f))])
+        (define-values (ps r) (chain e))
+        (and (= (length ps) 1) (leq c a (car ps)) (leq c r b)))))
+(define (same-class? c a b) (and (leq c a b) (leq c b a)))
+;; the symbol σ(name, d) of an embedded declaration or an ascribed name: its spec name (x, or x‹D›); for the name that a
+;; set-builder binds (binder) x‹∈D›, which is never a free parameter
+(define (symbol-for c name d [binder #f])
+  (wf c d)
+  (define k (check-domain c d))
+  (define pe (hash-ref (checker-program c) name #f))
+  (cond
+    [(and pe (free? c name) (not binder) (same-class? c (car pe) d)) name]       ; the registered parameter itself
+    [else
+     (when (and pe (not (embeds? c d (car pe))))
+       (cerr (format "name occupied: ~a is ~a in ~a, which does not contain ~a" name (if (free? c name) "a free parameter" "defined") (show-type (car pe)) (show-type d))))
+     (define old                                                     ; one symbol for each name and class
+       (for/first ([f (in-list (checker-free c))]
+                   #:when (let ([n (car f)])
+                            (and (not (hash-has-key? (checker-program c) n)) (equal? (base-name n) name) (eq? (binder? n) binder)
+                                 (let ([sg (sigs-of c n)]) (and (pair? sg) (same-class? c (car sg) d))))))
+         (car f)))
+     (cond
+       [old old]
+       [else
+        (define n (if binder (binder-name name d) (format "~a‹~a›" name (show-type d))))
+        (set-checker-free! c (append (checker-free c) (list (cons n k))))
+        (hash-set! (checker-sigs c) n (list d))
+        (set-checker-embedded! c (cons (cons n d) (checker-embedded c)))
+        n])]))
+;; the raw term t with its symbols built, before any class is inferred: an ascribed name ((sym "x") in D) becomes the symbol σ(x, D), and the names of
+;; an embedded declaration are replaced by their symbols in its statement — a TEmbed without names remains, so that synth can check that φ is one.
+;; env: an association list, name -> the symbol it stands for, or #f where a λ or a parameter binds it
+(define (elaborate c env t)
+  (match t
+    [(TVar n) (let ([e (assoc n env)]) (if (and e (cdr e)) (var (cdr e)) t))]
+    [(TApp f as) (let ([f2 (elaborate c env f)]) (TApp f2 (for/list ([a (in-list as)]) (elaborate c env a))))]
+    [(TLam ps b) (TLam ps (elaborate c (for/fold ([e env]) ([p (in-list ps)]) (cons (cons (car p) #f) e)) b))]
+    [(TEmbed names b)
+     (define binder
+       (match* (names b)
+         [((list (cons n _)) (TApp (TVar (or "setb" "hum:setb")) (cons (TVar x) _))) (equal? x n)]
+         [(_ _) #f]))
+     (define own
+       (for/fold ([own '()]) ([q (in-list names)])
+         (when (assoc (car q) own) (cerr (format "name occupied: the embedded declaration names ~a twice" (car q))))
+         (cons (cons (car q) (symbol-for c (car q) (cdr q) binder)) own)))
+     (TEmbed '() (elaborate c (append own env) b))]
+    [(TAsc e ty)
+     (define a (applied-to e "sym"))
+     (cond
+       [(and a (not (assoc "sym" env)) (not (equal? (norm c ty) (kk "Param"))))
+        (define n (str-literal a))
+        (unless n (cerr "name mismatch: the name of a symbol is written as a string literal:  (sym \"x\") in <class>"))
+        (var (symbol-for c n ty))]
+       [else (TAsc (elaborate c env e) ty)])]
+    [_ t]))
+;; every use of `unknown` in the definition of `name` names it by its literal
+(define (placeholders c name t)
+  (define a (applied-to t "unknown"))
+  (cond
+    [a (unless (names-it? c name (str-literal a)) (mismatch c name "unknown"))]
+    [else
+     (match t
+       [(TVar "unknown") (mismatch c name "unknown")]
+       [(TApp f as) (placeholders c name f) (for ([x (in-list as)]) (placeholders c name x))]
+       [(TLam _ b) (placeholders c name b)]
+       [(TQuote e _) (placeholders c name e)]
+       [_ (void)])]))
+
+;; is `name` a free parameter, or a program symbol whose value needs the value of one?
+(define (needs-free? c name)
+  (cond [(free? c name) #t]
         [else (let ([b (hash-ref (checker-taint c) name 'none)])
                 (if (eq? b 'none) (hash-has-key? (checker-raw-taint c) name) b))]))
 
-;; does the (checked) term t mention an unknown (or a symbol that needs one) — outside quoted statements?  bound: a set of names
+;; does the (checked) term t mention a free parameter (or a symbol that needs one) — outside quoted statements?  bound: a set of names
 (define (mentions c t bound)
   (match t
-    [(TVar n) (and (not (set-member? bound n)) (unknownish c n))]
+    [(TVar n) (and (not (set-member? bound n)) (needs-free? c n))]
     [(TApp f args) (or (mentions c f bound) (ormap (lambda (a) (mentions c a bound)) args))]
     [(TLam ps b) (mentions c b (for/fold ([bd bound]) ([p (in-list ps)]) (set-add bd (car p))))]
     [_ #f]))
@@ -355,8 +462,68 @@
   (define cd (car pool))
   (values (car cd) (car (caddr cd)) (cadr (caddr cd))))
 
-;; the checked application (name new…) of class rt — marked as a quoted statement (class Ω) when it is one
-(define (statement-of c loc name rt nw)
+;; the symbol of an enumeration of elements of class d: elements of ℝ and ℝ[i] are compared by ≐ᴿ
+(define (enum-name c d) (if (and d (not (eq? d 'F)) (not (leq c d num-ty))) "enumᴿ" "enum"))
+
+;; the checked application (name new…) of class rt — marked as a quoted statement (class Ω), or as a set, when it is one
+(define (statement-of c loc name0 rt nw)
+  (define d (set-elem c rt))
+  (define name (if (member name0 enums) (enum-name c d) name0))
+  (cond
+    [(or (member name sets) (and d (hash-has-key? (checker-program c) name)))         ; a set is its code, simplified as a statement is
+     (when (and (equal? name "setb")
+                (not (match nw [(cons (TVar x) _) (and (free? c x) (not (loc-member? loc x)))] [_ #f])))
+       (cerr "the first part of a set-builder is a symbol:  { x in <Class> | statement }"))
+     (when (and d (not (eq? d 'F))) (check-domain c d "a set has its elements in"))
+     (cons rt (TQuote (TApp (var name) nw) loc))]
+    [else (relation c loc name rt nw)]))
+
+;; one class D that all the parts (list class-of-its-elements class term) of a set term fit, and the terms made to fit: (cons D terms); #f when there
+;; is none.  The candidates are the classes of the parts, in their order, and the least class that contains them all.
+(define (common-class c els)
+  (define ds (remove-duplicates (filter (lambda (d) (not (eq? d 'F))) (map car els))))
+  (define whole (and (pair? ds) (for/fold ([j (car ds)]) ([d (in-list (cdr ds))]) (and j (join c j d)))))
+  (for/or ([d (in-list (if whole (append ds (list whole)) ds))])
+    (define nw (for/list ([e (in-list els)]) (fit c (caddr e) (cadr e) (if (set-elem c (cadr e)) (set-of d) d))))
+    (and (andmap values nw) (cons d nw))))
+
+;; the arguments (class . term) of an operation on sets (α ∈ S, S ∪ T, …) made to have one class of elements, those of a function with one
+;; declaration made to fit its classes; #f when no argument is a set, or that is not possible
+(define (join-sets c hd args)
+  (define n (length args))
+  (and (ormap (lambda (a) (set-elem c (car a))) args)
+       (let ([ents (entries-for c hd)])
+         (cond
+           [(ormap (lambda (e) (member (car e) sets)) ents)
+            (define r (common-class c (map (lambda (a) (list (or (set-elem c (car a)) (norm c (car a))) (car a) (cdr a))) args)))
+            (and r (map (lambda (a x) (cons (if (set-elem c (car a)) (set-of (car r)) (car r)) x)) args (cdr r)))]
+           [else
+            (define-values (ps _r) (chain (cdr (car ents))))
+            (and (= (length ents) 1) (>= (length ps) n) (not (ormap has-var? (take* n ps)))
+                 (let ([nw (map (lambda (a p) (cons p (fit c (cdr a) (car a) p))) args (take* n ps))])
+                   (and (andmap cdr nw) nw)))]))))
+
+(define (cons-list items end) (foldr (lambda (x l) (TApp (var "∷") (list x l))) end items))
+
+;; the elements of a list that is written out, and its end
+(define (list-parts loc t)
+  (let loop ([tl t] [items '()])
+    (match tl
+      [(TApp (TVar h) (list x0 x1)) #:when (and (or (equal? h "∷") (equal? h "hum:cons")) (not (loc-member? loc h)))
+       (loop x1 (cons x0 items))]
+      [_ (values (reverse items) tl)])))
+
+;; { a, b, … } whose elements meet in one class; #f for a list that is not written out
+(define (enumeration c loc args)
+  (define-values (items tl) (if (= (length args) 1) (list-parts loc (car args)) (values '() #f)))
+  (define els (for/list ([x (in-list items)]) (synth c loc x)))
+  (and (pair? els) (member tl (list (var "⊘") (var "hum:nil")))
+       (let ([r (common-class c (map (lambda (e) (list (norm c (car e)) (car e) (cdr e))) els))])
+         (unless r (cerr (string-append "the elements of a set have one class, not " (comma-sep (map (lambda (e) (show-type (car e))) els)))))
+         (statement-of c loc "enum" (set-of (car r)) (list (cons-list (cdr r) (var "⊘")))))))
+
+;; the checked application (name new…) of class rt that is not a set
+(define (relation c loc name rt nw)
   (define app-t (TApp (var name) nw))
   (define bound (list->set (loc-names loc)))
   (define r (norm c rt))
@@ -397,15 +564,32 @@
      (define r (synth c loc2 body))
      (cons (mk-chain ptys (car r)) (TLam ps (cdr r)))]
     [(TQuote _ _) (cons prop-ty t)]
+    [(TEmbed _ e)                           ; what elaborate leaves of [{…}] φ
+     (define r (synth c loc e))
+     (define k (norm c (car r)))
+     (unless (or (equal? k prop-ty) (equal? k bool-ty) (set-elem c k))
+       (cerr (format "an embedded declaration stands in front of a statement or a set, not of a term of class ~a" (show-type (car r)))))
+     r]
     [(TApp f as)
+     (or (match f
+           [(TVar h) #:when (and (or (equal? h "hum:enum") (member h enums)) (not (loc-member? loc h))) (enumeration c loc as)]
+           [_ #f])
+         (application c loc t f as))]))
+
+(define (application c loc t f as)
      (define args (for/list ([a (in-list as)]) (synth c loc a)))
      (match f
        [(TVar h) #:when (not (loc-member? loc h))
-        (define r
+        (define (resolved args)
           (with-handlers ([class-err? (lambda (e) e)])
             (let-values ([(name rt nw) (resolve-app c h args h)]) (list name rt nw))))
+        (define r0 (resolved args))
+        (define joined (and (class-err? r0) (join-sets c h args)))
+        (define r (if joined (resolved joined) r0))
         (cond
           [(class-err? r)
+           (when (and (member h '("setb" "hum:setb")) (= (length args) 2))
+             (cerr (string-append "the condition of a set is a statement, not a term of class " (show-type (car (cadr args))))))
            (define j (join-list c loc t))
            (if j j (raise r))]
           [else (statement-of c loc (car r) (cadr r) (caddr r))])]
@@ -414,17 +598,12 @@
         (define res (try-apply c (car ft+term) args))
         (if res
             (cons (car res) (TApp (cdr ft+term) (cadr res)))
-            (cerr (format "cannot apply a function of class ~a to (~a)" (show-type (car ft+term)) (comma-sep (map (lambda (a) (show-type (car a))) args)))))])]))
+            (cerr (format "cannot apply a function of class ~a to (~a)" (show-type (car ft+term)) (comma-sep (map (lambda (a) (show-type (car a))) args)))))]))
 
 ;; a cons chain (a list literal) whose elements are truth values and statements is a list of statements: the truth values are made
-;; statements (prop).  #f when that is not the case.
+;; statements (prop); one whose elements are sets is a list of sets with one class of elements.  #f when neither is the case.
 (define (join-list c loc t)
-  (define-values (items tl)
-    (let loop ([tl t] [items '()])
-      (match tl
-        [(TApp (TVar h) (list x0 x1)) #:when (and (or (equal? h "∷") (equal? h "hum:cons")) (not (loc-member? loc h)))
-         (loop x1 (cons x0 items))]
-        [_ (values (reverse items) tl)])))
+  (define-values (items tl) (list-parts loc t))
   (cond
     [(or (null? items) (not (hash-has-key? (checker-sigs c) "∷"))) #f]
     [else
@@ -433,6 +612,9 @@
      (define tc (car tc+tt))
      (define list-prop (K "𝔏" (list prop-ty)))
      (cond
+       [(and (equal? (cdr tc+tt) (var "⊘")) (andmap (lambda (e) (set-elem c (car e))) el))
+        (define r (common-class c (map (lambda (e) (list (set-elem c (car e)) (car e) (cdr e))) el)))
+        (and r (cons (K "𝔏" (list (set-of (car r)))) (cons-list (cdr r) (cdr tc+tt))))]
        [(or (not (or (ormap (lambda (e) (is-prop? c (car e))) el) (equal? (norm c tc) list-prop))) (not (leq c tc list-prop))) #f]
        [else
         ;; build from the last element outwards
@@ -458,8 +640,16 @@
        (for*/fold ([via #f]) ([cn (in-list (checker-coercions c))] [ce (in-list (sigs-of c cn))])
          (define-values (cps cr) (chain ce))
          (if (and (= (length cps) 1) (leq c got (car cps)) (leq c cr want)) (TApp (var cn) (list term)) via)))
+     (define ge (set-elem c g))
+     (define we (set-elem c w))
      (cond
        [via via]
+       [(and ge we (match term [(TQuote (TApp (TVar h) _) _) (and (member h sets) (not (equal? h "setb")))] [_ #f]))
+        (match-define (TQuote (TApp (TVar h) xs) l) term)           ; {a, b, …} and the operations on sets: each element made to fit
+        (define enum? (member h enums))
+        (define (cls d) (if enum? (K "𝔏" (list d)) (set-of d)))
+        (define nw (map (lambda (x) (fit c x (cls ge) (cls we))) xs))
+        (and (andmap values nw) (TQuote (TApp (var (if enum? (enum-name c we) h)) nw) l))]
        [(and (equal? term (var "⊘")) (K? w) (equal? (K-name w) "𝔏")) term]
        [else
         ;; a list or pair literal, element by element
@@ -485,8 +675,9 @@
                   (and nb (TLam ps nb))))]
           [else #f])])]))
 
-;; after checking: which program symbols need the value of an unknown (the least fixed point over their checked bodies)
-(define (settle-taint c defs)
+;; after checking: which program symbols need the value of a free parameter (the least fixed point over their checked bodies)
+(define (settle-taint c defs0)
+  (define defs (filter (lambda (d) (not (free? c (car d)))) defs0))     ; without the definitions of the free parameters
   (hash-clear! (checker-taint c))
   (for ([d (in-list defs)]) (hash-set! (checker-taint c) (car d) #f))
   (let loop ()
@@ -506,6 +697,7 @@
   (define want (mk-chain (drop* (length params) ps) r))
   (define got+nb (synth c loc body))
   (define fixed (fit c (cdr got+nb) (car got+nb) want))
+  (when (and (not fixed) (equal? (norm c (car got+nb)) (kk "Param")) (domain c want)) (mismatch c name "sym"))
   (unless fixed (cerr (format "~a: the body has class ~a but ~a was declared" name (show-type (car got+nb)) (show-type want))))
   fixed)
 
@@ -516,30 +708,38 @@
   (match st
     [(SDecl name ty)
      (declare c name ty)
-     (cond
-       [(and (not trusted) (assoc name (checker-unknowns c)))
-        (when (> (length (sigs-of c name)) 1)
-          (cerr (format "~a is declared but never defined, so it is an unknown, and an unknown has one class" name)))
-        (define k (domain c ty))
-        (unless k
-          (cerr (format "~a is declared but never defined, so it is an unknown; an unknown must be a number (a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human \\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not ~a"
-                        name (show-type ty))))
-        (set-checker-unknowns! c (map (lambda (u) (if (equal? (car u) name) (cons (car u) k) u)) (checker-unknowns c)))
-        #f]
-       [else #f])]
+     (when (and (not trusted) (hash-has-key? (checker-undefined c) name))
+       (define h (c-hum-name c name))
+       (cerr (format "~a is declared and never defined; every declaration needs a definition:  sym \"~a\"  makes it a free parameter, unknown \"~a\" a placeholder" name h h)))
+     (define pe (hash-ref (checker-program c) name #f))
+     (when (and (not trusted) (free? c name) (not (and pe (> (cdr pe) 1))))       ; (a second definition reports  name occupied)
+       (when (> (length (sigs-of c name)) 1) (cerr (string-append name " is a free parameter, and a free parameter has one class")))
+       (define k (check-domain c ty))
+       (set-checker-free! c (map (lambda (u) (if (equal? (car u) name) (cons name k) u)) (checker-free c))))
+     #f]
     [(SFact t) (fact c t) #f]
     [(SDef name params body)
-     (when (hash-has-key? (checker-defined c) name) (cerr (format "~a is defined twice" name)))
+     (define fp (assoc name (checker-free c)))
+     (when (hash-has-key? (checker-defined c) name)
+       (cerr (format (if fp "name occupied: ~a is a free parameter of the project, or already defined, and is defined again" "~a is defined twice") name)))
      (unless (hash-has-key? (checker-sigs c) name) (cerr (format "~a is defined before it is declared:  write  ~a ∶ <class>  first" name name)))
      (hash-set! (checker-defined c) name #t)
      (cond
        [trusted #f]
+       [(and fp (applied-to body "sym"))       ; x ≔ (sym "x"): x is bound to the symbol σ(x, its class)
+        => (lambda (a)
+             (when (and (pair? params) (cdr fp)) (cerr (string-append name " is a free parameter, and a free parameter takes no parameters")))
+             (define l (str-literal a))
+             (unless (names-it? c name l) (mismatch c name "sym"))
+             (SDef name '() (app "sym" (list (TStr l)))))]
        [else
+        (define body2 (elaborate c (map (lambda (p) (cons p #f)) params) body))
         (define entries (sigs-of c name))
         (define out #f)
         (for ([entry (in-list entries)])
-          (define newbody (check-entry c name params body entry))
+          (define newbody (check-entry c name params body2 entry))
           (unless out
             (hash-set! (checker-taint c) name (mentions c newbody (list->set params)))
+            (placeholders c name newbody)
             (set! out (SDef name params newbody))))
         (or out (cerr "no declaration"))])]))

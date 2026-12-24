@@ -1,0 +1,1 @@
+pair([{x in \RR | x == -sqrt(6) or 0 lt x}, {sqrt(6)}, {-sqrt(6)}, {t in \RR | (0 lt t and t lt 1) or 1 lt t}, {t in \RR | t leq 0}, {sqrt(6)}, {7}, {x in \RR | x lt -sqrt(6) or (-sqrt(6) lt x and x leq 0)}], [{1, 2, 5}, {2}, {1}, compl({1, 2}), {n in \ZZ | 2 leq n and n leq 4}])

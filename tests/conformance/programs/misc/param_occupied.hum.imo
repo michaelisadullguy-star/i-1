@@ -1,0 +1,8 @@
+x in \RR := sym "x"
+x in \QQ := 3
+c in \QQ := 1/2
+p in Prop := [{(sym "x") in \CC}] x == 1
+q in Prop := [{(sym "c") in \RR}] c == 1
+r in Prop := [{(sym "t") in \RR, (sym "t") in \QQ}] t == 1
+main in Prop := true
+exp in \RR := sym "exp"

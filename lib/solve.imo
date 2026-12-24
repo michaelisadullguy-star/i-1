@@ -1,9 +1,9 @@
 ⍝ lib/solve.imo — spec notation — trusted prelude, part 21: the simplifier — every statement reduced to its simplest form
 ⍝ CONTRACT (docs/predicates.md §5):
 ⍝   simplify′ ε φ   takes the code φ of a statement and the table ε of definitions (code of a symbol, code of its definition) and
-⍝                   returns the code of an equivalent statement in simplest form: ⊤ (𝔮ˢ ᶜ⊤) if φ holds for every value of its unknowns,
+⍝                   returns the code of an equivalent statement in simplest form: ⊤ (𝔮ˢ ᶜ⊤) if φ holds for every value of its free parameters,
 ⍝                   ⊥ (𝔮ˢ ᶜ⊥) if it holds for none, otherwise the simplest equivalent statement.
-⍝   𝔲 k             the definition code of an unknown (a symbol that is declared and never defined) of domain k:
+⍝   𝔲 k             the definition code of a free parameter (a name declared by  x ≔ (sym "x"),  or x‹D›) of domain k:
 ⍝                   0 ℂ (ℝ[i]), 1 ℝ, 2 ℚ(i), 3 ℚ, 4 ℤ[i], 5 ℤ, 6 ℕ.   It is never evaluated.
 ⍝ Everything here is computed on base-(i−1) numerals: a truth value is the digit 1 (⊤) or 0 (⊥), a polynomial is a list of
 ⍝ numbers, a decision is a digit selecting a branch.  Helper names end in _sv.
@@ -117,15 +117,15 @@ use_sv ν ξ ≔ (⫶ (j ↦ (∃ₗ (θ ↦ (¬ (≐ (nth (▶ θ) j) 0))) ξ))
 allreal_sv ∶ 𝔏 𝔹 → α → 𝔹
 allreal_sv ρ ξ ≔ (∀ₗ (θ ↦ (∀ₗ (κ ↦ κ) (⫴ (e r ↦ ((≐ e 0) ⊤ r)) (▶ θ) ρ))) ξ)
 ⍝ ============================================================================================================
-⍝ 3. unknowns.  isU_sv: is a definition code the code of (𝔲 k)?  domU_sv: the k.
+⍝ 3. free parameters.  isU_sv: is a definition code the code of (𝔲 k)?  domU_sv: the k.
 isU_sv ∶ 𝔔 → 𝔹
 isU_sv ξ ≔ (ξ (θ ↦ ⊥) (θ ↦ ⊥) (φ ψ ↦ (φ (θ ↦ ⊥) (θ ↦ (=ᶻ θ ᶜ𝔲)) (a b ↦ ⊥) (b ↦ ⊥) (v ↦ ⊥))) (θ ↦ ⊥) (θ ↦ ⊥))
 domU_sv ∶ 𝔔 → ℚ[i]
 domU_sv ξ ≔ (ξ (θ ↦ 0) (θ ↦ 0) (φ ψ ↦ (ψ (k ↦ k) (θ ↦ 0) (a b ↦ 0) (b ↦ 0) (v ↦ 0))) (θ ↦ 0) (θ ↦ 0))
-⍝ the unknowns of a code: a list of (code, domain), with repeats
+⍝ the free parameters of a code: a list of (code, domain), with repeats
 unk_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 (𝔓 𝔇 ℚ[i])
 unk_sv ε ξ ≔ (ξ (θ ↦ ⊥) (σ ↦ ((τ ↦ ((∧ (◀ τ) (isU_sv (▶ τ))) (∷ (⊗ σ (domU_sv (▶ τ))) ⊥) ⊥)) (look ε σ))) (φ ψ ↦ (⧺ (unk_sv ε φ) (unk_sv ε ψ))) (β ↦ (unk_sv ε β)) (κ ↦ ⊥))
-⍝ the unknowns are listed first in the table of definitions, in declaration order: sort by the position in the table
+⍝ the free parameters are listed first in the table of definitions, in declaration order: sort by the position in the table
 epos_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℕ
 epos_sv ε σ ≔ (ε (θ ι ↦ ((=ᶻ (◀ θ) σ) 0 (⊞ 1 (epos_sv ι σ)))) 0)
 ⍝ insert into a list sorted by position, dropping repeats
@@ -133,27 +133,27 @@ ins_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔓 𝔇 ℚ[i] → 𝔏 (𝔓 𝔇 ℚ[i]
 ins_sv ε ξ η ≔ (η (θ ι ↦ ((=ᶻ (◀ ξ) (◀ θ)) η ((≺ (epos_sv ε (◀ ξ)) (epos_sv ε (◀ θ))) (∷ ξ η) (∷ θ (ins_sv ε ξ ι))))) (∷ ξ ⊥))
 srt_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔏 (𝔓 𝔇 ℚ[i]) → 𝔏 (𝔓 𝔇 ℚ[i])
 srt_sv ε ξ ≔ (foldr (ins_sv ε) ⊥ ξ)
-⍝ does the code mention an unknown (looking through the definitions of defined symbols, ϕ levels deep)?
+⍝ does the code mention a free parameter (looking through the definitions of defined symbols, ϕ levels deep)?
 mu_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔹
 mu_sv ε ϕ ξ ≔ (ξ (θ ↦ ⊥) (σ ↦ ((τ ↦ ((◀ τ) ((isU_sv (▶ τ)) ⊤ ((∅ᶻ ϕ) ⊥ (mu_sv ε (⊟ᶻ ϕ (◀ 1)) (▶ τ)))) ⊥)) (look ε σ))) (φ ψ ↦ (∨ (mu_sv ε ϕ φ) (mu_sv ε ϕ ψ))) (β ↦ (mu_sv ε ϕ β)) (κ ↦ ⊥))
-⍝ expansion: a defined symbol whose value mentions an unknown is replaced by its definition (β-reduced); the series functions
+⍝ expansion: a defined symbol whose value mentions a free parameter is replaced by its definition (β-reduced); the series functions
 ⍝ (exp, sin, …) and closed constants are kept as symbols
 dep_sv ∶ 𝔇
 dep_sv ≔ (◀ 100000000)
 exp_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔔
-exp_sv ε ϕ ξ ≔ ((υ ↦ ((∧ (◀ υ) (∧ (¬ (∅ᶻ ϕ)) (mu_sv ε ϕ (▶ υ)))) (exp_sv ε (⊟ᶻ ϕ (◀ 1)) (▶ υ)) (expd_sv ε ϕ ξ))) ((τ ↦ ((mem_sv (symᶜ (◀ τ)) lNoUnf_sv) (⊗ ⊥ ⊥) (unfold ε ξ))) (spine ξ)))
+exp_sv ε ϕ ξ ≔ ((υ ↦ ((∧ (◀ υ) (∧ (¬ (∅ᶻ ϕ)) (∨ (=ᶻ (symᶜ (◀ (spine ξ))) ᶜ∈ᶜ) (mu_sv ε ϕ (▶ υ))))) (exp_sv ε (⊟ᶻ ϕ (◀ 1)) (▶ υ)) (expd_sv ε ϕ ξ))) ((τ ↦ ((mem_sv (symᶜ (◀ τ)) lNoUnf_sv) (⊗ ⊥ ⊥) (unfold ε ξ))) (spine ξ)))
 expd_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔔
 expd_sv ε ϕ ξ ≔ (ξ (θ ↦ ξ) (σ ↦ ξ) (φ ψ ↦ (𝔮ᵃ (exp_sv ε ϕ φ) (exp_sv ε ϕ ψ))) (β ↦ (𝔮ˡ (exp_sv ε ϕ β))) (κ ↦ ξ))
 ⍝ ============================================================================================================
-⍝ 4. variables.  A variable record is (output code, (real?, domain)).  In "split" mode every complex unknown z becomes the two real
-⍝ variables re z and im z (needed as soon as conj, re or im occurs).  um: the polynomial each unknown stands for.
+⍝ 4. variables.  A variable record is (output code, (real?, domain)).  In "split" mode every complex free parameter z becomes the two real
+⍝ variables re z and im z (needed as soon as conj, re or im occurs).  um: the polynomial each free parameter stands for.
 cplx_sv ∶ ℚ[i] → 𝔹
 cplx_sv ξ ≔ (∨ (≐ ξ 0) (∨ (≐ ξ 1100) (≐ ξ 111010000)))
 hasop_sv ∶ 𝔔 → 𝔹
 hasop_sv ξ ≔ (ξ (θ ↦ ⊥) (σ ↦ (mem_sv σ lSplit_sv)) (φ ψ ↦ (∨ (hasop_sv φ) (hasop_sv ψ))) (β ↦ (hasop_sv β)) (κ ↦ ⊥))
 cnt_sv ∶ 𝔹 → 𝔏 (𝔓 𝔇 ℚ[i]) → ℕ
 cnt_sv σ us ≔ (sumof (⫶ (u ↦ ((∧ σ (cplx_sv (▶ u))) 1100 1)) us))
-⍝ mv_sv ν σ π us: (variable records, [(code, polynomial)]) for the unknowns us, the first of which gets the position π
+⍝ mv_sv ν σ π us: (variable records, [(code, polynomial)]) for the free parameters us, the first of which gets the position π
 mv_sv ∶ ℕ → 𝔹 → ℕ → 𝔏 (𝔓 𝔇 ℚ[i]) → 𝔓 α α
 mv_sv ν σ π us ≔ (us (u rest ↦ ((∧ σ (cplx_sv (▶ u))) ((r ↦ (⊗ (∷ (⊗ (un_sv ᶜℜ (𝔮ˢ (◀ u))) (⊗ ⊤ (⊞ (▶ u) 1))) (∷ (⊗ (un_sv ᶜℑ (𝔮ˢ (◀ u))) (⊗ ⊤ (⊞ (▶ u) 1))) (◀ r))) (∷ (⊗ (◀ u) (mpadd_sv (mpv_sv ν π) (mpscale_sv 11 (mpv_sv ν (⊞ π 1))))) (▶ r)))) (mv_sv ν σ (⊞ π 1100) rest)) ((r ↦ (⊗ (∷ (⊗ (𝔮ˢ (◀ u)) (⊗ (¬ (cplx_sv (▶ u))) (▶ u))) (◀ r)) (∷ (⊗ (◀ u) (mpv_sv ν π)) (▶ r)))) (mv_sv ν σ (⊞ π 1) rest)))) (⊗ ⊥ ⊥))
 ⍝ ============================================================================================================
@@ -209,17 +209,17 @@ cat_sv ξ η ≔ (fC_sv ((≐ ξ 0) (≐ η 0) ((≐ ξ 1) (¬ (≐ η 0)) ((≐
 atom_sv ∶ ℕ → α → α
 atom_sv ξ η ≔ ((τ ↦ ((◀ τ) (cat_sv ξ (▶ τ)) (fA_sv ξ η))) (mpconst_sv η))
 ⍝ a relation between two terms: both polynomial → an atom;  otherwise a closed relation is decided by the prover of lib/prove.imo
-⍝ and a relation about the unknowns is kept as it is
+⍝ and a relation about the free parameters is kept as it is.  A statement that is named, or a predicate applied to closed terms, is decided so too
 rel_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → ℕ → α → 𝔏 𝔹 → ℕ → 𝔔 → 𝔏 𝔔 → α
 rel_sv ε ν υ ρ κ ξ λ ≔ ((args² λ) ((a b ↦ ((∧ (◀ a) (◀ b)) (atom_sv κ (mpadd_sv (▶ a) (mpneg_sv (▶ b)))) (clo_sv ε ξ))) (tmp_sv ε ν υ ρ (hd λ)) (tmp_sv ε ν υ ρ (hd (⌄ λ)))) (clo_sv ε ξ))
 clo_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → α
 clo_sv ε ξ ≔ ((mu_sv ε dep_sv ξ) (fO_sv ξ) ((fo ε fuel ξ) (fC_sv ⊥) (fO_sv ξ) (fC_sv ⊤)))
 pf_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → ℕ → α → 𝔏 𝔹 → 𝔔 → α
-pf_sv ε ν υ ρ ξ ≔ (ξ (θ ↦ (fC_sv θ)) (σ ↦ ((=ᶻ σ ᶜ⊤) (fC_sv ⊤) ((=ᶻ σ ᶜ⊥) (fC_sv ⊥) (fO_sv ξ)))) (φ ψ ↦ (pfa_sv ε ν υ ρ ξ (spine ξ))) (β ↦ (fO_sv ξ)) (κ ↦ (fO_sv ξ)))
+pf_sv ε ν υ ρ ξ ≔ (ξ (θ ↦ (fC_sv θ)) (σ ↦ ((=ᶻ σ ᶜ⊤) (fC_sv ⊤) ((=ᶻ σ ᶜ⊥) (fC_sv ⊥) (clo_sv ε ξ)))) (φ ψ ↦ (pfa_sv ε ν υ ρ ξ (spine ξ))) (β ↦ (fO_sv ξ)) (κ ↦ (fO_sv ξ)))
 pfa_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → ℕ → α → 𝔏 𝔹 → 𝔔 → 𝔓 𝔔 (𝔏 𝔔) → α
 pfa_sv ε ν υ ρ ξ σ ≔ (pfb_sv ε ν υ ρ ξ (symᶜ (◀ σ)) (▶ σ))
 pfb_sv ∶ 𝔏 (𝔓 𝔇 𝔔) → ℕ → α → 𝔏 𝔹 → 𝔔 → 𝔇 → 𝔏 𝔔 → α
-pfb_sv ε ν υ ρ ξ κ λ ≔ ((mem_sv κ (∷ ᶜ∧ ⊥)) ((args² λ) (fAnd_sv (pf_sv ε ν υ ρ (hd λ)) (pf_sv ε ν υ ρ (hd (⌄ λ)))) (fO_sv ξ)) ((mem_sv κ (∷ ᶜ∨ ⊥)) ((args² λ) (fOr_sv (pf_sv ε ν υ ρ (hd λ)) (pf_sv ε ν υ ρ (hd (⌄ λ)))) (fO_sv ξ)) ((mem_sv κ (∷ ᶜ¬ ⊥)) ((args¹ λ) (negΦ_sv (pf_sv ε ν υ ρ (hd λ))) (fO_sv ξ)) ((mem_sv κ (∷ ᶜ⇒ ⊥)) ((args² λ) (fOr_sv (negΦ_sv (pf_sv ε ν υ ρ (hd λ))) (pf_sv ε ν υ ρ (hd (⌄ λ)))) (fO_sv ξ)) ((mem_sv κ (∷ ᶜ⇔ ⊥)) ((args² λ) ((a b ↦ (fAnd_sv (fOr_sv (negΦ_sv a) b) (fOr_sv (negΦ_sv b) a))) (pf_sv ε ν υ ρ (hd λ)) (pf_sv ε ν υ ρ (hd (⌄ λ)))) (fO_sv ξ)) ((mem_sv κ lEq_sv) (rel_sv ε ν υ ρ 0 ξ λ) ((mem_sv κ lNe_sv) (rel_sv ε ν υ ρ 1 ξ λ) ((mem_sv κ lLt_sv) (rel_sv ε ν υ ρ 1100 ξ λ) ((mem_sv κ lLe_sv) (rel_sv ε ν υ ρ 1101 ξ λ) ((mem_sv κ lGt_sv) (rel_sv ε ν υ ρ 111010000 ξ λ) ((mem_sv κ lGe_sv) (rel_sv ε ν υ ρ 111010001 ξ λ) (fO_sv ξ))))))))))))
+pfb_sv ε ν υ ρ ξ κ λ ≔ ((mem_sv κ (∷ ᶜ∧ ⊥)) ((args² λ) (fAnd_sv (pf_sv ε ν υ ρ (hd λ)) (pf_sv ε ν υ ρ (hd (⌄ λ)))) (fO_sv ξ)) ((mem_sv κ (∷ ᶜ∨ ⊥)) ((args² λ) (fOr_sv (pf_sv ε ν υ ρ (hd λ)) (pf_sv ε ν υ ρ (hd (⌄ λ)))) (fO_sv ξ)) ((mem_sv κ (∷ ᶜ¬ ⊥)) ((args¹ λ) (negΦ_sv (pf_sv ε ν υ ρ (hd λ))) (fO_sv ξ)) ((mem_sv κ (∷ ᶜ⇒ ⊥)) ((args² λ) (fOr_sv (negΦ_sv (pf_sv ε ν υ ρ (hd λ))) (pf_sv ε ν υ ρ (hd (⌄ λ)))) (fO_sv ξ)) ((mem_sv κ (∷ ᶜ⇔ ⊥)) ((args² λ) ((a b ↦ (fAnd_sv (fOr_sv (negΦ_sv a) b) (fOr_sv (negΦ_sv b) a))) (pf_sv ε ν υ ρ (hd λ)) (pf_sv ε ν υ ρ (hd (⌄ λ)))) (fO_sv ξ)) ((mem_sv κ lEq_sv) (rel_sv ε ν υ ρ 0 ξ λ) ((mem_sv κ lNe_sv) (rel_sv ε ν υ ρ 1 ξ λ) ((mem_sv κ lLt_sv) (rel_sv ε ν υ ρ 1100 ξ λ) ((mem_sv κ lLe_sv) (rel_sv ε ν υ ρ 1101 ξ λ) ((mem_sv κ lGt_sv) (rel_sv ε ν υ ρ 111010000 ξ λ) ((mem_sv κ lGe_sv) (rel_sv ε ν υ ρ 111010001 ξ λ) (clo_sv ε ξ))))))))))))
 ⍝ the variables that occur in a formula, and whether it has an opaque part
 vuse_sv ∶ ℕ → α → 𝔏 𝔹
 vuse_sv ν ξ ≔ ((≐ (◀ ξ) 1) (use_sv ν (▶ (▶ ξ))) ((∨ (≐ (◀ ξ) 1100) (≐ (◀ ξ) 1101)) (⫴ ∨ (vuse_sv ν (◀ (▶ ξ))) (vuse_sv ν (▶ (▶ ξ)))) (replicate ν ⊥)))
@@ -252,7 +252,7 @@ outA_sv oc r p ≔ ((τ ↦ (bi_sv (relsym_sv (◀ τ)) (lhs_sv oc (▶ τ)) (cn
 out_sv ∶ 𝔏 𝔔 → α → 𝔔
 out_sv oc ξ ≔ ((≐ (◀ ξ) 0) ((▶ ξ) tr_sv fl_sv) ((≐ (◀ ξ) 1) (outA_sv oc (◀ (▶ ξ)) (▶ (▶ ξ))) ((≐ (◀ ξ) 1100) (bi_sv ᶜ∧ (out_sv oc (◀ (▶ ξ))) (out_sv oc (▶ (▶ ξ)))) ((≐ (◀ ξ) 1101) (bi_sv ᶜ∨ (out_sv oc (◀ (▶ ξ))) (out_sv oc (▶ (▶ ξ)))) (▶ ξ)))))
 ⍝ ============================================================================================================
-⍝ 7b. one real unknown (ℝ, ℚ, ℤ, ℕ).  Every atom is a polynomial in the variable j; it is factored over ℚ, the real roots of all the
+⍝ 7b. one real free parameter (ℝ, ℚ, ℤ, ℕ).  Every atom is a polynomial in the variable j; it is factored over ℚ, the real roots of all the
 ⍝ factors are isolated together, and the sign of every factor is found exactly at every root and on every interval between
 ⍝ them (at a root of another factor: signat;  to the right of its own simple root: the sign of the derivative there;  left of all
 ⍝ roots: (−1)^degree, since the factors have positive leading coefficients).  The formula is then evaluated on each cell.
@@ -384,7 +384,7 @@ rqf_sv gf ids ts ≔ (ts (rz rest ↦ (∷ rz (rqg_sv gf ids rz rest))) ⊥)
 rqg_sv ∶ 𝔏 (𝔏 ℤ) → 𝔏 ℕ → 𝔹 → 𝔏 𝔹 → 𝔏 𝔹
 rqg_sv gf ids l ts ≔ (ids (i is ↦ (ts (p rest ↦ (rest (r rest2 ↦ (∷ ((≻ (deg (nth gf i)) 1) (∧ l r) p) (∷ r (rqg_sv gf is r rest2)))) ⊥)) ⊥)) ⊥)
 ⍝ ============================================================================================================
-⍝ 7c. one complex unknown (ℂ, ℚ(i), ℤ[i]).  Only equalities and inequalities make sense.  The roots of the atoms are grouped into
+⍝ 7c. one complex free parameter (ℂ, ℚ(i), ℤ[i]).  Only equalities and inequalities make sense.  The roots of the atoms are grouped into
 ⍝ BLOCKS: monic polynomials that are either linear (a Gaussian rational root), quadratic with no Gaussian root (irreducible over
 ⍝ ℚ(i)), or of higher degree (kept symbolic).  An atom is true on all roots of a block or on none (its truth is "the block divides the
 ⍝ atom's polynomial"), so the formula is evaluated once per block and once for a generic point.
@@ -432,7 +432,7 @@ czz_sv ν oc j xc φ bs ≔ ((g ↦ ((sel ↦ (⊗ ⊤ ((g (czr_sv ν oc j xc �
 czr_sv ∶ ℕ → 𝔏 𝔔 → ℕ → 𝔔 → 𝔹 → 𝔏 (𝔏 ℚ[i]) → 𝔔
 czr_sv ν oc j xc g sel ≔ ((es ↦ ((sy ↦ ((cs ↦ (g (andl_sv cs) (orl_sv cs))) (⧺ (⫶ (e ↦ (bi_sv ((g ᶜ≠ ᶜ≐)) xc (▶ e))) es) sy))) (⫶ (b ↦ (outA_sv oc ((g 1 0)) (pm_sv ν j b))) (filter (b ↦ (≻ (deg b) 0)) (filter (b ↦ (∅ (bre_sv b))) sel))))) (foldl (a b ↦ (insk_sv b a)) ⊥ (concat (⫶ bre_sv sel))))
 ⍝ ============================================================================================================
-⍝ 7d. several unknowns.  The formula is first rewritten atom by atom (ρ: which variables are real):
+⍝ 7d. several free parameters.  The formula is first rewritten atom by atom (ρ: which variables are real):
 ⍝   an equality with complex coefficients over real variables splits into its real and imaginary parts;
 ⍝   a "sum of even powers" (all non-constant monomials of even degree in every variable, coefficients of one sign) is bounded by its
 ⍝   constant term, which decides it (x² + y² + 1 > 0 is true, x² + y² = 0 is x = 0 ∧ y = 0).
@@ -465,6 +465,8 @@ subΦ_sv ν ρ j rep ξ ≔ ((≐ (◀ ξ) 1) (atF_sv ν ρ (◀ (▶ ξ)) (sub_
 ⍝ affine equations and Gauss–Jordan elimination
 cj_sv ∶ α → 𝔏 α
 cj_sv ξ ≔ ((≐ (◀ ξ) 1100) (⧺ (cj_sv (◀ (▶ ξ))) (cj_sv (▶ (▶ ξ)))) (∷ ξ ⊥))
+dj_sv ∶ α → 𝔏 α   ⍝ the alternatives
+dj_sv ξ ≔ ((≐ (◀ ξ) 1101) (⧺ (dj_sv (◀ (▶ ξ))) (dj_sv (▶ (▶ ξ)))) (∷ ξ ⊥))
 aff_sv ∶ α → 𝔹
 aff_sv P ≔ (∧ (¬ (isc_sv P)) (∀ₗ (t ↦ (⩽ (sumof (▶ t)) 1)) P))
 isaff_sv ∶ α → 𝔹
@@ -505,7 +507,12 @@ nt_sv ξ ≔ (sumof (⫶ ι ξ))
 ⍝ the formula φ over the variables vi (records (output code, (real?, domain))): solved when it is about one variable, else printed
 ⍝ as it is (every relation as "polynomial rel constant")
 fin_sv ∶ ℕ → 𝔏 α → α → 𝔔
-fin_sv ν vi φ ≔ ((hasO_sv φ) (out_sv (⫶ ◀ vi) φ) ((vu ↦ ((≐ (nt_sv vu) 1) ((j ↦ ((r ↦ ((◀ r) (▶ r) (out_sv (⫶ ◀ vi) φ))) (sv_sv ν (⫶ ◀ vi) j (nth vi j) φ))) (fi_sv vu)) ((≐ (nt_sv vu) 0) (out_sv (⫶ ◀ vi) φ) (msim_sv ν vi (⫶ (v ↦ (◀ (▶ v))) vi) φ)))) (vuse_sv ν φ)))
+fin_sv ν vi φ ≔ ((hasO_sv φ) (par_sv ν vi φ) ((vu ↦ ((≐ (nt_sv vu) 1) ((j ↦ ((r ↦ ((◀ r) (▶ r) (out_sv (⫶ ◀ vi) φ))) (sv_sv ν (⫶ ◀ vi) j (nth vi j) φ))) (fi_sv vu)) ((≐ (nt_sv vu) 0) (out_sv (⫶ ◀ vi) φ) (msim_sv ν vi (⫶ (v ↦ (◀ (▶ v))) vi) φ)))) (vuse_sv ν φ)))
+⍝ a formula with an opaque part: the other conjuncts (alternatives) are solved together, and stand where the first of them stood
+par_sv ∶ ℕ → 𝔏 α → α → 𝔔
+par_sv ν vi φ ≔ ((≐ (◀ φ) 1100) (foldr ∧Ω tr_sv (parl_sv ν vi (foldr fAnd_sv (fC_sv ⊤)) (cj_sv φ))) ((≐ (◀ φ) 1101) (foldr ∨Ω fl_sv (parl_sv ν vi (foldr fOr_sv (fC_sv ⊥)) (dj_sv φ))) (▶ φ)))
+parl_sv ∶ ℕ → 𝔏 α → (𝔏 α → α) → 𝔏 α → 𝔏 𝔔
+parl_sv ν vi ζ cs ≔ (cs (c r ↦ ((hasO_sv c) (∷ (par_sv ν vi c) (parl_sv ν vi ζ r)) (∷ (fin_sv ν vi (ζ (∷ c (filter (d ↦ (¬ (hasO_sv d))) r)))) (⫶ (par_sv ν vi) (filter hasO_sv r))))) ⊥)
 ⍝ one variable: real domains (ℝ ℚ ℤ ℕ) → the cell method;  complex domains (ℂ ℚ(i) ℤ[i]) → roots grouped in blocks
 sv_sv ∶ ℕ → 𝔏 𝔔 → ℕ → α → α → 𝔓 𝔹 𝔔
 sv_sv ν oc j v φ ≔ ((cplx_sv (▶ (▶ v))) (cz_sv ν oc j (◀ v) (▶ (▶ v)) φ) (sr_sv j (◀ v) (▶ (▶ v)) φ))

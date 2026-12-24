@@ -14,7 +14,7 @@ Comment: everything after the name ⍝ up to the end of the line.
 import sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 import imo_core
-from base_b import to_digits, numeral
+from base_b import to_digits, numeral, val
 
 CLASS_VARS = {'α', 'β', 'γ', 'δ', 'ε'}      # class variables (a declaration's classes are universally quantified over them)
 RESERVED = {'≔', '↦', '∶'}
@@ -225,6 +225,21 @@ def erase_def(name, params, body):
     ast = erase(body, tuple(params))
     for _ in params: ast = ('L', ast)
     return (name, ast)
+
+def str_literal(t):
+    """the text of a string literal — written "…", or as the binary notation writes it (∷ (𝕔 n) … ⊘) — and None for any other term"""
+    out = []
+    while True:
+        if t[0] == 'str': return ''.join(out) + t[1]
+        if t in (('var', '⊘'), ('var', 'hum:nil')): return ''.join(out)
+        if not (t[0] == 'app' and t[1] in (('var', '∷'), ('var', 'hum:cons')) and len(t[2]) == 2): return None
+        c, t = t[2]
+        if c[0] == 'app' and c[1] == ('var', '𝕔') and len(c[2]) == 1 and c[2][0][0] == 'num' and '.' not in c[2][0][1]:
+            re, im = val([int(d) for d in reversed(c[2][0][1])])
+            if im or not 0 <= re <= 0x10FFFF: return None
+            c = ('chr', re)
+        if c[0] != 'chr': return None
+        out.append(chr(c[1]))
 
 def expand_literals(t):
     """a term with its Char and String literals written out as the binary notation writes them (numerals and ∷ … ⊘)"""

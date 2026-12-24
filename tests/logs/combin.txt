@@ -1,0 +1,3 @@
+PASS  enumerative combinatorics: 397/397 tests (67.6s)
+
+397/397 passed  (67.6s)

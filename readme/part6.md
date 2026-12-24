@@ -222,11 +222,11 @@ A **predicate** is a function whose value is **true**, **false** or **undetermin
 connectives (`and or not implies iff`) and every function a program declares with the codomain `Bool` or `Prop` are predicates.  Nothing
 has to be asked for.  The output of the system is exactly the evaluated function or value, and a relation is **simplified to its simplest
 form whenever it is evaluated** — an output request included — recursively, with operations on base-(i−1) numbers, until it cannot be
-simplified any further.  The simplest forms include `true` and `false`: if the relation holds for every value of its unknowns (a
+simplified any further.  The simplest forms include `true` and `false`: if the relation holds for every value of its free parameters (a
 tautology) its value is **`true`**; if it holds for none (a contradiction) **`false`**; otherwise it is **undetermined** — it depends on
-its unknowns, or no rule decides it — and what is output is the **simplest equivalent statement**, for one unknown its solution set
+its free parameters, or no rule decides it — and what is output is the **simplest equivalent statement**, for one free parameter its solution set
 written out.  A relation between closed elements of ℚ[i] needs no simplifier: it is decided by evaluation (§11).  A relation that
-involves ℝ[i] ∖ ℚ[i] (series, `exp`, π …) or an unknown is decided by logic, from the definitions.  There is no `reduce`: evaluating a
+involves ℝ[i] ∖ ℚ[i] (series, `exp`, π …) or a free parameter is decided by logic, from the definitions.  There is no `reduce`: evaluating a
 relation already simplifies it, so the operator was removed from the language (a program that writes it is rejected with *undeclared
 symbol reduce*).
 
@@ -245,28 +245,37 @@ and for √7 < x < 3.)  The same program prints in spec and in bin notation (`--
 the notation it is printed in.  The full account is [`docs/predicates.md`](docs/predicates.md); the engine is described in
 [`docs/lib-solve.md`](docs/lib-solve.md); the rules for relations between closed real numbers are [`docs/prove.md`](docs/prove.md).
 
-### 13.1 Unknowns, statements, simplest forms
+### 13.1 Free parameters, statements, simplest forms
 
-* **Unknowns.**  A symbol that is declared and never defined is an *unknown*, and its class is its domain: `x in \RR` (no `:=`) declares
-  x an unknown real.  The domains are ℂ (`\CC`, `\R`), ℝ (`\RR`), ℚ(i) (`\Q`), ℚ (`\QQ`), ℤ[i] (`\Z`), ℤ (`\ZZ`), ℕ (`\NN`).  An unknown has
-  no value: a definition may mention it, but evaluating it as a number is a run-time error.
-* **Statements** are the values of predicates, the class `Prop` (spec `Ω`).  A relation (`==  !=  lt  leq  gt  geq`) with an unknown on either side, or between
+* **Every declaration has a definition.**  `x in \RR := sym "x"` makes x a *free parameter* of the project, an arbitrary real number: `sym` turns the string
+  into a formal name (class `Param`), and the name ascribed to its domain is the symbol x.  It occupies the name.  `[{(sym "x") in \RR, …}] φ` declares x
+  for the statement φ alone.  `x in \RR := unknown "x"` is a *placeholder*: the program compiles, and demanding x ends the run with `x unknown`.  A
+  bare `x in \RR` is an error.  The rules are in [`docs/predicates.md`](docs/predicates.md) §2.
+* **Domains.**  ℂ (`\CC`, `\R`), ℝ (`\RR`), ℚ(i) (`\Q`), ℚ (`\QQ`), ℤ[i] (`\Z`), ℤ (`\ZZ`), ℕ (`\NN`), and the universal domain `Code` (the raw codes, read in base i−1),
+  which an embedded declaration has when it states none.  A free parameter has no value: a definition may mention it, but demanding it as a number is an error.
+* **Statements** are the values of predicates, the class `Prop` (spec `Ω`).  A relation (`==  !=  lt  leq  gt  geq`) with a free parameter on either side, or between
   elements of ℝ[i], has class `Prop`; `and or not implies iff` with a `Prop` operand combine into one statement (simplified together).
   A relation between closed ℚ[i] values stays a `Bool`, evaluated.  `Bool` ⊆ `Prop` through a canonical coercion (`prop`); where a
   `Bool` is required a statement becomes one by `decide` (true → ⊤, false → ⊥, anything else → undetermined).
-* **Simplest forms.**  One unknown and polynomial relations with ℚ[i] coefficients: the *solution set*.  Over ℂ, ℚ(i), ℤ[i]: `x == a or
+* **Simplest forms.**  One free parameter and polynomial relations with ℚ[i] coefficients: the *solution set*.  Over ℂ, ℚ(i), ℤ[i]: `x == a or
   x == b …` (sorted by (Re, Im)); over ℝ and ℚ: a union of points and intervals (`x lt a`, `a lt x and x lt b`, merged); over ℤ and
   ℕ: integer bounds (`-3 leq n and n leq 3`).  Roots are written exactly: a numeral in ℚ(i), `u + v*sqrt(d)` for a quadratic factor,
-  `root(p, k)` — the k-th real root of the irreducible factor p, a coefficient list — for higher degrees.  Several unknowns: linear
+  `root(p, k)` — the k-th real root of the irreducible factor p, a coefficient list — for higher degrees.  Several free parameters: linear
   systems are solved by elimination, sums of squares decided (`x^2 + y^2 + 1 gt 0` is `true`, `x^2 + y^2 == 0` is `x == 0 and y == 0`),
-  a complex unknown under `conj` is split into real and imaginary parts (`z*conj(z) + 1 == 0` is `false`); what remains is left as a
+  a complex free parameter under `conj` is split into real and imaginary parts (`z*conj(z) + 1 == 0` is `false`); what remains is left as a
   relation `P rel c` in a normal form.  Connectives are flattened and absorbed (`not (x == a)` is `x != a`).
+
+* **Sets.**  A set over a number class is given by a statement about its elements: `{x in D | φ}`, a value of the class `Cls(D)`; `{a, b, …}` is written out.  Evaluating
+  a set simplifies its statement, so the solution set of an equation *is* its solution: `{x in \RR | x^2 == 6}` prints `{-sqrt(6), sqrt(6)}`, and
+  `{n in \ZZ | n^2 lt 10}` prints `{n in \ZZ | -3 leq n and n leq 3}`.  `member(a, S)` is the statement of S with a for x; `union`, `inter`, `setminus` and `compl` are
+  *or*, *and*, *and not* and *not* of memberships.  Sets are passed to functions and returned by them (`Root(c) in \QQ -> Cls(\RR) := {u in \RR | u^2 == c}`).  The
+  program [`examples/sets.hum.imo`](examples/sets.hum.imo) shows them; the rules are in [`docs/predicates.md`](docs/predicates.md) §7.
 
 ### 13.2 How it works
 
 ```mermaid
 flowchart LR
-    S["a statement φ<br/>(a relation with unknowns,<br/>or on ℝ[i])"] -- "class checker" --> Q["quotation:<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
+    S["a statement φ<br/>(a relation with free parameters,<br/>or on ℝ[i])"] -- "class checker" --> Q["quotation:<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
     Q --> R["simplify′ ε⌜⌝ ⌜φ⌝<br/>(lib/solve.imo, in the language)"]
     R --> E["expand · polynomials · factor over ℚ ·<br/>isolate roots · exact signs · cells ·<br/>combine (∧ ∨ ¬)"]
     E --> A["the simplest form, a code"]
@@ -276,7 +285,7 @@ flowchart LR
 A term is quoted as **data made of numbers**: five constructors (a value, a symbol, an application, a λ, a bound variable), and a
 symbol is named by its **doc 1 code** read as a base-(i−1) numeral — `⊕` is the number whose digits are its `.B.` code.  The
 compiler only spells: a statement φ becomes `(simplify′ ε⌜⌝ ⌜φ⌝)`, where `ε⌜⌝` is one table of `(code, ⌜definition⌝)` for the symbols the
-statement mentions (an unknown's entry is `⌜𝔲 k⌝`, k its domain).  Everything after that — expansion, terms as multivariate polynomials,
+statement mentions (a free parameter's entry is `⌜𝔲 k⌝`, k its domain).  Everything after that — expansion, terms as multivariate polynomials,
 factorisation over ℚ, isolation of the real roots by Sturm sequences, exact signs of the other polynomials at the roots, the cells of
 the line, merging — is `lib/solve.imo`, written in the language on top of `lib/poly.imo`; the host only reads digits back.  The printer
 spells a code in the human notation (reverse doc 2, precedences) and, for spec and bin, reads that text again in the program's context.
@@ -294,7 +303,7 @@ spells a code in the human notation (reverse doc 2, precedences) and, for spec a
 | decision | x = y is **proved** when the normal form of x − y is 0, **refuted** when a disc of x − y excludes 0; x < y likewise from a disc of y − x | the rules above |
 | logic | three values false < undetermined < true; `and` = min, `or` = max, `not` reverses | Kleene's strong three-valued logic: a decided answer never depends on an undecided part |
 
-For a statement with unknowns the rules above are applied to the closed part, and the unknowns are handled by the algebra of
+For a statement with free parameters the rules above are applied to the closed part, and the free parameters are handled by the algebra of
 §13.1: factorisation of the polynomial relations over ℚ (`polyfactor`: square-free decomposition, Zassenhaus with Hensel lifting),
 **exact isolation** of the real roots (Sturm sequences, bisection), **exact signs** of every other polynomial at each root (a root of
 the gcd with the square-free part, or a bisection until the sign is certain), the sign on each cell between roots by its own
@@ -305,7 +314,7 @@ evaluation, and the integer domains by floor and ceiling of the real solution.  
 The value of a predicate is **true** (proved), **false** (refuted) or **undetermined**.  For a relation between closed elements of ℝ[i]
 the third value is what is left when no rule decides it; as a truth value it is `⍰`, which absorbs whatever it is applied to, so an `if`
 on it is undetermined too, and the printer reports it instead of printing true or false (`i1.py` exits with status 1).  For example
-`sqrt(8) == 2 * sqrt(2)` is true but undetermined today: no rule extracts square factors yet.  A statement about unknowns that is
+`sqrt(8) == 2 * sqrt(2)` is true but undetermined today: no rule extracts square factors yet.  A statement about free parameters that is
 neither a tautology nor a contradiction is undetermined as well, but it is not left blank: its value is its simplest form (the solution
 set), and only `decide` — the conversion to a `Bool` — turns it into `⍰`.
 
@@ -330,10 +339,11 @@ number 1 or 0 (`1 + true` is `2`).  Inside the prover, *and* and *or* are litera
 
 ### 13.6 Limits
 
-* **Unknowns.**  The solution set is written out for one unknown and for the cases of §13.1 with several; a general system of
-  polynomial relations in several unknowns is left as a relation `P rel c` (no Gröbner-based elimination in the simplifier; the
+* **Free parameters.**  The solution set is written out for one free parameter and for the cases of §13.1 with several; a general system of
+  polynomial relations in several free parameters is left as a relation `P rel c` (no Gröbner-based elimination in the simplifier; the
   Gröbner machinery of `lib/ring.imo` is a library, see §14).  Non-real roots of an irreducible factor of degree ≥ 3 are not written
-  out: the factor's equation `p(x) == 0` stays.  Relations that are not polynomial in the unknown (`exp(x) == 1`, `sin(x) lt x`) stay.
+  out: the factor's equation `p(x) == 0` stays.  Relations that are not polynomial in the free parameter (`exp(x) == 1`, `sin(x) lt x`) stay.
+* **Sets.**  No equality or inclusion of sets (`S == T`), no quantifier over a set, no set-builder with several names, no sets of strings or of sets.
 * **Closed relations.**  Atoms that are not series with a rational ratio, roots or exponentials (`tan`, pointwise `÷ᴿ`, user streams
   built with `iterate`, derivatives, integrals) take part in the ring normal form but have no error bound, so a relation that needs their
   value is undetermined.  `log 2 + log 3 == log 6` is undetermined: the log rule is the next one to write.

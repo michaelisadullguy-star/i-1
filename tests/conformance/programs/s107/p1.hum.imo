@@ -1,3 +1,3 @@
-b in \RR
-a in \RR
+b in \RR := sym "b"
+a in \RR := sym "a"
 main in List(Prop) := [b + a == 3 and b - a == 1]

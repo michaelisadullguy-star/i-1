@@ -15,6 +15,7 @@
 (struct TApp (f args) #:transparent)
 (struct TLam (ps body) #:transparent)          ; ps: list of (cons name class-or-#f)
 (struct TAsc (e ty) #:transparent)
+(struct TEmbed (names e) #:transparent)         ; an embedded declaration [{(sym "x") in D, …}] φ: names, a list of (cons name class)
 (struct TQuote (e loc) #:transparent)          ; a statement (class Ω) with the classes of the variables bound outside it
 
 (struct SDef (name params body) #:transparent)
@@ -315,6 +316,30 @@
      (when (string=? bits "") (parse-err "empty numeral"))
      (pair (int-ast bits) (int-ast (string-append "1" (make-string (string-length y) #\0))))]))
 
+;; the text of a string literal, as written or as the binary notation writes it; #f for any other term
+(define (lit-char c)
+  (match c
+    [(TChr n) n]
+    [(TApp (TVar "𝕔") (list (TNum s))) #:when (not (for/or ([ch (in-string s)]) (char=? ch #\.)))
+     (define n (string-length s))
+     (define z (val-digits (for/vector #:length n ([i (in-range n)]) (if (char=? (string-ref s (- n 1 i)) #\1) 1 0))))
+     (and (zero? (cdr z)) (<= 0 (car z) #x10FFFF) (car z))]
+    [_ #f]))
+(define (str-literal t0)
+  (define out (open-output-string))
+  (let loop ([t t0])
+    (match t
+      [(TStr s) (write-string s out) (get-output-string out)]
+      [(TVar (or "⊘" "hum:nil")) (get-output-string out)]
+      [(TApp (TVar (or "∷" "hum:cons")) (list c r)) (let ([n (lit-char c)]) (and n (begin (write-char (cp->char n) out) (loop r))))]
+      [_ #f])))
+;; the argument of (f a), f by its spec or its human name; #f when t is not of that form
+(define (applied-to t f)
+  (match t [(TApp (TVar g) (list a)) #:when (or (string=? g f) (string=? g (string-append "hum:" f))) a] [_ #f]))
+;; The primitive  unknown  (lib/param.imo; rule (unknown), docs/spec §10.1): the checker allows it only on the literal of a declared name, so
+;; every (unknown "x") is a global of its own, unknown-g x, whose value is the error  x unknown.
+(define unknown-g "unknown ")
+
 ;; scope: the binders in scope, innermost FIRST
 (define (erase scope t)
   (match t
@@ -324,11 +349,15 @@
      (for/fold ([r g-nil]) ([ch (in-list (reverse (string->list s)))])
        (CA (CA g-cons (num-ast (int-numeral-text (char->integer ch)))) r))]
     [(TVar nm) (let ([idx (position (lambda (x) (string=? x nm)) scope)]) (if idx (CV (+ idx 1)) (CG nm)))]
+    [(TApp f args)
+     #:when (let ([a (applied-to t "unknown")]) (and a (not (member "unknown" scope)) (str-literal a)))
+     (CG (string-append unknown-g (str-literal (car args))))]
     [(TApp f args) (for/fold ([acc (erase scope f)]) ([a (in-list args)]) (CA acc (erase scope a)))]
     [(TLam ps b)
      (define scope2 (for/fold ([sc scope]) ([p (in-list ps)]) (cons (car p) sc)))
      (for/fold ([body (erase scope2 b)]) ([_ (in-list ps)]) (CL body))]
     [(TAsc e _) (erase scope e)]
+    [(TEmbed _ e) (erase scope e)]
     [(TQuote e _) (erase scope e)]))
 
 (define (erase-def name params body)
@@ -364,6 +393,7 @@
      (define p (map (lambda (e) (if (cdr e) (string-append (car e) " ∶ " (pp-type (cdr e))) (car e))) ps))
      (string-append "(" (string-join* p " ") " ↦ " (pp-term b) ")")]
     [(TAsc e _) (pp-term e)]
+    [(TEmbed _ e) (pp-term e)]
     [(TQuote e _) (pp-term e)]))
 
 (define (pp-statement s)
@@ -395,4 +425,5 @@
                 (string-append "[" (string-join* (map (lambda (e) (tup (list (py-repr (car e)) (if (cdr e) (repr-ty (cdr e)) "None")))) ps) ", ") "]")
                 (repr-term b)))]
     [(TAsc e ty) (tup (list "'asc'" (repr-term e) (repr-ty ty)))]
+    [(TEmbed _ e) (tup (list "'embed'" "[]" (repr-term e)))]
     [(TQuote e _) (tup (list "'quote'" (repr-term e)))]))

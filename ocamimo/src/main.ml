@@ -210,7 +210,7 @@ let query_cmd (cmd : string) (rest : string list) : int =
   end
   else begin
     let nm = spec_name p.hum (match name with Some s -> s | None -> "") in
-    match (try Ok (if cmd = "text" then sfmt (machine p) (val_ p nm) else show_name p nm n) with Err (Unknown m) | Err (Print m) -> Error m) with
+    match (try Ok (if cmd = "text" then sfmt (machine p) (val_ p nm) else show_name p nm n) with Err (Demand m) | Err (Print m) -> Error m) with
     | Ok s -> line s; 0
     | Error m -> line ("error: " ^ m); 1
   end
@@ -231,6 +231,7 @@ let dispatch (args : string list) : int =
 let real_main (args : string list) : int =
   let code =
     try dispatch args with
+    | Err (Placeholder m) -> flush stdout; prerr_endline m; 1 (* the message  x unknown  is not part of the result: standard error, status 1 *)
     | Err e -> flush stdout; prerr_endline ("ocamimo: " ^ err_text e); 1
     | Stack_overflow -> flush stdout; prerr_endline "ocamimo: stack overflow"; 1
     | Out_of_memory -> flush stdout; prerr_endline "ocamimo: out of memory"; 1

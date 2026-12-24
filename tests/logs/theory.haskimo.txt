@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  theories: 1945/1945 tests (308.3s)
+
+1945/1945 passed  (308.3s)

@@ -17,18 +17,18 @@ term that denotes the same value.  Nothing is computed on the host:
 
 Statements (class Prop, spec Ω — docs/predicates.md): a value of Ω is the CODE of a statement in simplest form (computed in the
 language by simplify′).  The host spells the code in the human notation (Speller: reverse doc 2, infix with precedences, numbers by
-the language's showc); for spec and bin output that text is read again — in the program's context, unknowns declared — by the
+the language's showc); for spec and bin output that text is read again — in the program's context, free parameters declared — by the
 human reader and the class checker, and the resulting spec term is printed (bin: re-spelled by doc 1), so every printed statement
 reads back.  A Bool that is undetermined (⍰, e.g. decide of a statement that is neither true nor false) is reported, not printed.
 
 The output notation:  `--out bin|spec|hum`  on the command line, else an `@out bin|spec|hum` line in the program, else the notation
 in which `main` is defined (a hum program prints hum, a bin program prints bin: output can be pasted back into the same notation).
 """
-import os, sys
+import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from imo_core import done, to_bool, to_list, stream_nth, CONS_TH, NIL_TH, PAIR_TH
 from base_b import val, numeral, to_digits
-from imotypes import K, ImoTypeError, UnknownError
+from imotypes import ENUM, K, ImoTypeError, DemandError, PlaceholderError, base_name, binder_name
 from syntax import show_type, pp_term
 import layers, hum
 
@@ -38,7 +38,7 @@ PROP = K('Ω')
 
 class PrintError(Exception): pass
 
-UNDETERMINED = ("undetermined: this truth value is neither proved nor refuted — a statement that depends on its unknowns, or a "
+UNDETERMINED = ("undetermined: this truth value is neither proved nor refuted — a statement that depends on its free parameters, or a "
                 "relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)")
 
 def cell(v):
@@ -98,7 +98,10 @@ class Printer:
         cls = C.norm(cls)
         if cls[0] != 'K': raise PrintError(f"cannot print a value whose class is not known ({show_type(raw)})")
         head, args = cls[1], cls[2]
-        if cls == PROP: return self.statement(v)
+        if cls == PROP: return self.statement(v, PROP)
+        if head == 'Cls': return self.statement(v, cls)           # a set is the code of its set term
+        if cls == K('Param'):                                    # a formal name prints as the identifier it spells (bin has only the term)
+            s = self.text_of(v); return f'(sym "{esc(s, chr(34))}")' if self.mode == 'bin' else s
         if self.is_(raw, '𝕊') or (head == '𝔏' and args and C.norm(args[0]) == K('𝕮')):
             s = self.text_of(v); return '"' + esc(s, '"') + '"'
         if C.leq(raw, K('𝕮')):
@@ -137,31 +140,35 @@ class Printer:
         raise PrintError(f"cannot print a value of class {show_type(raw)}")
 
     # ---------------------------------------------------------------- statements (class Ω)
-    def statement(self, v):
-        """a statement (its code) in the output notation: hum text; spec / bin: that text read again and checked"""
-        text = Speller(self).spell(v)
-        return text if self.mode == 'hum' else self.reread(text)
+    def statement(self, v, cls=PROP):
+        """a statement or a set (its code) in the output notation: hum text; spec / bin: that text read again and checked"""
+        if self.mode == 'hum': return Speller(self).spell(v)
+        local = {}                                               # x‹D› is spelled by a name of its own, so that it reads back as itself
+        sp = Speller(self, local)
+        return self.reread(sp.spell(v), local, sp.renamed, cls)
 
-    def reread(self, text):
-        """the spec term of a human statement, read in the program's context (unknowns declared): the checker chooses ≐ or ≐ᴿ,
+    def reread(self, text, local, renamed, want):
+        """the spec term of a human statement, read in the program's context (free parameters declared; local: symbol x‹D› -> its name in text;
+        renamed: the symbol that the name of a set-builder in the text is read as -> its symbol): the checker chooses ≐ or ≐ᴿ,
         inserts ⇡ and prop, and marks statements — the marks are dropped, the term is what a reader of the output reads back"""
         P, C = self.P, self.C
         try:
             ts = hum.lex_hum(text)
-            term, j = P.hum.expr(ts, 0, 0, set())
+            term, j = P.hum.expr(ts, 0, 0, set(local.values()))
             if j != len(ts): raise SyntaxError(f"unexpected {ts[j]}")
+            term = C.elaborate(term, {a: n for n, a in local.items()})
         except (SyntaxError, AssertionError, IndexError) as e:
             raise PrintError(f"the statement {text!r} cannot be read in the human notation ({e})")
         saved, C.local_names = C.local_names, set()
         try:
             cls, t = C.synth(term, {})
-            fitted = C.fit(t, cls, PROP)
+            fitted = C.fit(t, cls, want)
         except ImoTypeError as e:
             raise PrintError(f"the statement {text!r} does not read back in this program: {e}")
         finally:
             C.local_names = saved
-        if fitted is None: raise PrintError(f"{text!r} reads back as a {show_type(cls)}, not as a statement")
-        return pp_term(strip_quotes(fitted))
+        if fitted is None: raise PrintError(f"{text!r} reads back as a {show_type(cls)}, not as a {'statement' if want == PROP else show_type(want)}")
+        return pp_term(rename(strip_quotes(fitted), renamed))
 
     def number(self, v, cls):
         if self.mode == 'hum':
@@ -215,16 +222,28 @@ TRANSPARENT = {'⇡', 'prop', 'decide', 'code_rd'}                       # embed
 TIGHT = {'*', '/', '^'}                                                  # infix operators written without spaces
 ASSOC = {'+', '*'}                                                       # right operand not parenthesised at equal precedence
 
+HOLE = lambda i: chr(0xE000 + i)                                 # stands for the bound name of the i-th open set-builder in a text that is not finished
+WORD = re.compile('[A-Za-z0-9_\x80-\ud7ff\ue100-\U0010ffff]+')
+
+def rename(t, m):
+    """the term t with the symbols m[n] for the symbols n"""
+    if t[0] == 'var': return ('var', m.get(t[1], t[1]))
+    if t[0] == 'app': return ('app', rename(t[1], m), [rename(a, m) for a in t[2]])
+    if t[0] == 'lam': return ('lam', t[1], rename(t[2], m))
+    return t
+
 class Speller:
     """the human spelling of the code of a statement (docs/predicates.md §5; the rules are fixed — the engine's tests use them):
          ⊤ true, ⊥ false, ∨ or (2), ∧ and (3; an ∧ directly inside an ∨ is parenthesised), ¬ not (prefix 4), relations == != lt leq
          gt geq (4), + - (6, left), * / (7, left), prefix - (8), ^ (9, right; its base is parenthesised unless atomic), √ ∗ ℜ ℑ as
-         sqrt conj re im, root(p, k) with p a coefficient list, any other symbol by its human name (reverse doc 2), unknowns and
-         symbols of the program by their own names.  An operand is parenthesised when its precedence is lower than required
+         sqrt conj re im, root(p, k) with p a coefficient list, any other symbol by its human name (reverse doc 2), free
+         parameters and symbols of the program by their own names (x‹D› as x).  An operand is parenthesised when its precedence is lower than required
          (the right operand of - and / also when it is equal).  A number (𝔮ⁿ q) is spelled by the language's showc; its
          precedence: a non-negative real integer 10, a negative real integer 8, a real fraction 7, a pure imaginary 7, both parts 6."""
-    def __init__(self, printer):
+    def __init__(self, printer, local=None):
         self.pr = printer; self.P = printer.P
+        self.local = local                                       # to be read again: symbol x‹D› -> a name that nothing else has
+        self.open, self.renamed = [], {}                         # the symbols of the set-builders around; the symbol of {y in D | …} in the text read again -> its symbol
         self.rev = {}
         for e in self.P.doc2.entries:
             if e['role'] in ('value', 'infixl', 'infixr', 'infix', 'prefix'):
@@ -236,7 +255,7 @@ class Speller:
     def node(v):
         cn, cs, ca, cl, cv = CODE_CB
         try: r = v(cn)(cs)(ca)(cl)(cv)
-        except UnknownError: raise
+        except DemandError: raise
         except Exception: r = None
         if not isinstance(r, tuple): raise PrintError("a statement whose code is not a code (undetermined, or not built by the simplifier)")
         return r
@@ -265,17 +284,53 @@ class Speller:
                 args.append(n[2].force()); n = self.node(n[1].force())
             if n[0] != 's': raise PrintError("a statement applies something that is not a symbol (a λ): it has no human spelling")
             return self.app(self.symbol(n[1].force()), args[::-1], formula)
+        if n[0] == 'v':
+            k = val(to_list(n[1].force()))[0]
+            if 1 <= k <= len(self.open): return HOLE(len(self.open) - k), 10, 'atom'      # the name a set-builder binds: chosen by builder
         raise PrintError("a statement contains a λ or a bound variable: it has no human spelling yet")
+
+    def builder(self, args):
+        """{ x in D | φ }: the bound name is x, or x_2, x_3, … (a name that nothing else in φ has) when φ mentions another x"""
+        n, b = self.node(args[0]), self.node(args[1])
+        if n[0] != 's' or b[0] != 'l': raise PrintError("a set-builder without a symbol")
+        s = self.symbol(n[1].force()); D = self.P.checker.sigs[s][0]; hole = HOLE(len(self.open))
+        self.open.append(s)
+        try: phi = self.go(b[1].force(), True)[0]
+        finally: self.open.pop()
+        if self.local is not None and any(o == s and HOLE(i) in phi for i, o in enumerate(self.open)):
+            raise PrintError(f"a set-builder about {base_name(s)} mentions the {base_name(s)} of the one around it: it has no spec term")
+        words, x, k = set(WORD.findall(phi)), base_name(s), 1
+        while x in words:
+            k += 1
+            while set(str(k)) & {'0', '1'} or f'{base_name(s)}_{k}' in self.P.checker.sigs: k += 1
+            x = f'{base_name(s)}_{k}'
+        self.renamed[binder_name(x, D)] = s
+        return f"{{{x} in {self.hum_class(D)} | {phi.replace(hole, x)}}}"
+
+    def hum_class(self, c):
+        """the human spelling of a class (reverse doc 2; the last name when there are several: \\CC, not \\R)"""
+        name = next((e['hum'] for e in reversed(self.P.doc2.entries) if e['role'] == 'class' and e['rhs'] == [c[1]]), c[1])
+        return name + ('(' + ', '.join(map(self.hum_class, c[2])) + ')' if c[2] else '')
 
     def number(self, q):
         try: t = self.pr.text_of(self.pr.call('showc', q))
-        except (UnknownError, PrintError): raise
+        except (DemandError, PrintError): raise
         except Exception: raise PrintError("a statement holds a value that is not a number where a number is expected") from None
         if ' + ' in t or ' - ' in t: p = 6
         elif t.endswith('i') or '/' in t: p = 7
         elif t.startswith('-'): p = 8
         else: p = 10
         return t, p, 'num'
+
+    def own(self, name):
+        """the text of a symbol of the program: its name, or for x‹D› the name x — when the text is read again, a fresh one"""
+        x = base_name(name)
+        if x == name or self.local is None: return x
+        if name not in self.local:
+            k = len(self.local)
+            while f'{x}_{k}' in self.P.checker.sigs or f'{x}_{k}' in self.local.values(): k += 1
+            self.local[name] = f'{x}_{k}'
+        return self.local[name]
 
     @staticmethod
     def par(x, need, avoid=()):
@@ -299,6 +354,10 @@ class Speller:
                             items.append(self.go(h[2].force(), False)[0]); rest = n[2].force(); continue
                 raise PrintError("a list code that does not end in ⊘")
             return '[' + ', '.join(items) + ']', 10, 'atom'
+        if name == 'setb' and k == 2: return self.builder(args), 10, 'atom'
+        if name in ENUM and k == 1:
+            t = self.go(args[0], False)[0]
+            if t[:1] == '[': return '{' + t[1:-1] + '}', 10, 'atom'
         sub = name in FORMULA_ARGS
         if name in ('∨', '∨Ω') and k == 2:
             a, b = self.go(args[0], True), self.go(args[1], True)
@@ -309,7 +368,7 @@ class Speller:
         if name in ('¬', '¬Ω') and k == 1:
             return 'not ' + self.par(self.go(args[0], True), 4), 4, 'not'
         e = self.rev.get(name)
-        h = e['hum'] if e else name
+        h = e['hum'] if e else self.own(name)
         role = e['role'] if e else 'value'
         if role in ('infixl', 'infixr', 'infix') and k == 2:
             P_ = e['prec']
@@ -337,10 +396,11 @@ def output_mode(P, override=None, name='main'):
     return P.notation_of.get(name, 'spec')
 
 def run_main(P, mode=None, n=None, write=None):
-    """evaluate `main` and write its output; returns the output notation used.  An unknown whose value is needed is reported
-    (PrintError), as an undetermined truth value is."""
+    """evaluate `main` and write its output; returns the output notation used.  A free parameter whose value is needed is reported
+    (PrintError), as an undetermined truth value is; a placeholder that is demanded ends the run (PlaceholderError)."""
     try: return _run_main(P, mode, n, write)
-    except UnknownError as e: raise PrintError(str(e)) from None
+    except PlaceholderError: raise
+    except DemandError as e: raise PrintError(str(e)) from None
 
 def _run_main(P, mode=None, n=None, write=None):
     write = write or (lambda s: (sys.stdout.write(s), sys.stdout.flush()))

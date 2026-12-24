@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  enumerative combinatorics: 575/575 tests (5.9s)
+
+575/575 passed  (5.9s)

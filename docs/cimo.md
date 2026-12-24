@@ -28,7 +28,7 @@ the host and the class errors, which the checker raises and the loader collects)
 | `src/layers.c` | doc 1, the bin notation and the translators between the notations |
 | `src/core.c` | the evaluator: terms compiled to code with flat closures, call by need, an explicit stack of continuations (the depth of a computation is limited by memory), decoders |
 | `src/hum.c` | doc 2 and the human notation |
-| `src/types.c` | the class checker (overloads, coercions, subclass facts, unknowns) |
+| `src/types.c` | the class checker (overloads, coercions, subclass facts, free parameters and the symbols x‹D›) |
 | `src/quote.c` | statements written as codes for the simplifier |
 | `src/program.c` | loading and checking a program, building the machine (the definitions of the prelude are compiled when first needed) |
 | `src/output.c` | printing values in the three notations; `main` |

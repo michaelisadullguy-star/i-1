@@ -5,7 +5,8 @@
 (provide (all-defined-out))
 
 ;; ---------------------------------------------------------------- errors of the host
-;; kind: 'parse 'unknown 'print 'eval
+;; kind: 'parse 'print 'eval, 'demand: the value of a free parameter was demanded, 'placeholder: a definition by `unknown` was (the message is the
+;; whole diagnostic: x unknown)
 (struct host-err (kind msg))
 (define (parse-err m) (raise (host-err 'parse m)))
 (define (print-err m) (raise (host-err 'print m)))

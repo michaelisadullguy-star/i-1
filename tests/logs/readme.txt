@@ -12,4 +12,4 @@ PASS  §6.3: the subtractor has 47 carry numerals, as written
 PASS  §12.3: true and false are spelled .11001. and .11010. in bin 
 PASS  §12.1: main has a doc 1 code, so a binary program has an entry point 
 
-13/13 passed  (2.5s)
+13/13 passed  (4.8s)

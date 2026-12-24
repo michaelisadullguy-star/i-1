@@ -1,2 +1,2 @@
-t in List(\ZZ)
+t in List(\ZZ) := sym "t"
 main in Prop := true

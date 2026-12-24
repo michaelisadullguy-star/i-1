@@ -116,7 +116,7 @@
      (define body (tfmt p v (and streams k)))
      (string-append (if streams (format "element ~a of each leaf:  " k) "") body)]
     [(equal? hd "𝔹") (if (to-bool m v) "true" "false")]
-    [(contains-sub? (show-type cls) "Ω") (show-value (printer p "hum" 10) v cls)]
+    [(contains-sub? (show-type cls) "Ω") (show-value (printer p "hum" 10 '()) v cls)]
     [else (qfmt m v)]))
 
 ;; ---------------------------------------------------------------- commands
@@ -183,7 +183,7 @@
     [(equal? cmd "check") (line (format "ok: ~a statements checked" (length (user-statements p)))) 0]
     [else
      (define nm (spec-name (program-hum p) (or name "")))
-     (define r (with-handlers ([(lambda (e) (and (host-err? e) (memq (host-err-kind e) '(unknown print)))) (lambda (e) e)])
+     (define r (with-handlers ([(lambda (e) (and (host-err? e) (memq (host-err-kind e) '(demand print)))) (lambda (e) e)])
                  (if (equal? cmd "text") (sfmt (program-machine p) (val p nm)) (show-name p nm n))))
      (cond [(host-err? r) (line (string-append "error: " (host-err-msg r))) 1]
            [else (line r) 0])]))
@@ -204,7 +204,7 @@
 
 (define (real-main args)
   (define code
-    (with-handlers ([host-err? (lambda (e) (flush-output out) (eprintf "schimo: ~a\n" (host-err-msg e)) 1)]
+    (with-handlers ([host-err? (lambda (e) (flush-output out) (eprintf (if (eq? (host-err-kind e) 'placeholder) "~a\n" "schimo: ~a\n") (host-err-msg e)) 1)]
                     [bad-utf8? (lambda (e) (flush-output out) (eprintf "schimo: ~a\n" (bad-utf8-msg e)) 1)]
                     [exn:fail? (lambda (e) (flush-output out) (eprintf "schimo: internal error: ~a\n" (exn-message e)) 1)])
       (dispatch args)))

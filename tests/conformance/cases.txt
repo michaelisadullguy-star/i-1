@@ -51,6 +51,10 @@ ex.run.sedenion.hum.imo	-	run examples/sedenion.hum.imo
 ex.check.sedenion.hum.imo	-	check examples/sedenion.hum.imo
 ex.spec.sedenion.hum.imo	-	translate examples/sedenion.hum.imo --to spec
 ex.bin.sedenion.hum.imo	-	translate examples/sedenion.hum.imo --to bin
+ex.run.sets.hum.imo	-	run examples/sets.hum.imo
+ex.check.sets.hum.imo	-	check examples/sets.hum.imo
+ex.spec.sets.hum.imo	-	translate examples/sets.hum.imo --to spec
+ex.bin.sets.hum.imo	-	translate examples/sets.hum.imo --to bin
 ex.run.spaces.bin.imo	-	run examples/spaces.bin.imo
 ex.check.spaces.bin.imo	-	check examples/spaces.bin.imo
 ex.spec.spaces.bin.imo	-	translate examples/spaces.bin.imo --to spec
@@ -577,8 +581,22 @@ misc.mixed	-	run tests/conformance/programs/misc/mixed.imo --n 6
 misc.ordering.hum	-	run tests/conformance/programs/misc/ordering.hum.imo --n 6
 misc.out_line.hum	-	run tests/conformance/programs/misc/out_line.hum.imo --n 6
 misc.pairs.hum	-	run tests/conformance/programs/misc/pairs.hum.imo --n 6
+misc.param_forms.hum	-	run tests/conformance/programs/misc/param_forms.hum.imo --n 6
+misc.param_forms.spec	-	run tests/conformance/programs/misc/param_forms.spec.imo --n 6
+misc.param_mismatch.hum	-	run tests/conformance/programs/misc/param_mismatch.hum.imo --n 6
+misc.param_name.hum	-	run tests/conformance/programs/misc/param_name.hum.imo --n 6
+misc.param_occupied.hum	-	run tests/conformance/programs/misc/param_occupied.hum.imo --n 6
+misc.param_placeholder.hum	-	run tests/conformance/programs/misc/param_placeholder.hum.imo --n 6
+misc.param_undefined.hum	-	run tests/conformance/programs/misc/param_undefined.hum.imo --n 6
 misc.real.hum	-	run tests/conformance/programs/misc/real.hum.imo --n 6
 misc.reduce_gone.hum	-	run tests/conformance/programs/misc/reduce_gone.hum.imo --n 6
+misc.set_binding.hum	-	run tests/conformance/programs/misc/set_binding.hum.imo --n 6
+misc.set_errors.hum	-	run tests/conformance/programs/misc/set_errors.hum.imo --n 6
+misc.set_forms.hum	-	run tests/conformance/programs/misc/set_forms.hum.imo --n 6
+misc.set_forms.spec	-	run tests/conformance/programs/misc/set_forms.spec.imo --n 6
+misc.set_members.hum	-	run tests/conformance/programs/misc/set_members.hum.imo --n 6
+misc.set_operations.hum	-	run tests/conformance/programs/misc/set_operations.hum.imo --n 6
+misc.set_syntax.hum	-	run tests/conformance/programs/misc/set_syntax.hum.imo --n 6
 misc.stream.hum	-	run tests/conformance/programs/misc/stream.hum.imo --n 6
 misc.tree.hum	-	run tests/conformance/programs/misc/tree.hum.imo --n 6
 misc.twice.hum	-	run tests/conformance/programs/misc/twice.hum.imo --n 6

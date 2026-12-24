@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  characters and strings: 767/767 tests (4.5s)
+
+767/767 passed  (4.5s)

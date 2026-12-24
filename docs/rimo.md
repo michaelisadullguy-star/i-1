@@ -28,7 +28,7 @@ vectors of code points (`utf8ToInt`) wherever a loop walks over it.
 | `R/layers.R` | doc 1, the bin notation and the translators between the notations |
 | `R/core.R` | the evaluator: terms compiled to code with flat closures, call by need, an **explicit stack** of continuations in one loop (R's own recursion stops at some thousands of calls, so the depth of a computation is limited by memory), decoders |
 | `R/hum.R` | doc 2 and the human notation |
-| `R/types.R` | the class checker (overloads, coercions, subclass facts, unknowns) |
+| `R/types.R` | the class checker (overloads, coercions, subclass facts, free parameters and the symbols x‹D›) |
 | `R/quote.R` | statements written as codes for the simplifier |
 | `R/program.R` | loading and checking a program, the cache of the prelude, building the machine (the definitions of the prelude are compiled when first needed) |
 | `R/output.R` | printing values in the three notations; `main` |

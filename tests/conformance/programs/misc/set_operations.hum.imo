@@ -1,0 +1,6 @@
+-- union, intersection, difference, complement, over the reals and the integers
+S in Cls(\RR) := {x in \RR | x^2 == 6}
+T in Cls(\RR) := {t in \RR | t gt 0}
+reals in List(Cls(\RR)) := [union(S, T), inter(S, T), setminus(S, T), setminus(T, {1}), compl(T), inter(S, {sqrt(6), 7}), inter({sqrt(6), 7}, {7, exp(1)}), compl(union(S, T))]
+whole in List(Cls(\ZZ)) := [union({1, 2}, {2, 5}), inter({1, 2}, {2, 5}), setminus({1, 2}, {2, 5}), compl({1, 2}), inter({n in \ZZ | n gt 1}, {n in \ZZ | n lt 5})]
+main in Pair(List(Cls(\RR)), List(Cls(\ZZ))) := pair(reals, whole)

@@ -1,4 +1,5 @@
 u ∶ ℚ
+u ≔ (sym "u")
 u ∶ ℤ
 main ∶ Ω
 main ≔ (≐ u 1)

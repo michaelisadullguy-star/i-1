@@ -18,7 +18,7 @@ use std::fmt::Write as _;
 /// a global definition handed to the generator
 pub struct Def {
     pub name: String,
-    pub core: Option<Core>, // None: a global provided by the host (an unknown: a thunk that fails)
+    pub core: Option<Core>, // None: a global provided by the host (a free parameter, a placeholder: a thunk that fails)
 }
 
 #[derive(Clone, Debug)]
@@ -1044,7 +1044,7 @@ pub fn generate_program(sidecar: &str, defs: Vec<Def>) -> String {
     for (g, b) in &bodies {
         sh.emit_global(*g, b);
     }
-    // globals that fail: the unknowns of the program and the names that nothing defines
+    // globals that fail: the free parameters and placeholders of the program and the names that nothing defines
     let nuser = t.info.iter().filter(|i| !i.pre).count();
     for g in 0..t.info.len() {
         if !t.info[g].pre && t.info[g].kind == Kind::Host {

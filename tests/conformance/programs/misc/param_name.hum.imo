@@ -1,0 +1,2 @@
+n in Param := sym ("any" ++ " name")
+main in Param := n

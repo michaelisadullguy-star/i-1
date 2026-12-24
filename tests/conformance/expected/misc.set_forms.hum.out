@@ -1,0 +1,1 @@
+pair([{-sqrt(6), sqrt(6)}, {-3, 3}, {1, 2, 8}, {x in \RR | x + y == 3}, {x in \RR | true}, {}, {1, sqrt(2)}, {}], pair([{-i, i}, {i, 1 + i}, {z in \CC | z == 1 and w == 2}], [{n in \ZZ | -3 leq n and n leq 3}, {1, 2}, {m in \ZZ | 3 leq m}]))

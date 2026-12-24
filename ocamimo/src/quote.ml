@@ -1,9 +1,9 @@
 (* quote.ml -- the compiler side of statements (port of rustimo/src/quote.rs).  A statement — a relation on ℝ[i], a relation or predicate
-   about an unknown, a connective with a statement operand (types.ml marks them Quote φ …) — is simplified from DEFINITIONS whenever it is
+   about a free parameter, a connective with a statement operand (types.ml marks them Quote φ …) — is simplified from DEFINITIONS whenever it is
    evaluated or output, so its checked term φ is replaced by a term that builds φ's CODE at run time:
      numeral / Char / String / closed number or Boolean     (𝔮ⁿ value)
      symbol                                                (𝔮ˢ code)   its doc 1 code
-     unknown x (declared, never defined)                   (𝔮ˢ code of x)   program-local codes, numbered in DECLARATION order
+     free parameter x (x ≔ (sym "x"), or x‹D›)             (𝔮ˢ code of x)   program-local codes, numbered in DECLARATION order
      application, λ, bound variable                        (𝔮ᵃ f a) (𝔮ˡ b) (𝔮ᵛ k)   de Bruijn indices
      a variable bound outside φ, of class Ω                its value (a statement IS its code)
      prop b, decide φ, ∧Ω ∨Ω ¬Ω ⇒Ω ⇔Ω                       transparent
@@ -24,7 +24,7 @@ type quoter = {
   c : checker;
   defs : (string, string list * term * ty) Hashtbl.t; (* program symbol -> (params, body, declared class) *)
   prelude : (string, string list * term) Hashtbl.t; (* prelude symbol -> (params, body) *)
-  unknowns : (string * int) list;
+  free : (string * int) list;
   stmt : (string, unit) Hashtbl.t; (* definitions that contain a statement *)
 }
 
@@ -48,18 +48,19 @@ let mk_quoter (c : checker) (sts : (bool * stmt option) list) (d0 : doc1) : quot
        match st with
        | Some (Def (n, ps, b)) ->
          if not trusted then begin
+           if not (is_free c n) then
            let cls = match Hashtbl.find_opt c.sigs n with Some (x :: _) -> x | _ -> kk "?" in
            Hashtbl.replace defs n (ps, b, cls)
          end
          else if List.mem n unfold then Hashtbl.replace prelude n (ps, b)
        | _ -> ())
     sts;
-  let unknowns = List.filter_map (fun (n, k) -> match k with Some k -> Some (n, k) | None -> None) c.unknowns in
+  let free = List.filter_map (fun (n, k) -> match k with Some k -> Some (n, k) | None -> None) c.free in
   let d1 = copy_doc1 d0 in
-  List.iter (fun (n, _) -> ignore (doc1_code d1 n true)) unknowns;
+  List.iter (fun (n, _) -> ignore (doc1_code d1 n true)) free;
   let stmt = Hashtbl.create 16 in
   Hashtbl.iter (fun n (_, b, _) -> if has_quote b then Hashtbl.replace stmt n ()) defs;
-  ({ c; defs; prelude; unknowns; stmt }, d1)
+  ({ c; defs; prelude; free; stmt }, d1)
 
 let code (st : qs) (name : string) : term =
   let real = match List.assoc_opt name conn_o with Some b -> b | None -> name in
@@ -67,7 +68,7 @@ let code (st : qs) (name : string) : term =
   digits (String.sub b 1 (String.length b - 2))
 
 let need (q : quoter) (st : qs) (name : string) : unit =
-  if (Hashtbl.mem q.defs name || Hashtbl.mem q.prelude name || List.exists (fun (n, _) -> n = name) q.unknowns) && not (List.mem name st.needed) then
+  if (Hashtbl.mem q.defs name || Hashtbl.mem q.prelude name || List.exists (fun (n, _) -> n = name) q.free) && not (List.mem name st.needed) then
     st.needed <- st.needed @ [ name ]
 
 let is_value_class (q : quoter) (c0 : ty option) : bool =
@@ -106,13 +107,13 @@ let rec q_term (q : quoter) (st : qs) (t : term) (ib : (string * ty option) list
           match loc_lookup outer n with
           | Some oc ->
             if is_value_class q (Some oc) then app "𝔮ⁿ" [ t ]
-            else if is_prop q.c oc then app "code_rd" [ t ]
+            else if is_prop q.c oc || set_elem q.c oc <> None then app "code_rd" [ t ]
             else begin
               let pos = match position (fun (m, _) -> m = n) outer with Some p -> p | None -> 0 in
               app "𝔮ᵛ" [ nat (List.length names + 1 + pos) ]
             end
           | None ->
-            if List.exists (fun (m, _) -> m = n) q.unknowns then begin
+            if List.exists (fun (m, _) -> m = n) q.free then begin
               need q st n;
               let cd = code st n in
               app "𝔮ˢ" [ cd ]
@@ -122,7 +123,7 @@ let rec q_term (q : quoter) (st : qs) (t : term) (ib : (string * ty option) list
             else begin
               let direct =
                 match Hashtbl.find_opt q.defs n with
-                | Some (_, _, dcls) -> is_value_class q (Some dcls) && (not (Hashtbl.mem q.stmt n)) && not (unknownish q.c n)
+                | Some (_, _, dcls) -> is_value_class q (Some dcls) && (not (Hashtbl.mem q.stmt n)) && not (needs_free q.c n)
                 | None -> false
               in
               if direct then app "𝔮ⁿ" [ t ]
@@ -132,6 +133,14 @@ let rec q_term (q : quoter) (st : qs) (t : term) (ib : (string * ty option) list
                 app "𝔮ˢ" [ cd ]
               end
             end))
+  | App (Var "unknown", _) -> t (* a placeholder: no code, so whoever reads it demands it *)
+  | App ((Var "setb" as f), [ Var s; phi ]) when List.exists (fun (m, _) -> m = s) q.free && not (List.mem s names) ->
+    (* (setb x φ) binds x: the code of φ is a λ-code *)
+    need q st s;
+    let body = q_term q st phi (ib @ [ (s, match Hashtbl.find_opt q.c.sigs s with Some (d :: _) -> Some d | _ -> None) ]) outer typed in
+    let head = q_term q st f ib outer typed in
+    let cd = code st s in
+    app "𝔮ᵃ" [ app "𝔮ᵃ" [ head; app "𝔮ˢ" [ cd ] ]; app "𝔮ˡ" [ body ] ]
   | App (f, args) ->
     let transparent_case =
       if typed then (
@@ -172,9 +181,10 @@ let rec q_term (q : quoter) (st : qs) (t : term) (ib : (string * ty option) list
     List.iter (fun _ -> o := app "𝔮ˡ" [ !o ]) ps;
     !o
   | Asc _ -> parse_err "a statement cannot be written as a code: asc"
+  | Embed _ -> parse_err "a statement cannot be written as a code: embed"
 
 let definition_code (q : quoter) (st : qs) (name : string) : term =
-  match List.find_opt (fun (n, _) -> n = name) q.unknowns with
+  match List.find_opt (fun (n, _) -> n = name) q.free with
   | Some (_, k) ->
     let cd = code st "𝔲" in
     let kn = numeral (to_digits_native k 0) in
@@ -201,12 +211,19 @@ let definition_code (q : quoter) (st : qs) (name : string) : term =
             !out
           | None -> parse_err (Printf.sprintf "no definition for %s to write as a code" name)))
 
-(* replace every statement φ by  simplify′ ε⌜⌝ ⌜φ⌝ *)
+(* is the quoted term a set (class Cls D), not a statement? *)
+let is_set_term (q : quoter) (t : term) : bool =
+  match t with
+  | App (Var h, _) when List.mem h sets -> h <> "∈ᶜ"
+  | App (Var h, _) -> (match Hashtbl.find_opt q.defs h with Some (_, _, k) -> set_elem q.c (snd (chain k)) <> None | None -> false)
+  | _ -> false
+
+(* replace every statement φ by  simplify′ ε⌜⌝ ⌜φ⌝, every set S by  set′ ε⌜⌝ ⌜S⌝ *)
 let rec quote_replace (q : quoter) (st : qs) (t : term) : term =
   match t with
   | Quote (e, loc) ->
     let cd = q_term q st e [] loc true in
-    app "simplify′" [ var env_name; cd ]
+    app (if is_set_term q e then "set′" else "simplify′") [ var env_name; cd ]
   | App (f, args) ->
     let f2 = quote_replace q st f in
     let as2 = ref [] in
@@ -226,10 +243,11 @@ let quote_table (q : quoter) (st : qs) : term =
     incr k
   done;
   let entries = List.rev !entries in
-  let unk_names = List.map fst q.unknowns in
+  let unk_names = List.map fst q.free in
   let first =
-    List.filter_map (fun (n, e) -> match position (fun u -> u = n) unk_names with Some i -> Some (i, e) | None -> None) entries
+    List.filter_map (fun (n, e) -> match position (fun u -> u = n) unk_names with Some i -> Some ((not (is_binder n), i), e) | None -> None) entries
   in
+  (* in declaration order, the names that set-builders bind before them: {x in D | x + y == 3} is written so *)
   let first = List.stable_sort (fun (a, _) (b, _) -> compare a b) first in
   let rest = List.filter_map (fun (n, e) -> if List.mem n unk_names then None else Some e) entries in
   let all = List.map snd first @ rest in

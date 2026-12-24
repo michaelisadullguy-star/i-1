@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  graphs: 444/444 tests (2.7s)
+
+444/444 passed  (2.7s)

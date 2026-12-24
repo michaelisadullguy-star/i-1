@@ -1,0 +1,13 @@
+-- membership is a statement; a name for a statement without free parameters is decided inside a larger one
+x in \RR := sym "x"
+S in Cls(\RR) := {x in \RR | x^2 == 6}
+T in Cls(\RR) := {t in \RR | t gt 0}
+one in Prop := member(1, {1, 2})
+two in Prop := sqrt(2)^2 == 2
+big in Prop := exp(1)^200 == exp(200)
+P(n) in \QQ -> Prop := sqrt(n)^2 == 3
+a in List(Prop) := [member(sqrt(6), S), member(-3, T), member(x, S), not member(x, S), member(x, T) and x lt 5, member(x, inter(S, T))]
+b in List(Prop) := [x == -sqrt(6) or x gt 0, one and x gt 0, two and x gt 0, not two or x gt 0, P(3) and x gt 0, P(2) and x gt 0, big and x gt 0 and x^2 lt 9]
+N in Cls(\ZZ) := {n in \ZZ | n gt 1}
+c in List(Prop) := [member(2, N), member(0, N), member(2, {n in \ZZ | n geq 2 and n leq 5 and n != 3}), member(2, {n in \ZZ | n lt 1}) or x gt 0, not member(1/2, {q in \QQ | q == 1})]
+main in Pair(Pair(List(Prop), List(Prop)), List(Prop)) := pair(pair(a, b), c)

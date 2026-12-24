@@ -10,14 +10,22 @@ Rules (all enforced here)
   * numerals get the smallest class containing their value:  ℕ ⊆ ℤ ⊆ ℤ[i] ⊆ ℚ[i],  ℤ ⊆ ℚ ⊆ ℚ[i],  radix numerals are ℚ or ℚ[i];
   * 'trusted' files (the prelude) have their signatures recorded but their bodies are NOT checked.
 
+Declarations of a program (docs/predicates.md §2; docs/spec §13.1)
+  * every declaration needs a definition:  x ≔ (sym "x")  makes x a FREE PARAMETER, the symbol σ(x, class of x);  x ≔ (unknown "x")
+    makes it a placeholder;  a declaration with no definition is an error;
+  * the string is the literal of the declared name, else the error is  name mismatch;  a free parameter occupies its name, and a
+    second definition of it, in either order, is the error  name occupied;
+  * an embedded declaration  [{(sym "x") in D, …}] φ  and the ascription  ((sym "x") in D)  build the symbol σ(x, D), written x‹D› in
+    the spec notation: over an occupied name D must lie in the registered class (a specification), over a defined one in its class;
+  * the class of a free parameter must be one of the number classes ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] or a class below one of them (its domain is
+    the smallest);  demanding its value is an error.
+
 Statements (the class Prop, spec Ω — docs/predicates.md)
-  * a user symbol that is declared and never defined is an UNKNOWN; its class must be one of the number classes
-    ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] or a class below one of them (its domain is the smallest);  evaluating it is a run-time error;
   * STATEMENTS have class Ω and are marked ('quote', φ, classes of the variables bound outside φ): pymo/quote.py writes φ as a
     code and the simplifier (lib/solve.imo, simplify′) computes its simplest form when it is evaluated.  They are
       - a relation on ℝ[i] (≐ᴿ ≺ᴿ …),
-      - an application whose class is 𝔹 or Ω and one of whose arguments mentions an unknown (outside quoted statements) — a
-        relation about an unknown (x == 1), a predicate of the program or of the prelude applied to an unknown,
+      - an application whose class is 𝔹 or Ω and one of whose arguments mentions a free parameter (outside quoted statements) — a
+        relation about one (x == 1), a predicate of the program or of the prelude applied to one,
       - a connective on statements (∧Ω ∨Ω ¬Ω ⇒Ω ⇔Ω — the human and, or, not, implies, iff with an Ω operand: one statement,
         simplified together);
     a closed relation on ℚ[i] stays 𝔹 (decided by evaluation);
@@ -28,7 +36,7 @@ Statements (the class Prop, spec Ω — docs/predicates.md)
 import sys
 from fractions import Fraction
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
-from syntax import show_type, CLASS_VARS
+from syntax import show_type, CLASS_VARS, str_literal
 from base_b import val, gmul
 
 class ImoTypeError(Exception): pass
@@ -37,12 +45,28 @@ COV = {'𝔏', '𝔖', '𝔗', '𝔓'}
 REL_R = {'≐ᴿ', '≠ᴿ', '≺ᴿ', '⩽ᴿ', '≻ᴿ', '⩾ᴿ'}
 REL_Q = {'≐', '≠', '≺', '⩽', '≻', '⩾'}
 CONN_O = {'∧Ω': '∧', '∨Ω': '∨', '¬Ω': '¬', '⇒Ω': '⇒', '⇔Ω': '⇔'}     # connectives on statements -> the connective their code uses
+SETS = {'setb', 'enum', 'enumᴿ', '∈ᶜ', '∪ᶜ', '∩ᶜ', '∖ᶜ', '∁ᶜ'}                        # definition sets (lib/sets.imo): a set term is a code
+ENUM = ('enum', 'enumᴿ')
 COERCION_COST = {'decide': 2}                                         # a lossy coercion costs more than a widening one
-# the domains of unknowns (docs/predicates.md §2): the first number class (in this order) that contains the declared class
+# the domains of free parameters (docs/predicates.md §2): the first number class (in this order) that contains the declared class
 DOMAINS = [('ℕ', 6), ('ℤ', 5), ('ℚ', 3), ('ℤ[i]', 4), ('ℚ[i]', 2), ('ℝ', 1), ('ℝ[i]', 0)]
 
-class UnknownError(RuntimeError):
-    """raised (at run time) when the value of an unknown is needed"""
+class DemandError(RuntimeError):
+    """raised (at run time) when the value of a free parameter is demanded"""
+
+class PlaceholderError(DemandError):
+    """raised (at run time) when a definition by `unknown` is demanded; its text is the whole diagnostic:  x unknown"""
+
+def base_name(n):
+    """the name x of a symbol x‹D› or x‹∈D› (any other name is its own)"""
+    return n[:n.index('‹')] if n.endswith('›') and '‹' in n else n
+
+def binder_name(x, D): return f'{x}‹∈{show_type(D)}›'
+def is_binder(n): return n.endswith('›') and '‹∈' in n
+
+def applied_to(t, f):
+    """the argument of the raw or checked term (f a), None when t is not of that form"""
+    return t[2][0] if t[0] == 'app' and t[1] in (('var', f), ('var', 'hum:' + f)) and len(t[2]) == 1 else None
 
 BUILTIN_CLASSES = {'→': 2, '𝒦': 0, '𝒮': 0}
 BOTTOM = ('F', '⊥')                     # flexible class of an as-yet-unconstrained polymorphic constant
@@ -50,6 +74,7 @@ BOTTOM = ('F', '⊥')                     # flexible class of an as-yet-unconstr
 def K(name, *args): return ('K', name, tuple(args))
 ARROW = '→'
 PROP = K('Ω')
+PARAM = K('Param')                      # the class of formal names (lib/param.imo)
 
 def term_to_type(t):
     if t[0] == 'var':
@@ -110,10 +135,13 @@ class Checker:
         self.cov = set(COV)                     # the covariant class constructors: the built-in ones and those declared with (↗ C)
         self.defined = set()
         self.overloads = {}                     # human symbol -> [spec symbols]   (set by the human reader)
-        self.unknowns = {}                      # unknown -> its domain code (0 ℂ … 6 ℕ), in declaration order
-        self.user_defined = set()               # symbols defined by the (non-trusted) program
-        self.raw_taint = set()                  # program symbols whose definitions mention an unknown (estimated before checking)
-        self.taint = {}                         # program symbol -> does its checked body need the value of an unknown?
+        self.free = {}                          # free parameter -> its domain code (0 ℂ … 6 ℕ), in declaration order
+        self.program = {}                       # name the program defines -> (its declared class, number of its definitions, that of the library included)
+        self.undefined = set()                  # names the program declares and nothing defines: an error
+        self.embedded = []                      # the symbols x‹D› built while the current statement is checked: [(symbol, D)]
+        self.raw_taint = set()                  # program symbols whose definitions mention a free parameter (estimated before checking)
+        self.taint = {}                         # program symbol -> does its checked body need the value of a free parameter?
+        self.human = lambda n: n                # the human name of a spec symbol (set by the program)
 
     # ------------------------------------------------------------ classes
     def norm(self, t):
@@ -212,7 +240,7 @@ class Checker:
         return False
 
     def domain(self, t):
-        """the domain code of an unknown of class t (docs/predicates.md §2): the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i]
+        """the domain code of a free parameter of class t (docs/predicates.md §2): the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i]
         ℝ ℝ[i], that contains t (a class declared below a number class, (⊆ Foo ℕ), has that domain); None when there is none"""
         t = self.norm(t)
         if t[0] != 'K' or has_var(t): return None
@@ -220,21 +248,94 @@ class Checker:
             if name in self.classes and self.leq(t, K(name)): return k
         return None
 
-    def unknownish(self, name):
-        """is `name` an unknown, or a program symbol whose value needs the value of an unknown?"""
-        if name in self.unknowns: return True
+    # ------------------------------------------------------------ free parameters
+    def check_domain(self, t, what='a free parameter ranges over'):
+        k = self.domain(t)
+        if k is None:
+            raise ImoTypeError(f"{what} a number class (a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human "
+                               f"\\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not over {show_type(t)}")
+        return k
+
+    def names(self, name, literal):
+        """is the string `literal` the name of the declared symbol `name`?  (its spec or its human name; x for x‹D›)"""
+        return literal in (name, self.human(name), base_name(name))
+
+    def embeds(self, a, b):
+        """is there a registered embedding of the class a in the class b — a chain of subclass facts, or one canonical coercion that
+        loses nothing (ℚ → ℝ) between two such chains?"""
+        if self.leq(a, b): return True
+        for c in self.coercions:
+            if c in COERCION_COST: continue
+            for e in self.sigs[c]:
+                ps, r = chain(e)
+                if len(ps) == 1 and self.leq(a, ps[0]) and self.leq(r, b): return True
+        return False
+
+    def symbol(self, name, D, binder=False):
+        """the symbol σ(name, D) of an embedded declaration or an ascribed name: its spec name (x, or x‹D›); for the name that a set-builder
+        binds (binder) x‹∈D›, which is never a free parameter"""
+        self.wf(D)
+        k = self.check_domain(D)
+        same = lambda c: self.leq(c, D) and self.leq(D, c)
+        if name in self.program:
+            c = self.program[name][0]
+            if name in self.free and same(c) and not binder: return name        # the registered parameter itself
+            if not self.embeds(D, c):
+                what = 'a free parameter' if name in self.free else 'defined'
+                raise ImoTypeError(f"name occupied: {name} is {what} in {show_type(c)}, which does not contain {show_type(D)}")
+        for n in self.free:                                     # one symbol for each name and class
+            if n not in self.program and base_name(n) == name and is_binder(n) == binder and same(self.sigs[n][0]): return n
+        n = binder_name(name, D) if binder else f'{name}‹{show_type(D)}›'
+        self.free[n] = k; self.sigs[n] = [D]; self.embedded.append((n, D))
+        return n
+
+    def elaborate(self, t, env):
+        """the raw term t with its symbols built, before any class is inferred: an ascribed name ((sym "x") in D) becomes the symbol
+        σ(x, D), and the names of an embedded declaration are replaced by their symbols in its statement — ('embed', [], φ) remains, so
+        that synth can check that φ is one.  env: name -> the symbol it stands for, or None where a λ or a parameter binds it"""
+        tag = t[0]
+        if tag == 'var': return ('var', env[t[1]]) if env.get(t[1]) is not None else t
+        if tag == 'app': return ('app', self.elaborate(t[1], env), [self.elaborate(a, env) for a in t[2]])
+        if tag == 'lam': return ('lam', t[1], self.elaborate(t[2], {**env, **{p[0]: None for p in t[1]}}))
+        if tag == 'embed':
+            m, b = {}, t[2]
+            binder = len(t[1]) == 1 and b[0] == 'app' and b[1][0] == 'var' and b[1][1] in ('setb', 'hum:setb') and b[2][:1] == [('var', t[1][0][0])]
+            for n, D in t[1]:
+                if n in m: raise ImoTypeError(f"name occupied: the embedded declaration names {n} twice")
+                m[n] = self.symbol(n, D, binder)
+            return ('embed', [], self.elaborate(t[2], {**env, **m}))
+        if tag == 'asc':
+            if applied_to(t[1], 'sym') is not None and 'sym' not in env and self.norm(t[2]) != PARAM:     # the symbolic conversion
+                n = str_literal(applied_to(t[1], 'sym'))
+                if n is None: raise ImoTypeError("name mismatch: the name of a symbol is written as a string literal:  (sym \"x\") in <class>")
+                return ('var', self.symbol(n, t[2]))
+            return ('asc', self.elaborate(t[1], env), t[2])
+        return t
+
+    def needs_free(self, name):
+        """is `name` a free parameter, or a program symbol whose value needs the value of one?"""
+        if name in self.free: return True
         return self.taint[name] if name in self.taint else name in self.raw_taint
 
     def mentions(self, t, bound=frozenset(), inside_quotes=False):
-        """does the (checked) term t mention an unknown (or a symbol that needs one) — outside quoted statements unless asked?"""
+        """does the (checked) term t mention a free parameter (or a symbol that needs one) — outside quoted statements unless asked?"""
         tag = t[0]
-        if tag == 'var': return t[1] not in bound and self.unknownish(t[1])
+        if tag == 'var': return t[1] not in bound and self.needs_free(t[1])
         if tag == 'app': return self.mentions(t[1], bound, inside_quotes) or any(self.mentions(a, bound, inside_quotes) for a in t[2])
         if tag == 'lam': return self.mentions(t[2], bound | {p[0] for p in t[1]}, inside_quotes)
         if tag == 'quote': return inside_quotes and self.mentions(t[1], bound, inside_quotes)
         return False
 
     def is_prop(self, c): return self.norm(c) == PROP
+
+    def enum_name(self, c):
+        """the symbol of an enumeration of class c: elements of ℝ and ℝ[i] are compared by ≐ᴿ"""
+        d = self.norm(c)[2][0]
+        return 'enum' if d == BOTTOM or self.leq(d, K('ℚ[i]')) else 'enumᴿ'
+
+    def is_set(self, c):
+        c = self.norm(c)
+        return c[0] == 'K' and c[1] == 'Cls'
 
     # ------------------------------------------------------------ declarations and facts
     def declare(self, name, t):
@@ -343,6 +444,11 @@ class Checker:
                 raise ImoTypeError(f"{n} is overloaded ({len(ents)} declarations): use it applied to arguments")
             name, e = ents[0]
             return subst(e, {}, flex=True), ('var', name)
+        if tag == 'embed':                                   # what elaborate leaves of [{…}] φ
+            c, body = self.synth(t[2], loc)
+            if self.norm(c) not in (PROP, K('𝔹')) and not self.is_set(c):
+                raise ImoTypeError(f"an embedded declaration stands in front of a statement or a set, not of a term of class {show_type(c)}")
+            return c, body
         if tag == 'asc':
             self.wf(t[2])
             got, term = self.synth(t[1], loc)
@@ -358,12 +464,21 @@ class Checker:
             return mk_chain(ps, rt), ('lam', t[1], body)
         if tag == 'quote': return PROP, t
         if tag == 'app':
-            args = [self.synth(a, loc) for a in t[2]]
             f = t[1]
+            if f[0] == 'var' and f[1] in ENUM + ('hum:enum',) and f[1] not in loc:
+                got = self.enumeration(t, loc)
+                if got is not None: return got
+            args = [self.synth(a, loc) for a in t[2]]
             if f[0] == 'var' and f[1] not in loc:
                 try:
-                    name, rt, new = self.resolve_app(f[1], args, f[1])
+                    try: name, rt, new = self.resolve_app(f[1], args, f[1])
+                    except ImoTypeError:
+                        joined = self.join_sets(f[1], args)
+                        if joined is None: raise
+                        name, rt, new = self.resolve_app(f[1], joined, f[1])
                 except ImoTypeError:
+                    if f[1] in ('setb', 'hum:setb') and len(args) == 2:
+                        raise ImoTypeError(f"the condition of a set is a statement, not a term of class {show_type(args[1][0])}")
                     joined = self.join_list(t, loc)              # [a statement, false, …]: a list literal whose elements meet in Ω
                     if joined is None: raise
                     return joined
@@ -377,26 +492,76 @@ class Checker:
 
     def statement(self, name, rt, new, loc):
         """the checked application (name new…) of class rt — marked as a quoted statement (class Ω) when it is one"""
+        if name in ENUM: name = self.enum_name(rt)
         app = ('app', ('var', name), new)
         bound = frozenset(loc)
+        if name in SETS or (self.is_set(rt) and name in self.program):       # a set is its code, simplified as a statement is
+            if name == 'setb' and not (new[0][0] == 'var' and new[0][1] in self.free and new[0][1] not in loc):
+                raise ImoTypeError("the first part of a set-builder is a symbol:  { x in <Class> | statement }")
+            if self.is_set(rt) and self.norm(rt)[2][0] != BOTTOM: self.check_domain(self.norm(rt)[2][0], 'a set has its elements in')
+            return rt, ('quote', app, dict(loc))
         if name in REL_R and len(new) == 2:                  # a relation on ℝ[i] is decided by logic, from the definitions
             return PROP, ('quote', app, dict(loc))
         if name in CONN_O and self.is_prop(rt):              # a connective with a statement operand: one statement, simplified together
             return PROP, ('quote', app, dict(loc))
         r = self.norm(rt)
         if (r == PROP or r == K('𝔹')) and any(self.mentions(a, bound) for a in new):
-            return PROP, ('quote', app, dict(loc))           # about an unknown: a statement, not a computation (x == 1, p(x), …)
+            return PROP, ('quote', app, dict(loc))           # about a free parameter: a statement, not a computation (x == 1, p(x), …)
         return rt, app
+
+    def common(self, els, make):
+        """one class D that all the parts (class of its elements, class, term) of a set term fit: (D, the terms made to fit), or None.  The candidates
+        are the classes of the parts, in their order, and the least class that contains them all; make(D, whole) is the class a part shall have"""
+        ds = []
+        for d, _, _ in els:
+            if d != BOTTOM and d not in ds: ds.append(d)
+        j = ds[0] if ds else None
+        for d in ds[1:]: j = j and self.join(j, d)
+        for D in ds + ([j] if j else []):
+            new = [self.fit(x, c, make(D, c)) for _, c, x in els]
+            if None not in new: return D, new
+        return None
+
+    def join_sets(self, head, args):
+        """the arguments of an operation on sets (α ∈ S, S ∪ T, …) made to have one class of elements, those of a function with one declaration
+        made to fit its classes; None when no argument is a set, or that is not possible"""
+        if not any(self.is_set(c) for c, _ in args): return None
+        ents = self.entries_for(head)
+        if not any(n in SETS for n, _ in ents):
+            ps = chain(ents[0][1])[0][:len(args)]
+            if len(ents) != 1 or len(ps) != len(args) or any(has_var(p) for p in ps): return None
+            new = [(p, self.fit(x, c, p)) for p, (c, x) in zip(ps, args)]
+            return None if any(x is None for _, x in new) else new
+        r = self.common([(self.norm(c)[2][0] if self.is_set(c) else self.norm(c), c, x) for c, x in args],
+                        lambda D, c: K('Cls', D) if self.is_set(c) else D)
+        return None if r is None else [(K('Cls', r[0]) if self.is_set(c) else r[0], x) for (c, _), x in zip(args, r[1])]
+
+    def enumeration(self, t, loc):
+        """{ a, b, … } whose elements meet in one class; None for a list that is not written out"""
+        items, tail = [], t[2][0]
+        while tail[0] == 'app' and tail[1][0] == 'var' and tail[1][1] in ('∷', 'hum:cons') and tail[1][1] not in loc and len(tail[2]) == 2:
+            items.append(self.synth(tail[2][0], loc)); tail = tail[2][1]
+        if not items or tail not in (('var', '⊘'), ('var', 'hum:nil')): return None
+        r = self.common([(self.norm(c), c, x) for c, x in items], lambda D, c: D)
+        if r is None: raise ImoTypeError(f"the elements of a set have one class, not {', '.join(show_type(c) for c, _ in items)}")
+        out = ('var', '⊘')
+        for x in reversed(r[1]): out = ('app', ('var', '∷'), [x, out])
+        return self.statement('enum', K('Cls', r[0]), [out], loc)
 
     def join_list(self, t, loc):
         """a cons chain (a list literal) whose elements are truth values and statements is a list of statements: the truth values
-        are made statements (prop).  None when that is not the case."""
+        are made statements (prop); one whose elements are sets is a list of sets with one class of elements.  None when neither is the case."""
         items, tail = [], t
         while tail[0] == 'app' and tail[1][0] == 'var' and tail[1][1] in ('∷', 'hum:cons') and tail[1][1] not in loc and len(tail[2]) == 2:
             items.append(tail[2][0]); tail = tail[2][1]
         if not items or '∷' not in self.sigs: return None
         el = [self.synth(x, loc) for x in items]
         tc, tt = self.synth(tail, loc)
+        if tt == ('var', '⊘') and all(self.is_set(c) for c, _ in el):
+            r = self.common([(self.norm(c)[2][0], c, x) for c, x in el], lambda D, c: K('Cls', D))
+            if r is None: return None
+            for x in reversed(r[1]): tt = ('app', ('var', '∷'), [x, tt])
+            return K('𝔏', K('Cls', r[0])), tt
         if not (any(self.is_prop(c) for c, _ in el) or self.norm(tc) == K('𝔏', PROP)) or not self.leq(tc, K('𝔏', PROP)): return None
         out = tt
         for c, x in reversed(el):
@@ -418,6 +583,11 @@ class Checker:
                     fixed = ('app', ('var', c), [term])
         if fixed is not None: return fixed
         g, w = self.norm(got), self.norm(want)
+        if term[0] == 'quote' and self.is_set(g) and self.is_set(w) and term[1][1][1] in SETS - {'setb'}:       # {a, b, …}: each element made to fit
+            f = term[1][1][1]
+            to = lambda c: K('𝔏', c[2][0]) if f in ENUM else c
+            xs = [self.fit(x, to(g), to(w)) for x in term[1][2]]
+            return None if None in xs else ('quote', ('app', ('var', self.enum_name(w) if f in ENUM else f), xs), term[2])
         if term == ('var', '⊘') and w[0] == 'K' and w[1] == '𝔏': return term
         if term[0] == 'app' and term[1][0] == 'var' and len(term[2]) == 2 and g[0] == 'K' and w[0] == 'K' and g[1] == w[1]:
             if term[1][1] == '∷' and g[1] == '𝔏':             # [a, b, …] — each element made to fit
@@ -435,8 +605,9 @@ class Checker:
         return None
 
     def settle_taint(self, defs):
-        """after checking: which program symbols need the value of an unknown (the least fixed point over their checked bodies)"""
-        self.taint = {n: False for n, _, _ in defs}
+        """after checking: which program symbols need the value of a free parameter (the least fixed point over their checked bodies)"""
+        self.taint = {n: False for n, _, _ in defs if n not in self.free}
+        defs = [d for d in defs if d[0] not in self.free]
         changed = True
         while changed:
             changed = False
@@ -449,23 +620,31 @@ class Checker:
         kind = st[0]
         if kind == 'decl':
             self.declare(st[1], st[2])
-            if not trusted and st[1] in self.unknowns:
-                if len(self.sigs.get(st[1], [])) > 1:
-                    raise ImoTypeError(f"{st[1]} is declared but never defined, so it is an unknown, and an unknown has one class")
-                k = self.domain(st[2])
-                if k is None:
-                    raise ImoTypeError(f"{st[1]} is declared but never defined, so it is an unknown; an unknown must be a number "
-                                       f"(a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human \\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not {show_type(st[2])}")
-                self.unknowns[st[1]] = k
+            if st[1] in self.undefined and not trusted:
+                h = self.human(st[1])
+                raise ImoTypeError(f'{st[1]} is declared and never defined; every declaration needs a definition:  sym "{h}"  makes it a free '
+                                   f'parameter, unknown "{h}" a placeholder')
+            if st[1] in self.free and not trusted:
+                if self.program.get(st[1], (None, 1))[1] > 1: return st      # its second definition reports  name occupied
+                if len(self.sigs.get(st[1], [])) > 1: raise ImoTypeError(f"{st[1]} is a free parameter, and a free parameter has one class")
+                self.free[st[1]] = self.check_domain(st[2])
             return st
         if kind == 'fact':
             self.fact(st[1]); return st
         name, params, body = st[1], st[2], st[3]
-        if name in self.defined: raise ImoTypeError(f"{name} is defined twice")
+        if name in self.defined:
+            if name in self.free: raise ImoTypeError(f"name occupied: {name} is a free parameter of the project, or already defined, and is defined again")
+            raise ImoTypeError(f"{name} is defined twice")
         if name not in self.sigs:
             raise ImoTypeError(f"{name} is defined before it is declared:  write  {name} ∶ <class>  first")
         self.defined.add(name)
         if trusted: return st
+        if name in self.free and applied_to(body, 'sym') is not None:      # x ≔ (sym "x"): x is bound to the symbol σ(x, its class)
+            lit = str_literal(applied_to(body, 'sym'))
+            if params and self.free[name] is not None: raise ImoTypeError(f"{name} is a free parameter, and a free parameter takes no parameters")
+            if lit is None or not self.names(name, lit): raise ImoTypeError(self.mismatch(name, 'sym'))
+            return ('def', name, [], ('app', ('var', 'sym'), [('str', lit)]))
+        body = self.elaborate(body, {p: None for p in params})
         self.local_names = set()
         out = None
         for entry in self.sigs[name]:
@@ -478,11 +657,30 @@ class Checker:
             got, newbody = self.synth(body, loc)
             fixed = self.fit(newbody, got, want)          # as it is, or through one coercion on the result
             if fixed is None:
+                if self.norm(got) == PARAM and self.domain(want) is not None: raise ImoTypeError(self.mismatch(name, 'sym'))
                 raise ImoTypeError(f"{name}: the body has class {show_type(got)} but {show_type(want)} was declared")
             newbody = fixed
             if out is None:
                 out = ('def', name, params, newbody)
-                self.taint[name] = self.mentions(newbody, frozenset(params))    # its value needs the value of an unknown
+                self.taint[name] = self.mentions(newbody, frozenset(params))    # its value needs the value of a free parameter
+                self.placeholders(name, newbody)
         return out
+
+    def mismatch(self, name, f):
+        return f"name mismatch: {f} takes the literal of the name that is declared:  {f} \"{self.human(base_name(name))}\""
+
+    def placeholders(self, name, t):
+        """every use of `unknown` in the definition of `name` names it by its literal"""
+        if t == ('var', 'unknown'): raise ImoTypeError(self.mismatch(name, 'unknown'))
+        if t[0] == 'app':
+            a = applied_to(t, 'unknown')
+            if a is not None:
+                lit = str_literal(a)
+                if lit is None or not self.names(name, lit): raise ImoTypeError(self.mismatch(name, 'unknown'))
+                return
+            self.placeholders(name, t[1])
+            for x in t[2]: self.placeholders(name, x)
+        elif t[0] == 'lam': self.placeholders(name, t[2])
+        elif t[0] == 'quote': self.placeholders(name, t[1])
 
     local_names = frozenset()

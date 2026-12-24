@@ -1,3 +1,1 @@
-x ∶ ℚ
-main ∶ ℚ
-main ≔ (⊠ x x)
+error in p1.hum.imo: main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℚ

@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  regular expressions: 496/496 tests (4.0s)
+
+496/496 passed  (4.0s)

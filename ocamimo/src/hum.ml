@@ -4,8 +4,11 @@
      role  class | value | literal | infixl P | infixr P | infix P | prefix P
      several rhs  = an overload set; the checker picks one by the classes of the arguments.
    human statements (one per logical line)
-     name in Class := expr | name in Class (an UNKNOWN of a number class) | name(x, y) in A -> B -> C := expr | A subseteq B
-   human terms: 1, 12, 3.25  "text"  'c'  f(a, b)  a + b  ...  (e in Class)   x in Class |-> body *)
+     name in Class := expr | name(x, y) in A -> B -> C := expr | A subseteq B
+     name in Class := sym "name"   a free parameter      name in Class := unknown "name"   a placeholder
+   human terms: 1, 12, 3.25  "text"  'c'  f(a, b)  a + b  ...  (e in Class)   x in Class |-> body
+                f "text"  (= f("text"))   [{(sym "x") in D, sym "y"}] statement
+                {x in D | statement}   {a, b, c}   definition sets *)
 open Base
 open Syntax
 open Layers
@@ -208,7 +211,7 @@ let lex_hum (line0 : string) : htok list =
           out := HOp op :: !out;
           i := !i + String.length op
         | None ->
-          if String.contains "-+*/^(),[]" (Char.chr (if c < 128 then c else 0)) && c < 128 then (out := HOp (String.make 1 (Char.chr c)) :: !out; incr i)
+          if String.contains "-+*/^(),[]{}|" (Char.chr (if c < 128 then c else 0)) && c < 128 then (out := HOp (String.make 1 (Char.chr c)) :: !out; incr i)
           else begin
             let take = string_of_cps cs !i (min n (!i + 12)) in
             parse_err (Printf.sprintf "human notation: cannot read %s" (py_repr take))
@@ -230,7 +233,7 @@ let hum_logical_lines (text : string) : string list =
        in
        Buffer.add_char cur ' ';
        Buffer.add_string cur ln;
-       depth := !depth + count ln '(' - count ln ')' + count ln '[' - count ln ']';
+       depth := !depth + count ln '(' - count ln ')' + count ln '[' - count ln ']' + count ln '{' - count ln '}';
        if !depth <= 0 then begin
          let s = strip (Buffer.contents cur) in
          if s <> "" then out := s :: !out;
@@ -326,6 +329,7 @@ let rec atom (h : hum) (ts : htok list) (scope : SS.t) : term * htok list =
         (!e, r2)
       | [] -> oob ()
       | _ -> parse_err "missing ] in list")
+  | HOp "{" :: r0 -> braces h r0 scope
   | HOp "(" :: r0 -> (
       let e, r1 = hum_expr h r0 0 scope in
       match r1 with
@@ -343,6 +347,7 @@ let rec atom (h : hum) (ts : htok list) (scope : SS.t) : term * htok list =
       | None -> (
           let hd = if SS.mem name scope || find h.doc name [ "value" ] = None then var name else var ("hum:" ^ name) in
           match r with
+          | HStr s :: r1 -> (App (hd, [ Str s ]), r1) (* sym "x", unknown "x": a name applied to the literal after it *)
           | HOp "(" :: r1 -> (
               match r1 with
               | HOp ")" :: r2 -> (App (hd, []), r2)
@@ -351,6 +356,23 @@ let rec atom (h : hum) (ts : htok list) (scope : SS.t) : term * htok list =
                 (App (hd, args), r2))
           | _ -> (hd, r)))
   | t :: _ -> parse_err ("unexpected " ^ show_tok t)
+
+(* { x in D | φ }, the x of D at which the statement φ is true, is  [{(sym "x") in D}] setb(x, φ);  { a, b, … }  is  enum([a, b, …]) *)
+and braces (h : hum) (ts : htok list) (scope : SS.t) : term * htok list =
+  let close r set = match r with HOp "}" :: r1 -> (set, r1) | _ -> parse_err "missing } in a set" in
+  match ts with
+  | HId name :: HId "in" :: r0 -> (
+      let c, r1 = class_expr h r0 in
+      match r1 with
+      | HOp "|" :: r2 ->
+        let body, r3 = hum_expr h r2 0 (SS.add name scope) in
+        close r3 (Embed ([ (name, c) ], app "hum:setb" [ var name; body ]))
+      | _ ->
+        parse_err
+          (Printf.sprintf "write  { %s in <Class> | statement }  for a set,  [{(sym \"%s\") in <Class>}] statement  for an embedded declaration" name name))
+  | _ ->
+    let items, r = match ts with [] | HOp "}" :: _ -> ([], ts) | _ -> list_items h ts scope in
+    close r (app "hum:enum" [ List.fold_right (fun a e -> app "hum:cons" [ a; e ]) items (var "hum:nil") ])
 
 and list_items (h : hum) (ts : htok list) (scope : SS.t) : term list * htok list =
   let out = ref [] and r = ref ts and res = ref None in
@@ -391,6 +413,9 @@ and hum_expr (h : hum) (ts : htok list) (minprec : int) (scope : SS.t) : term * 
   in
   match lam with
   | Some x -> x
+  | None when (match ts with HOp "[" :: HOp "{" :: (HOp "(" :: HId "sym" :: HStr _ :: _ | HId "sym" :: HStr _ :: _) -> true | _ -> false) ->
+    (* a declaration when a name  sym "x"  follows, else a list of sets *)
+    embedded h (drop 2 ts) scope
   | None ->
     let t0 = List.hd ts in
     let left, r =
@@ -418,6 +443,33 @@ and hum_expr (h : hum) (ts : htok list) (minprec : int) (scope : SS.t) : term * 
       | None -> res := Some (!left, !r)
     done;
     (match !res with Some x -> x | None -> assert false)
+
+(* [{(sym "x") in D, sym "y", …}] φ: a binder in front of a statement, as far to the right as a λ reaches.  Its operand is a syntactic list of
+   names, each the expression of an independent declaration; a name without a class has the universal domain Code. *)
+and embedded (h : hum) (ts : htok list) (scope : SS.t) : term * htok list =
+  let name_at = function
+    | HId "sym" :: HStr n :: r -> (n, r)
+    | _ -> parse_err "an embedded declaration lists names: [{(sym \"x\") in D, sym \"y\"}] statement"
+  in
+  let element = function
+    | HOp "(" :: r0 -> (
+        let n, r1 = name_at r0 in
+        match r1 with
+        | HOp ")" :: HId "in" :: r2 -> let c, r3 = class_expr h r2 in ((n, c), r3)
+        | _ -> parse_err (Printf.sprintf "write  (sym \"%s\") in <Class>  in an embedded declaration" n))
+    | r0 -> let n, r1 = name_at r0 in ((n, kk "Code"), r1)
+  in
+  let rec list acc r0 =
+    let e, r1 = element r0 in
+    match r1 with HOp "," :: r2 -> list (e :: acc) r2 | _ -> (List.rev (e :: acc), r1)
+  in
+  let names, r = list [] ts in
+  match r with
+  | HOp "}" :: HOp "]" :: [] -> parse_err "an embedded declaration stands in front of a statement"
+  | HOp "}" :: HOp "]" :: r1 ->
+    let body, r2 = hum_expr h r1 0 (List.fold_left (fun s (n, _) -> SS.add n s) scope names) in
+    (Embed (names, body), r2)
+  | _ -> parse_err "missing }] in an embedded declaration"
 
 (* statements *)
 let spec_name (h : hum) (name : string) : string =
@@ -463,7 +515,7 @@ let hum_statement (h : hum) (line : string) : stmt list =
               let cls, r3 = class_expr h r2 in
               match r3 with
               | [] ->
-                if params <> [] then parse_err (Printf.sprintf "%s: a declaration without := takes no parameters (an unknown is a number)" name);
+                if params <> [] then parse_err (Printf.sprintf "%s: a declaration without := takes no parameters" name);
                 [ Decl (spec_name h name, cls) ]
               | HOp ":=" :: r4 -> (
                   let sc = List.fold_left (fun s p -> SS.add p s) SS.empty params in

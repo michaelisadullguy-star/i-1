@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  encodings and checksums: 1457/1457 tests (125.2s)
+
+1457/1457 passed  (125.2s)

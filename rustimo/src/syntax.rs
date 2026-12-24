@@ -4,7 +4,7 @@
 //!   Def name params body        name x y ≔ term
 //!   Decl name type              name ∶ type
 //!   Fact term                   (⊆ A B)   (≣ A B)   (↪ f)
-//! Named term AST: Num Chr Str Var App Lam (Asc and Quote are made by the human reader and the class checker).
+//! Named term AST: Num Chr Str Var App Lam (Asc, Embed and Quote are made by the human reader and the class checker).
 //! Types:  K name args  class constructor application;  V name  class variable;  '→' is the constructor of functions.
 //! Comment: everything after the name ⍝ up to the end of the line.
 use crate::base::*;
@@ -31,6 +31,8 @@ pub enum Term {
     App(Box<Term>, Vec<Term>),
     Lam(Vec<(String, Option<Ty>)>, Box<Term>),
     Asc(Box<Term>, Ty),
+    /// [{(sym "x") in D, …}] φ: an embedded declaration in front of a statement
+    Embed(Vec<(String, Ty)>, Box<Term>),
     /// a statement (class Ω) with the classes of the variables bound outside it
     Quote(Box<Term>, Loc),
 }
@@ -525,6 +527,56 @@ fn int_ast(s: &str) -> Core {
     r
 }
 
+/// the text of a string literal — written "…", or as the binary notation writes it (∷ (𝕔 n) … ⊘) — and None for any other term
+pub fn str_literal(t0: &Term) -> Option<String> {
+    let mut out = String::new();
+    let mut t = t0;
+    loop {
+        match t {
+            Term::Str(s) => return Some(out + s),
+            Term::Var(n) if n == "⊘" || n == "hum:nil" => return Some(out),
+            Term::App(f, args) if args.len() == 2 && matches!(&**f, Term::Var(n) if n == "∷" || n == "hum:cons") => {
+                let code = match &args[0] {
+                    Term::Chr(c) => *c,
+                    Term::App(g, a) if a.len() == 1 && **g == var("𝕔") => match &a[0] {
+                        Term::Num(s) if !s.contains('.') => {
+                            let (re, im) = val_digits_small(&s.chars().rev().map(|c| (c == '1') as u8).collect::<Vec<_>>())?;
+                            if im != 0 || !(0..=0x10FFFF).contains(&re) {
+                                return None;
+                            }
+                            re as u32
+                        }
+                        _ => return None,
+                    },
+                    _ => return None,
+                };
+                out.push(char::from_u32(code)?);
+                t = &args[1];
+            }
+            _ => return None,
+        }
+    }
+}
+
+/// the argument of the term (f a), written with the spec or the human name of f; None when t is not of that form
+pub fn applied_to<'a>(t: &'a Term, f: &str) -> Option<&'a Term> {
+    match t {
+        Term::App(g, args) if args.len() == 1 => match &**g {
+            Term::Var(n) if n == f || n.strip_prefix("hum:") == Some(f) => Some(&args[0]),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The primitive  unknown  (lib/param.imo; rule (unknown), docs/spec §10.1): the checker allows it only on the literal of a declared
+/// name, so every (unknown "x") is a global of its own, UNKNOWN + x, whose value is the error  x unknown.
+pub const UNKNOWN: &str = "unknown ";
+
+fn placeholder(t: &Term) -> Option<String> {
+    applied_to(t, "unknown").and_then(str_literal)
+}
+
 /// scope: the binders in scope, innermost LAST
 pub fn erase(scope: &mut Vec<String>, t: &Term) -> R<Core> {
     Ok(match t {
@@ -542,6 +594,10 @@ pub fn erase(scope: &mut Vec<String>, t: &Term) -> R<Core> {
             Some(idx) => Core::V(scope.len() - idx),
             None => Core::G(nm.clone()),
         },
+        Term::App(f, args) if placeholder(t).is_some() && !scope.iter().any(|x| x == "unknown") => {
+            let _ = (f, args);
+            Core::G(format!("{}{}", UNKNOWN, placeholder(t).unwrap_or_default()))
+        }
         Term::App(f, args) => {
             let mut acc = erase(scope, f)?;
             for a in args {
@@ -564,8 +620,7 @@ pub fn erase(scope: &mut Vec<String>, t: &Term) -> R<Core> {
             }
             body
         }
-        Term::Asc(e, _) => erase(scope, e)?,
-        Term::Quote(e, _) => erase(scope, e)?,
+        Term::Asc(e, _) | Term::Embed(_, e) | Term::Quote(e, _) => erase(scope, e)?,
     })
 }
 
@@ -626,8 +681,7 @@ pub fn pp_term(t: &Term) -> String {
                 .collect();
             format!("({} ↦ {})", p.join(" "), pp_term(b))
         }
-        Term::Asc(e, _) => pp_term(e),
-        Term::Quote(e, _) => pp_term(e),
+        Term::Asc(e, _) | Term::Embed(_, e) | Term::Quote(e, _) => pp_term(e),
     }
 }
 
@@ -680,6 +734,7 @@ pub fn repr_term(t: &Term) -> String {
             repr_term(b),
         ]),
         Term::Asc(e, ty) => tup(vec!["'asc'".into(), repr_term(e), repr_ty(ty)]),
+        Term::Embed(_, e) => tup(vec!["'embed'".into(), "[]".into(), repr_term(e)]),
         Term::Quote(e, _) => tup(vec!["'quote'".into(), repr_term(e)]),
     }
 }

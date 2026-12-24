@@ -1,3 +1,3 @@
 ⍝ program-local symbols of examples/target (same line format as doc 1)
-𝕖 := .101101100001.
-𝕫 := .101101100010.
+𝕖 := .110100101010.
+𝕫 := .110100101011.

@@ -17,4 +17,4 @@ PASS  𝔉(ℚ[i]): pointwise + and × agree with the values of ϝ and ϛ
 PASS  function space of quaternion-valued sequences (base = the Cayley–Dickson tower): ⟨f, g⟩_N matches the python reference 
 PASS  Cayley–Dickson over a function space (ℚ[i]^ℕ ⊕ ℚ[i]^ℕ j): ((ϝ,ϛ)·(ϛ,ϝ))(n) = CD product of the values 
 
-17/17 passed  (31.3s)
+17/17 passed  (25.3s)

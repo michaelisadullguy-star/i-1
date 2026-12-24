@@ -7,13 +7,14 @@ use crate::bigint::Int;
 use std::io::Read;
 
 // ---------------------------------------------------------------- errors of the host
-/// The kinds of error that stop a computation: a syntax error in a source text, the value of an unknown was needed, a value cannot
-/// be printed, and an error of the evaluator (a value that is not a function was applied, a loop).  Class errors are not errors of
+/// The kinds of error that stop a computation: a syntax error in a source text, the value of a free parameter was demanded, a
+/// placeholder was demanded (the text is the whole diagnostic:  x unknown), a value cannot be printed, and an error of the evaluator (a value that is not a function was applied, a loop).  Class errors are not errors of
 /// this kind: the class checker returns them as values.
 #[derive(Clone, Debug)]
 pub enum Err {
     Parse(String),
-    Unknown(String),
+    Demand(String),
+    Placeholder(String),
     Print(String),
     Eval(String),
 }
@@ -21,7 +22,7 @@ pub enum Err {
 impl Err {
     pub fn text(&self) -> &str {
         match self {
-            Err::Parse(m) | Err::Unknown(m) | Err::Print(m) | Err::Eval(m) => m,
+            Err::Parse(m) | Err::Demand(m) | Err::Placeholder(m) | Err::Print(m) | Err::Eval(m) => m,
         }
     }
 }

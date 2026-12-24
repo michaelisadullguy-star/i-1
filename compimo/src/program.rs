@@ -4,8 +4,9 @@
 //! (@bin  @spec  @hum on a line of their own).  Every section is translated to spec statements, the whole program is
 //! checked by the class checker, and the definitions are run by the evaluator (lazy, call-by-need).
 //!
-//! A symbol that the program declares and never defines is an UNKNOWN: its class must be a number class, a statement about it is
-//! simplified by lib/solve.imo, and evaluating it is a run-time error (Err::Unknown).
+//! A symbol that the program defines by  (sym "x")  is a FREE PARAMETER (docs/predicates.md §2): its class must be a number class, a
+//! statement about it is simplified by lib/solve.imo, and its value cannot be demanded (Err::Demand).  A symbol defined by
+//! (unknown "x")  is a placeholder: demanding it ends the run with  x unknown  (Err::Placeholder).
 use crate::base::*;
 use crate::core::*;
 use crate::data;
@@ -14,7 +15,13 @@ use crate::layers::*;
 use crate::quote::*;
 use crate::syntax::*;
 use crate::types::*;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+
+/// stands for an ascribed name in the estimate of `free_of`
+const SYMBOL: &str = "((sym …) in …)";
+/// the 'files' of the statements the checker adds: the table of definitions, the symbols of embedded declarations
+const QUOTE: &str = "<quote>";
+const EMBED: &str = "<embed>";
 
 pub struct Program {
     pub doc1: Doc1,
@@ -51,6 +58,13 @@ impl Program {
         let d2 = Doc2::parse(data::DOC2)?.remap(&d1);
         let mut checker = Checker::new();
         checker.overloads = d2.overload_table();
+        for e in &d2.entries {
+            if matches!(e.role.as_str(), "value" | "infixl" | "infixr" | "infix" | "prefix") {
+                for x in &e.rhs {
+                    checker.human.entry(x.clone()).or_insert_with(|| e.hum.clone()); // the first entry counts
+                }
+            }
+        }
         Ok(Program {
             doc1: d1,
             hum: mk_hum(d2.clone()),
@@ -146,19 +160,26 @@ impl Program {
     }
 
     // ------------------------------------------------------------ checking
-    /// check the program: class errors are collected in `errors`; the statements that mention a relation on ℝ[i] or an unknown are
+    /// check the program: class errors are collected in `errors`; the statements that mention a relation on ℝ[i] or a free parameter are
     /// then written as codes (quote.rs)
     pub fn check(&mut self) -> R<()> {
-        self.statements.retain(|(f, _, _)| f != "<quote>");
-        Program::unknowns_of(&mut self.checker, &self.statements);
+        self.statements.retain(|(f, _, _)| f != QUOTE && f != EMBED);
+        Program::free_of(&mut self.checker, &self.statements);
         let n = self.statements.len();
         let mut resolved: Vec<Option<Stmt>> = Vec::with_capacity(n);
+        let mut added: Vec<(usize, Stmt)> = vec![]; // the statements that declare the symbols x‹D›, and where they go
         let mut errors: Vec<(String, String, String)> = vec![];
         for i in 0..n {
             let r = {
                 let (_, st, trusted) = &self.statements[i];
                 self.checker.check_statement(st, *trusted)?
             };
+            // the symbols of its embedded declarations are declared in front of it
+            for (s, d) in std::mem::take(&mut self.checker.embedded) {
+                let def = Stmt::Def(s.clone(), vec![], app("sym", vec![Term::Str(base_name(&s).to_string())]));
+                added.push((i, Stmt::Decl(s, d)));
+                added.push((i, def));
+            }
             match r {
                 Ok(Some(new)) => resolved.push(Some(new)),
                 Ok(None) => {
@@ -181,6 +202,18 @@ impl Program {
                 }
             }
         }
+        for (i, st) in added.into_iter().rev() {
+            self.statements.insert(i, (EMBED.to_string(), st.clone(), false));
+            resolved.insert(i, Some(st));
+        }
+        // the free parameters in declaration order
+        let mut at: HashMap<&str, usize> = HashMap::new();
+        for (i, (_, st, _)) in self.statements.iter().enumerate() {
+            if let Stmt::Decl(n, _) = st {
+                at.entry(n.as_str()).or_insert(i);
+            }
+        }
+        self.checker.free.sort_by_key(|(n, _)| at.get(n.as_str()).copied().unwrap_or(usize::MAX));
         let mut defs_for_taint: Vec<(String, Vec<String>, Term)> = vec![];
         for ((_, _, t), r) in self.statements.iter().zip(resolved.iter()) {
             if let (false, Some(Stmt::Def(n, ps, b))) = (*t, r) {
@@ -190,6 +223,9 @@ impl Program {
         self.checker.settle_taint(&defs_for_taint);
         self.resolved = resolved;
         self.errors = errors;
+        if self.errors.is_empty() {
+            self.ground_main();
+        }
         if !self.errors.is_empty() {
             return Ok(());
         }
@@ -203,7 +239,7 @@ impl Program {
         for (i, r) in self.resolved.iter().enumerate() {
             if let Some(Stmt::Def(n, ps, b)) = r {
                 self.defined.insert(n.clone());
-                if i >= self.pre_count {
+                if i >= self.pre_count && !self.checker.is_free(n) {
                     self.user_defs.push(erase_def(n, ps, b)?);
                 }
             }
@@ -211,9 +247,9 @@ impl Program {
         Ok(())
     }
 
-    /// the unknowns (declared by the program, defined nowhere), in declaration order, and a first estimate of which program
-    /// definitions need their values
-    fn unknowns_of(c: &mut Checker, stmts: &[(String, Stmt, bool)]) {
+    /// before checking: what the program defines, which of its names are free parameters (defined by sym, of a class other than Param),
+    /// which it declares and never defines, and a first estimate of which definitions need the value of a free parameter
+    fn free_of(c: &mut Checker, stmts: &[(String, Stmt, bool)]) {
         let defined: HashSet<&str> = stmts
             .iter()
             .filter_map(|(_, s, _)| match s {
@@ -221,17 +257,21 @@ impl Program {
                 _ => None,
             })
             .collect();
-        let mut order: Vec<String> = vec![];
-        let mut seen: HashSet<String> = HashSet::new();
+        let mut classes: Vec<(&String, &Ty)> = vec![]; // in declaration order
+        let mut declared: HashMap<&str, &Ty> = HashMap::new();
+        c.undefined = HashSet::new();
         for (_, s, trusted) in stmts {
             if let (Stmt::Decl(n, ty), false) = (s, *trusted) {
-                if defined.contains(n.as_str()) || is_class_or_stmt(ty) {
-                    continue;
+                if declared.insert(n.as_str(), ty).is_none() {
+                    classes.push((n, ty));
                 }
-                if seen.insert(n.clone()) {
-                    order.push(n.clone());
+                if !defined.contains(n.as_str()) && !is_class_or_stmt(ty) {
+                    c.undefined.insert(n.clone());
                 }
             }
+        }
+        for (n, ty) in &classes {
+            declared.insert(n.as_str(), ty); // the first declaration of a name counts
         }
         let user: Vec<(&String, &Vec<String>, &Term)> = stmts
             .iter()
@@ -240,12 +280,28 @@ impl Program {
                 _ => None,
             })
             .collect();
+        c.program = HashMap::new();
+        for (n, _, _) in &user {
+            if let Some(ty) = declared.get(n.as_str()) {
+                c.program.entry((*n).clone()).or_insert_with(|| ((*ty).clone(), 0)).1 += 1;
+            }
+        }
+        for (_, s, trusted) in stmts {
+            if let (Stmt::Def(n, _, _), true) = (s, *trusted) {
+                if let Some(e) = c.program.get_mut(n) {
+                    e.1 += 1; // (the definition of a library name counts: the program's is then its second)
+                }
+            }
+        }
+        let by_sym: HashSet<&str> = user.iter().filter(|(_, _, b)| applied_to(b, "sym").is_some()).map(|(n, _, _)| n.as_str()).collect();
+        c.free = classes.iter().filter(|(n, ty)| by_sym.contains(n.as_str()) && **ty != kk("Param")).map(|(n, _)| ((*n).clone(), None)).collect();
         let mut uses: HashMap<String, HashSet<String>> = HashMap::new();
         for (n, ps, b) in &user {
             let bound: HashSet<String> = ps.iter().cloned().collect();
             uses.insert((*n).clone(), refs(b, &bound, &c.overloads));
         }
-        let mut tainted: HashSet<String> = order.iter().cloned().collect();
+        let mut tainted: HashSet<String> = c.free.iter().map(|(n, _)| n.clone()).collect();
+        tainted.insert(SYMBOL.to_string());
         loop {
             let new: Vec<String> = uses.iter().filter(|(n, u)| !tainted.contains(*n) && u.iter().any(|x| tainted.contains(x))).map(|(n, _)| n.clone()).collect();
             if new.is_empty() {
@@ -253,16 +309,65 @@ impl Program {
             }
             tainted.extend(new);
         }
-        let order_set: HashSet<&String> = order.iter().collect();
-        c.unknowns = order.iter().map(|n| (n.clone(), None)).collect();
-        c.user_defined = user.iter().map(|(n, _, _)| (*n).clone()).collect();
-        c.raw_taint = tainted.iter().filter(|n| !order_set.contains(n)).cloned().collect();
+        c.raw_taint = tainted.into_iter().filter(|n| !c.free.iter().any(|(m, _)| m == n)).collect();
         c.taint = HashMap::new();
+    }
+
+    /// main is evaluated, so its value may not need that of a free parameter (docs/spec, Definition 13.3): a main about one is a
+    /// statement.  The error names the first free parameter that its value needs.
+    fn ground_main(&mut self) {
+        let c = &self.checker;
+        if !c.taint.get("main").copied().unwrap_or(false) {
+            return;
+        }
+        let mut defs: HashMap<&str, (&Vec<String>, &Term)> = HashMap::new();
+        for ((_, _, t), r) in self.statements.iter().zip(self.resolved.iter()) {
+            if let (false, Some(Stmt::Def(n, ps, b))) = (*t, r) {
+                defs.insert(n.as_str(), (ps, b));
+            }
+        }
+        let scope = |ps: &Vec<String>| ps.iter().cloned().collect::<HashSet<String>>();
+        let mut seen: HashSet<&str> = HashSet::new();
+        let mut todo: VecDeque<(&Term, HashSet<String>)> = VecDeque::new();
+        if let Some((ps, b)) = defs.get("main") {
+            todo.push_back((b, scope(ps)));
+        }
+        let mut found = "";
+        while let Some((t, bound)) = todo.pop_front() {
+            match t {
+                Term::Var(n) if !bound.contains(n) && seen.insert(n) => {
+                    if c.is_free(n) {
+                        found = n;
+                        break;
+                    }
+                    if let (Some(true), Some((ps, b))) = (c.taint.get(n).copied(), defs.get(n.as_str())) {
+                        todo.push_back((b, scope(ps)));
+                    }
+                }
+                Term::App(f, args) => {
+                    todo.push_back((f, bound.clone()));
+                    todo.extend(args.iter().map(|a| (a, bound.clone())));
+                }
+                Term::Lam(ps, b) => {
+                    let mut bd = bound;
+                    bd.extend(ps.iter().map(|(n, _)| n.clone()));
+                    todo.push_back((b, bd));
+                }
+                _ => {}
+            }
+        }
+        let file = self.statements.iter().find(|(_, s, t)| !*t && matches!(s, Stmt::Def(n, _, _) if n == "main")).map_or(String::new(), |x| x.0.clone());
+        let e = format!(
+            "its value needs the free parameter {}, which has no value: a main about a free parameter is a statement (class Prop), not a {}",
+            c.hum_name(found),
+            c.sigs.get("main").and_then(|v| v.first()).map_or(String::new(), show_type)
+        );
+        self.errors.push((file, "main".to_string(), e));
     }
 
     /// program-local codes (doc 1 format) for the program's own symbols, assigned when the program is checked and in a fixed order
     fn codes_of(&mut self) -> R<()> {
-        let mut order: Vec<String> = self.checker.unknowns.iter().map(|(n, _)| n.clone()).collect();
+        let mut order: Vec<String> = self.checker.free.iter().map(|(n, _)| n.clone()).collect();
         for (_, s, trusted) in &self.statements {
             if let (Stmt::Decl(n, _), false) = (s, *trusted) {
                 if n != ENV_NAME && self.checker.sigs.contains_key(n) {
@@ -305,8 +410,8 @@ impl Program {
         let at = self.statements.iter().take_while(|(_, _, t)| *t).count();
         let decl_st = Stmt::Decl(ENV_NAME.to_string(), env_ty);
         let def_st = Stmt::Def(ENV_NAME.to_string(), vec![], tab);
-        self.statements.insert(at, ("<quote>".to_string(), def_st.clone(), false));
-        self.statements.insert(at, ("<quote>".to_string(), decl_st.clone(), false));
+        self.statements.insert(at, (QUOTE.to_string(), def_st.clone(), false));
+        self.statements.insert(at, (QUOTE.to_string(), decl_st.clone(), false));
         self.resolved.insert(at, Some(def_st));
         self.resolved.insert(at, Some(decl_st));
         Ok(())
@@ -334,14 +439,9 @@ impl Program {
         self.doc1.render(&["program-local symbols (same format as doc 1)"])
     }
 
-    /// the human name of a spec symbol (reverse doc 2; a symbol of the program is its own name)
+    /// the human name of a spec symbol (reverse doc 2; a symbol of the program is its own name, and x‹D› is x)
     pub fn hum_name(&self, spec: &str) -> String {
-        for e in &self.doc2.entries {
-            if matches!(e.role.as_str(), "value" | "infixl" | "infixr" | "infix" | "prefix") && e.rhs.iter().any(|x| x == spec) {
-                return e.hum.clone();
-            }
-        }
-        spec.to_string()
+        self.checker.hum_name(spec).to_string()
     }
 
     /// build the evaluator: the definitions of the embedded prelude are compiled when they are first needed
@@ -356,13 +456,20 @@ impl Program {
             defs.push((n, Source::Core(c)));
         }
         let mut extra: Vec<(String, Err)> = vec![];
-        for (n, _) in &self.checker.unknowns {
+        for (n, _) in &self.checker.free {
             let h = self.hum_name(n);
             let msg = format!(
-                "{} is an unknown (it is declared and never defined, so it has no value); use it in a statement — a relation such as {} == 1 — which is simplified, not evaluated",
+                "{} is a free parameter, so it has no value; use it in a statement — a relation such as {} == 1 — which is simplified, not evaluated",
                 h, h
             );
-            extra.push((n.clone(), Err::Unknown(msg)));
+            extra.push((n.clone(), Err::Demand(msg)));
+        }
+        // the placeholders of the program: every (unknown "x") is a global of its own (syntax::erase), whose value is the error  x unknown
+        for n in self.checker.program.keys() {
+            let x = self.hum_name(n);
+            for l in [n.as_str(), x.as_str(), base_name(n)].into_iter().collect::<BTreeSet<&str>>() {
+                extra.push((format!("{}{}", UNKNOWN, l), Err::Placeholder(format!("{} unknown", l))));
+            }
         }
         self.machine = Some(Machine::build(defs, extra, roots)?);
         Ok(())
@@ -374,7 +481,7 @@ impl Program {
             return Ok(vec![]);
         }
         let mut defined: HashSet<&str> = self.defined.iter().map(|n| n.as_str()).collect();
-        for (n, _) in &self.checker.unknowns {
+        for (n, _) in &self.checker.free {
             defined.insert(n.as_str());
         }
         let mut missing: BTreeSet<String> = BTreeSet::new();
@@ -399,7 +506,7 @@ fn collect_missing(c: &Core, defined: &HashSet<&str>, out: &mut BTreeSet<String>
     while let Some(c) = stack.pop() {
         match c {
             Core::G(g) => {
-                if !defined.contains(g.as_str()) {
+                if !defined.contains(g.as_str()) && !g.starts_with(UNKNOWN) {
                     out.insert(g.clone());
                 }
             }
@@ -450,7 +557,18 @@ fn refs(t: &Term, bound: &HashSet<String>, overloads: &std::collections::BTreeMa
             }
             refs(b, &bd, overloads)
         }
-        Term::Asc(e, _) => refs(e, bound, overloads),
+        Term::Asc(e, ty) => {
+            let mut s = refs(e, bound, overloads);
+            if applied_to(e, "sym").is_some() && *ty != kk("Param") {
+                s.insert(SYMBOL.to_string());
+            }
+            s
+        }
+        Term::Embed(names, b) => {
+            let mut bd = bound.clone();
+            bd.extend(names.iter().map(|(n, _)| n.clone()));
+            refs(b, &bd, overloads)
+        }
         _ => HashSet::new(),
     }
 }

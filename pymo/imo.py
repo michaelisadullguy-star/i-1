@@ -5,23 +5,36 @@ A file is read in the notation chosen by its extension (x.bin.imo, x.hum.imo, x.
 (@bin  @spec  @hum on a line of their own).  Every section is translated to spec statements, the whole program is
 checked by the class checker, and the definitions are run by imo_core (lazy, call-by-need).
 
-A symbol that the program declares and never defines is an UNKNOWN (docs/predicates.md): its class must be a number class, a
-statement about it is simplified by lib/solve.imo, and evaluating it is a run-time error (UnknownError).
+A symbol that the program defines by  (sym "x")  is a FREE PARAMETER (docs/predicates.md §2): its class must be a number class, a
+statement about it is simplified by lib/solve.imo, and its value cannot be demanded (DemandError).  A symbol defined by  (unknown "x")
+is a placeholder: demanding it ends the run with  x unknown  (PlaceholderError).  A declaration with no definition is an error.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import imo_core
-from imo_core import Th, done, to_bool, to_list, to_pair, stream_nth, list_value, run_big
+from imo_core import Th, done, to_bool, to_list, to_pair, stream_nth, list_value, run_big, CONS_TH, NIL_TH
 import syntax, layers, hum, quote
-from imotypes import ImoTypeError, Checker, UnknownError
+from imotypes import ImoTypeError, Checker, DemandError, PlaceholderError, applied_to, base_name, chain, K, PROP, PARAM
+from base_b import val as value_of
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SYMBOL = '((sym …) in …)'                     # stands for an ascribed name in the estimate of _free
+
 def _manifest():
     """the prelude files, in loading order: lib/MANIFEST (one file name per line, ⍝ starts a comment) — the list every core shares"""
     with open(os.path.join(ROOT, 'lib', 'MANIFEST'), encoding='utf-8', newline='') as f:
         names = [ln.strip() for ln in f.read().split('\n')]
     return [os.path.join(ROOT, 'lib', n) for n in names if n and not n.startswith('⍝')]
 PRELUDE = _manifest()
+QUOTE, EMBED = '<quote>', '<embed>'           # the 'files' of the statements the checker adds: the table of definitions, embedded symbols
+
+def text_of(v):
+    """a 𝕊 value -> python str"""
+    out, r = [], v(CONS_TH)(NIL_TH)
+    while r[0] == 'C':
+        n, m = to_pair(r[1].force()); a, b = value_of(to_list(n)), value_of(to_list(m))
+        out.append(chr((a[0] * b[0] + a[1] * b[1]) // (b[0] ** 2 + b[1] ** 2))); r = r[2].force()(CONS_TH)(NIL_TH)
+    return ''.join(out)
 
 class Program:
     def __init__(self, doc1=None, doc2=None):
@@ -34,6 +47,7 @@ class Program:
         self.statements = []          # (file, statement, trusted)
         self.checker = Checker()
         self.checker.overloads = self.doc2.overload_table()
+        self.checker.human = self.hum_name
         self.resolved = []
         self.errors = []
         self.machine = None
@@ -74,37 +88,74 @@ class Program:
 
     def check(self, collect=False):
         self.errors, self.resolved = [], []
-        self.statements = [x for x in self.statements if x[0] != '<quote>']
-        self._unknowns()
+        self.statements = [x for x in self.statements if x[0] not in (QUOTE, EMBED)]
+        self._free()
+        C, out = self.checker, []
         for fname, st, trusted in self.statements:
+            C.embedded = []
             try:
-                self.resolved.append(self.checker.check_statement(st, trusted))
+                r = C.check_statement(st, trusted)
+                for n, D in C.embedded:                  # the symbols of its embedded declarations are declared in front of it
+                    for s in (('decl', n, D), ('def', n, [], ('app', ('var', 'sym'), [('str', base_name(n))]))):
+                        out.append((EMBED, s, False)); self.resolved.append(s)
             except ImoTypeError as e:
                 what = st[1] if st[0] in ('def', 'decl') else syntax.pp_statement(st)
                 if not collect: raise ImoTypeError(f"{os.path.basename(fname)}: {what}: {e}")
                 self.errors.append((fname, what, str(e)))
-                self.resolved.append(None)
-        self.checker.settle_taint([(r[1], r[2], r[3]) for (f, st, t), r in zip(self.statements, self.resolved)
-                                   if not t and r is not None and r[0] == 'def'])
+                r = None
+            out.append((fname, st, trusted)); self.resolved.append(r)
+        self.statements = out
+        order = {st[1]: k for k, (f, st, t) in reversed(list(enumerate(out))) if st[0] == 'decl' and st[1] in C.free}
+        C.free = {n: C.free[n] for n in sorted(C.free, key=lambda n: order.get(n, len(out)))}         # in declaration order
+        C.settle_taint([(r[1], r[2], r[3]) for (f, st, t), r in zip(self.statements, self.resolved)
+                        if not t and r is not None and r[0] == 'def'])
+        if not self.errors: self._ground_main(collect)
         if not self.errors: self._codes()
         if not self.errors and any(r is not None and r[0] == 'def' and quote.Quoter.has_quote(r[3]) for r in self.resolved):
             self._quote()
         return self.errors
 
-    def _unknowns(self):
-        """the unknowns (declared by the program, defined nowhere), in declaration order, and a first estimate of which program
-        definitions need their values (refined after checking: Checker.settle_taint)"""
+    def _ground_main(self, collect):
+        """main is evaluated, so its value may not need that of a free parameter (docs/spec, Definition 13.3): a main about one is a statement"""
+        C = self.checker
+        if not C.taint.get('main'): return
+        body = next(r for (f, st, t), r in zip(self.statements, self.resolved) if not t and r[0] == 'def' and r[1] == 'main')
+        seen, todo = set(), [(body[3], frozenset(body[2]))]
+        defs = {r[1]: r for (f, st, t), r in zip(self.statements, self.resolved) if not t and r[0] == 'def'}
+        found = None
+        while todo and found is None:                    # the first free parameter that its value needs
+            t, bound = todo.pop(0)
+            if t[0] == 'var' and t[1] not in bound and t[1] not in seen:
+                seen.add(t[1])
+                if t[1] in C.free: found = t[1]
+                elif C.taint.get(t[1]): todo.append((defs[t[1]][3], frozenset(defs[t[1]][2])))
+            elif t[0] == 'app': todo += [(x, bound) for x in [t[1]] + t[2]]
+            elif t[0] == 'lam': todo.append((t[2], bound | {p[0] for p in t[1]}))
+        fname = next(f for f, st, t in self.statements if not t and st[0] == 'def' and st[1] == 'main')
+        e = (f"its value needs the free parameter {self.hum_name(found)}, which has no value: a main about a free parameter is a "
+             f"statement (class Prop), not a {syntax.show_type(C.sigs['main'][0])}")
+        if not collect: raise ImoTypeError(f"{os.path.basename(fname)}: main: {e}")
+        self.errors.append((fname, 'main', e))
+
+    def _free(self):
+        """before checking: what the program defines, which of its names are free parameters (defined by sym, of a class other than
+        Param), which it declares and never defines, and a first estimate of which definitions need the value of a free parameter
+        (refined after checking: Checker.settle_taint)"""
         C = self.checker
         defined = {st[1] for f, st, t in self.statements if st[0] == 'def'}
-        order = []
+        classes, C.free, C.program, C.undefined, C.taint = {}, {}, {}, set(), {}
         for f, st, trusted in self.statements:
-            if st[0] == 'decl' and not trusted and st[1] not in defined and st[1] not in order:
-                r = st[2]
-                while r[0] == 'K' and r[1] == '→': r = r[2][1]
-                if r not in (('K', '𝒦', ()), ('K', '𝒮', ())): order.append(st[1])
-        C.unknowns = {n: None for n in order}
+            if st[0] != 'decl' or trusted: continue
+            classes.setdefault(st[1], st[2])
+            if st[1] not in defined and chain(st[2])[1] not in (K('𝒦'), K('𝒮')): C.undefined.add(st[1])
         user = [(st[1], st[2], st[3]) for f, st, t in self.statements if st[0] == 'def' and not t]
-        C.user_defined = {n for n, _, _ in user}
+        for n, ps, body in user:
+            C.program[n] = (classes.get(n), C.program.get(n, (None, 0))[1] + 1)
+        for n, c in classes.items():                     # in declaration order
+            if any(m == n and applied_to(b, 'sym') is not None for m, _, b in user) and c != PARAM: C.free[n] = None
+        for f, st, t in self.statements:                 # (the definition of a library name counts: the program's is then its second)
+            if t and st[0] == 'def' and st[1] in C.program: C.program[st[1]] = (C.program[st[1]][0], C.program[st[1]][1] + 1)
+        C.program = {n: v for n, v in C.program.items() if v[0] is not None}
         def refs(t, bound, out):
             tag = t[0]
             if tag == 'var':
@@ -113,31 +164,33 @@ class Program:
                 refs(t[1], bound, out)
                 for a in t[2]: refs(a, bound, out)
             elif tag == 'lam': refs(t[2], bound | {p[0] for p in t[1]}, out)
-            elif tag == 'asc': refs(t[1], bound, out)
+            elif tag == 'asc':
+                if applied_to(t[1], 'sym') is not None and t[2] != PARAM: out.add(SYMBOL)
+                refs(t[1], bound, out)
+            elif tag == 'embed': refs(t[2], bound | {n for n, _ in t[1]}, out)
             return out
-        uses = {n: refs(b, frozenset(ps), set()) for n, ps, b in user}
-        tainted, changed = set(order), True
+        uses = {n: refs(b, frozenset(ps), set()) for n, ps, b in user if n not in C.free}
+        tainted, changed = set(C.free) | {SYMBOL}, True
         while changed:
             changed = False
             for n, u in uses.items():
                 if n not in tainted and u & tainted: tainted.add(n); changed = True
-        C.raw_taint = tainted - set(order)
-        C.taint = {}
+        C.raw_taint = tainted - set(C.free)
 
     def _codes(self):
         """program-local codes (doc 1 format) for the program's own symbols, assigned when the program is checked and in a fixed
-        order — the unknowns first, in declaration order (solutions list them so), then the other symbols in declaration order.
+        order — the free parameters first, in declaration order (solutions list them so), then the other symbols in declaration order.
         Codes of statements name symbols by these numbers, so a re-spelled program (translate --to spec) names them as the
         original did; a bin program brings its codes in its local table."""
-        order = list(self.checker.unknowns)
+        order = list(self.checker.free)
         order += [st[1] for f, st, t in self.statements if not t and st[0] == 'decl' and st[1] != quote.ENV and st[1] in self.checker.sigs]
         for n in order: self.doc1.code(n, True)
 
     def hum_name(self, spec):
-        """the human name of a spec symbol (reverse doc 2; a symbol of the program is its own name)"""
+        """the human name of a spec symbol (reverse doc 2; a symbol of the program is its own name, and x‹D› is x)"""
         for e in self.doc2.entries:
             if e['role'] in ('value', 'infixl', 'infixr', 'infix', 'prefix') and spec in e['rhs']: return e['hum']
-        return spec
+        return base_name(spec)
 
     def _quote(self):
         """replace every statement φ by  simplify′ ε⌜⌝ ⌜φ⌝  and add the table of definitions (pymo/quote.py)"""
@@ -151,18 +204,21 @@ class Program:
         # (translate --to bin) then declares it before its first use
         at = next((k for k, (f, st, trusted) in enumerate(self.statements) if not trusted), len(self.statements))
         for k, st in enumerate((('decl', quote.ENV, ('K', '𝔏', (('K', '𝔓', (('K', '𝔇', ()), ('K', '𝔔', ()))),))), ('def', quote.ENV, [], tab))):
-            self.statements.insert(at + k, ('<quote>', st, False)); self.resolved.insert(at + k, st)
+            self.statements.insert(at + k, (QUOTE, st, False)); self.resolved.insert(at + k, st)
 
     def build(self):
-        defs = [syntax.erase_def(s[1], s[2], s[3]) for s in self.resolved if s[0] == 'def']
-        unknowns = list(self.checker.unknowns)
+        free = list(self.checker.free)
+        defs = [syntax.erase_def(s[1], s[2], s[3]) for s in self.resolved if s[0] == 'def' and s[1] not in self.checker.free]
         idle = ('A', ('L', ('V', 1)), ('L', ('V', 1)))           # a closed placeholder (not a λ, so its value is a thunk)
-        self.machine = imo_core.Machine(defs + [(n, idle) for n in unknowns])
-        for n in unknowns:                                       # an unknown has no value: forcing it is an error
-            def boom(n=n, h=self.hum_name(n)):
-                raise UnknownError(f"{h} is an unknown (it is declared and never defined, so it has no value); "
-                                   f"use it in a statement — a relation such as {h} == 1 — which is simplified, not evaluated")
+        self.machine = imo_core.Machine(defs + [(n, idle) for n in free])
+        for n in free:                                           # a free parameter has no value: forcing it is an error
+            def boom(h=self.hum_name(n)):
+                raise DemandError(f"{h} is a free parameter, so it has no value; use it in a statement — a relation such as "
+                                  f"{h} == 1 — which is simplified, not evaluated")
             self.machine.G[n].f = boom
+        if 'unknown' in self.machine.G:                          # the primitive  unknown  (lib/param.imo): the end of the run
+            def unknown(s): raise PlaceholderError(f"{text_of(s.force())} unknown")
+            self.machine.override('unknown', unknown)
         return self.machine
 
     def val(self, name): return self.machine.val(name)

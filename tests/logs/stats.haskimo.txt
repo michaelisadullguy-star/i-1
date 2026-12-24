@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  statistics: 640/640 tests (11.7s)
+
+640/640 passed  (11.7s)

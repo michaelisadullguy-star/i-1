@@ -1,7 +1,7 @@
 # syntax.R -- the SPEC notation reader of i-1 (port of schimo/src/syntax.rkt).
 # spec text -> statements:  SDef name params body | SDecl name type | SFact term.
 # Terms are lists with a tag in the first place: list("TNum", s) list("TChr", c) list("TStr", s) list("TVar", n) list("TApp", f, args) list("TLam", ps, body)
-# list("TAsc", e, ty) list("TQuote", e, loc).  Classes: list("K", name, args), list("V", name), list("F").  The runtime term (de Bruijn):
+# list("TAsc", e, ty) list("TQuote", e, loc) list("TEmbed", names, e): an embedded declaration [{(sym "x") in D, …}] φ, names a list of list(name, class).  Classes: list("K", name, args), list("V", name), list("F").  The runtime term (de Bruijn):
 # list("CV", k) list("CL", b) list("CA", f, x) list("CG", g).
 
 K_ <- function(name, args = list()) list("K", name, args)
@@ -243,13 +243,46 @@ num_ast <- function(s) {
   }
 }
 
+# the text of a string literal, as written or as the binary notation writes it; NULL for any other term
+lit_char <- function(c) {
+  if (c[[1L]] == "TChr") return(c[[2L]])
+  if (c[[1L]] == "TApp" && identical(c[[2L]], list("TVar", "𝕔")) && length(c[[3L]]) == 1L && c[[3L]][[1L]][[1L]] == "TNum") {
+    s <- c[[3L]][[1L]][[2L]]
+    if (contains_sub(s, ".")) return(NULL)
+    z <- val_digits(rev(utf8ToInt(s) - 48L))
+    if (z[[2L]] == 0 && z[[1L]] >= 0 && z[[1L]] <= 1114111) return(as.integer(z[[1L]]))
+  }
+  NULL
+}
+str_literal <- function(t) {
+  out <- ""
+  repeat {
+    if (t[[1L]] == "TStr") return(paste0(out, t[[2L]]))
+    if (t[[1L]] == "TVar" && t[[2L]] %in% c("⊘", "hum:nil")) return(out)
+    if (!(t[[1L]] == "TApp" && t[[2L]][[1L]] == "TVar" && t[[2L]][[2L]] %in% c("∷", "hum:cons") && length(t[[3L]]) == 2L)) return(NULL)
+    n <- lit_char(t[[3L]][[1L]])
+    if (is.null(n)) return(NULL)
+    out <- paste0(out, cp_string(n)); t <- t[[3L]][[2L]]
+  }
+}
+# the argument of (f a), f by its spec or its human name; NULL when t is not of that form
+applied_to <- function(t, f) if (t[[1L]] == "TApp" && t[[2L]][[1L]] == "TVar" && length(t[[3L]]) == 1L && (t[[2L]][[2L]] == f || t[[2L]][[2L]] == paste0("hum:", f))) t[[3L]][[1L]] else NULL
+# The primitive  unknown  (lib/param.imo; rule (unknown), docs/spec §10.1): the checker allows it only on the literal of a declared name, so every (unknown "x") is a global of its own,
+# unknown_g x, whose value is the error  x unknown.
+unknown_g <- "unknown "
+
 # scope: the binders in scope, a character vector, innermost FIRST
 erase <- function(scope, t) switch(t[[1L]],
   TNum = num_ast(t[[2L]]),
   TChr = num_ast(int_numeral_text(t[[2L]])),
   TStr = list("CT", str_cps(t[[2L]])),
   TVar = { idx <- match(t[[2L]], scope); if (is.na(idx)) CG_(t[[2L]]) else CV_(idx) },
-  TApp = { acc <- erase(scope, t[[2L]]); for (a in t[[3L]]) acc <- CA_(acc, erase(scope, a)); acc },
+  TApp = {
+    a <- applied_to(t, "unknown"); x <- if (!is.null(a) && !("unknown" %in% scope)) str_literal(a) else NULL
+    if (!is.null(x)) return(CG_(paste0(unknown_g, x)))
+    acc <- erase(scope, t[[2L]]); for (a in t[[3L]]) acc <- CA_(acc, erase(scope, a))
+    acc
+  },
   TLam = {
     ps <- t[[2L]]; scope2 <- scope
     for (p in ps) scope2 <- c(p[[1L]], scope2)
@@ -258,6 +291,7 @@ erase <- function(scope, t) switch(t[[1L]],
     body
   },
   TAsc = erase(scope, t[[2L]]),
+  TEmbed = erase(scope, t[[3L]]),
   TQuote = erase(scope, t[[2L]]))
 
 erase_def <- function(name, params, body) {
@@ -287,7 +321,7 @@ pp_term <- function(t) switch(t[[1L]],
     p <- vapply(t[[2L]], function(e) if (!is.null(e[[2L]])) paste0(e[[1L]], " ∶ ", pp_type(e[[2L]])) else e[[1L]], "")
     paste0("(", paste(p, collapse = " "), " ↦ ", pp_term(t[[3L]]), ")")
   },
-  TAsc = pp_term(t[[2L]]), TQuote = pp_term(t[[2L]]))
+  TAsc = pp_term(t[[2L]]), TEmbed = pp_term(t[[3L]]), TQuote = pp_term(t[[2L]]))
 pp_statement <- function(s) switch(s[[1L]],
   SDef = paste0(paste(c(s[[2L]], unlist(s[[3L]])), collapse = " "), " ≔ ", pp_term(s[[4L]])),
   SDecl = paste0(s[[2L]], " ∶ ", pp_type(s[[3L]])),
@@ -305,5 +339,6 @@ repr_term <- function(t) {
     TApp = tup(c("'app'", repr_term(t[[2L]]), paste0("[", paste(vapply(t[[3L]], repr_term, ""), collapse = ", "), "]"))),
     TLam = tup(c("'lam'", paste0("[", paste(vapply(t[[2L]], function(e) tup(c(py_repr(e[[1L]]), if (!is.null(e[[2L]])) repr_ty(e[[2L]]) else "None")), ""), collapse = ", "), "]"), repr_term(t[[3L]]))),
     TAsc = tup(c("'asc'", repr_term(t[[2L]]), repr_ty(t[[3L]]))),
+    TEmbed = tup(c("'embed'", "[]", repr_term(t[[3L]]))),
     TQuote = tup(c("'quote'", repr_term(t[[2L]]))))
 }

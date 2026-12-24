@@ -1,0 +1,7 @@
+-- the declarations of free parameters: independent, embedded, a specification, the universal domain, an ascribed name
+x in \RR := sym "x"
+c in \ZZ := 5
+n in Param := sym "any name"
+y in \NN := unknown "y"
+main in List(Prop) := [x^2 == 6, [{(sym "x") in \QQ}] x^2 == 6, [{(sym "b") in \RR, (sym "a") in \RR}] a + b == 3 and a - b == 1,
+  [{sym "k"}] k^2 == -1, [{(sym "c") in \NN}] c lt 3, ((sym "x") in \QQ)^2 == 4, [{(sym "x") in \RR}] x == 1, true or y == 1]

@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  lists, folds, scans, sorting, searching, combinatorics: 350/350 tests (2.1s)
+
+350/350 passed  (2.1s)

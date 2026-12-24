@@ -593,7 +593,7 @@ fn term_arity(ps: &[String], body: &Term) -> u32 {
     fn lams(t: &Term) -> u32 {
         match t {
             Term::Lam(ps, b) => ps.len() as u32 + lams(b),
-            Term::Asc(e, _) | Term::Quote(e, _) => lams(e),
+            Term::Asc(e, _) | Term::Embed(_, e) | Term::Quote(e, _) => lams(e),
             _ => 0,
         }
     }
@@ -720,7 +720,7 @@ fn call_prim(p: Prim, held: &Caps, prim_v: &V, first: V, conts: &mut Vec<Cont>, 
 
 impl Machine {
     /// link the definitions (a global that is used and not defined is an error when it is evaluated); `extra` are globals given
-    /// as ready values (the unknowns, whose value is an error)
+    /// as ready values (the free parameters and the placeholders, whose value is an error)
     pub fn build(defs: Vec<(String, Source)>, extra: Vec<(String, V)>) -> Machine {
         let mut globals: HashMap<String, V> = HashMap::new();
         // the ready values first (they win over a definition of the same name), then the placeholders: definitions refer to each

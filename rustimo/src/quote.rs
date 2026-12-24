@@ -1,13 +1,13 @@
 //! quote.rs -- the compiler side of statements (port of haskimo/src/I1/Quote.hs and pymo/quote.py).  A statement — a relation on ℝ[i],
-//! a relation or predicate about an unknown, a connective with a statement operand (types.rs marks them Quote φ …) — is simplified
+//! a relation or predicate about a free parameter, a connective with a statement operand (types.rs marks them Quote φ …) — is simplified
 //! from DEFINITIONS whenever it is evaluated or output, so its checked term φ is replaced by a term that builds φ's CODE at run time:
 //!
 //!     numeral / Char / String / closed number or Boolean     (𝔮ⁿ value)       — decided directly (a subset of ℚ[i] or 𝔹)
 //!     symbol                                                (𝔮ˢ code)        — its doc 1 code (a numeral; a local code for the program's own symbols)
-//!     unknown x (declared, never defined)                   (𝔮ˢ code of x)   — program-local codes, numbered in DECLARATION order
+//!     free parameter x (x ≔ (sym "x"), or x‹D›)             (𝔮ˢ code of x)   — program-local codes, numbered in DECLARATION order
 //!     application, λ, bound variable                        (𝔮ᵃ f a) (𝔮ˡ b) (𝔮ᵛ k)   — de Bruijn indices
-//!     a variable bound outside φ, not a number              (𝔮ᵛ k) with k beyond φ's binders: an unknown, the same for every use
-//!     a variable bound outside φ, of class Ω                its value (a statement IS its code)
+//!     a variable bound outside φ, not a number              (𝔮ᵛ k) with k beyond φ's binders: any value, the same for every use
+//!     a variable bound outside φ, of class Ω or Cls D       its value (a statement or a set IS its code)
 //!     prop b, decide φ, ∧Ω ∨Ω ¬Ω ⇒Ω ⇔Ω                       transparent: the code of b or φ, and the plain connectives ∧ ∨ ¬ ⇒ ⇔
 //!
 //! and the statement becomes  (simplify′ ε⌜⌝ ⌜φ⌝)  where  ε⌜⌝  is one table, for the whole program, of (code, ⌜definition⌝).
@@ -31,7 +31,7 @@ pub struct Quoter<'a> {
     defs: HashMap<String, (Vec<String>, Term, Ty)>,
     /// prelude symbol -> (params, body)
     prelude: HashMap<String, (Vec<String>, Term)>,
-    unknowns: Vec<(String, i64)>,
+    free: Vec<(String, i64)>,
     /// definitions that contain a statement
     stmt: HashSet<String>,
 }
@@ -65,6 +65,9 @@ pub fn mk_quoter<'a>(c: &'a Checker, sts: &[(bool, Option<&Stmt>)], d0: &Doc1) -
     let mut prelude = HashMap::new();
     for (trusted, st) in sts {
         if let Some(Stmt::Def(n, ps, b)) = *st {
+            if c.is_free(n) {
+                continue;
+            }
             if !*trusted {
                 let cls = c.sigs.get(n).and_then(|v| v.first().cloned()).unwrap_or_else(|| kk("?"));
                 defs.insert(n.clone(), (ps.clone(), b.clone(), cls));
@@ -73,13 +76,13 @@ pub fn mk_quoter<'a>(c: &'a Checker, sts: &[(bool, Option<&Stmt>)], d0: &Doc1) -
             }
         }
     }
-    let unknowns: Vec<(String, i64)> = c.unknowns.iter().filter_map(|(n, k)| k.map(|k| (n.clone(), k))).collect();
+    let free: Vec<(String, i64)> = c.free.iter().filter_map(|(n, k)| k.map(|k| (n.clone(), k))).collect();
     let mut d1 = d0.clone();
-    for (n, _) in &unknowns {
+    for (n, _) in &free {
         d1.code(n, true)?;
     }
     let stmt: HashSet<String> = defs.iter().filter(|(_, (_, b, _))| has_quote(b)).map(|(n, _)| n.clone()).collect();
-    Ok((Quoter { c, defs, prelude, unknowns, stmt }, d1))
+    Ok((Quoter { c, defs, prelude, free, stmt }, d1))
 }
 
 impl<'a> Quoter<'a> {
@@ -90,7 +93,7 @@ impl<'a> Quoter<'a> {
     }
 
     fn need(&self, st: &mut QS, name: &str) {
-        if (self.defs.contains_key(name) || self.prelude.contains_key(name) || self.unknowns.iter().any(|(n, _)| n == name))
+        if (self.defs.contains_key(name) || self.prelude.contains_key(name) || self.free.iter().any(|(n, _)| n == name))
             && !st.needed.iter().any(|n| n == name)
         {
             st.needed.push(name.to_string());
@@ -134,13 +137,13 @@ impl<'a> Quoter<'a> {
                     if self.is_value_class(Some(oc)) {
                         return Ok(app("𝔮ⁿ", vec![t.clone()]));
                     }
-                    if self.c.is_prop(oc) {
+                    if self.c.is_prop(oc) || self.c.set_elem(oc).is_some() {
                         return Ok(app("code_rd", vec![t.clone()]));
                     }
                     let pos = outer.iter().position(|(m, _)| m == n).unwrap_or(0);
                     return Ok(app("𝔮ᵛ", vec![nat(names.len() + 1 + pos)]));
                 }
-                if self.unknowns.iter().any(|(m, _)| m == n) {
+                if self.free.iter().any(|(m, _)| m == n) {
                     self.need(st, n);
                     let cd = self.code(st, n)?;
                     return Ok(app("𝔮ˢ", vec![cd]));
@@ -153,13 +156,29 @@ impl<'a> Quoter<'a> {
                     return Ok(app("𝔮ⁿ", vec![t.clone()]));
                 }
                 if let Some((_, _, dcls)) = self.defs.get(n) {
-                    if self.is_value_class(Some(dcls)) && !self.stmt.contains(n) && !self.c.unknownish(n) {
+                    if self.is_value_class(Some(dcls)) && !self.stmt.contains(n) && !self.c.needs_free(n) {
                         return Ok(app("𝔮ⁿ", vec![t.clone()]));
                     }
                 }
                 self.need(st, n);
                 let cd = self.code(st, n)?;
                 Ok(app("𝔮ˢ", vec![cd]))
+            }
+            // a placeholder: no code, so whoever reads it demands it
+            Term::App(f, _) if **f == var("unknown") => Ok(t.clone()),
+            // (setb x φ) binds x: the code of φ is a λ-code
+            Term::App(f, args) if **f == var("setb") && args.len() == 2 && self.binds(&args[0], &names) => {
+                let s = match &args[0] {
+                    Term::Var(s) => s,
+                    _ => unreachable!(),
+                };
+                self.need(st, s);
+                let mut inner = ib.to_vec();
+                inner.push((s.clone(), self.c.sigs.get(s).and_then(|v| v.first().cloned())));
+                let body = self.q(st, &args[1], &inner, outer, typed)?;
+                let head = self.q(st, f, ib, outer, typed)?;
+                let cd = self.code(st, s)?;
+                Ok(app("𝔮ᵃ", vec![app("𝔮ᵃ", vec![head, app("𝔮ˢ", vec![cd])]), app("𝔮ˡ", vec![body])]))
             }
             Term::App(f, args) => {
                 if typed {
@@ -202,12 +221,16 @@ impl<'a> Quoter<'a> {
                 }
                 Ok(o)
             }
-            Term::Asc(..) => parse_err("a statement cannot be written as a code: asc"),
+            Term::Asc(..) | Term::Embed(..) => parse_err("a statement cannot be written as a code: asc"),
         }
     }
 
+    fn binds(&self, t: &Term, names: &[&str]) -> bool {
+        matches!(t, Term::Var(s) if self.free.iter().any(|(m, _)| m == s) && !names.contains(&s.as_str()))
+    }
+
     fn definition_code(&self, st: &mut QS, name: &str) -> R<Term> {
-        if let Some((_, k)) = self.unknowns.iter().find(|(n, _)| n == name) {
+        if let Some((_, k)) = self.free.iter().find(|(n, _)| n == name) {
             let cd = self.code(st, "𝔲")?;
             let kn = numeral(&to_digits(&(crate::bigint::Int::from_i64(*k), crate::bigint::Int::zero())));
             return Ok(app("𝔮ᵃ", vec![app("𝔮ˢ", vec![cd]), app("𝔮ⁿ", vec![Term::Num(kn)])]));
@@ -244,12 +267,24 @@ impl<'a> Quoter<'a> {
         parse_err(format!("no definition for {} to write as a code", name))
     }
 
-    /// replace every statement φ by  simplify′ ε⌜⌝ ⌜φ⌝
+    /// is the quoted term a set (class Cls D), not a statement?
+    fn is_set_term(&self, t: &Term) -> bool {
+        match t {
+            Term::App(f, _) => match &**f {
+                Term::Var(h) if SETS.contains(&h.as_str()) => h != "∈ᶜ",
+                Term::Var(h) => self.defs.get(h).map_or(false, |(_, _, c)| self.c.set_elem(&chain(c).1).is_some()),
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    /// replace every statement φ by  simplify′ ε⌜⌝ ⌜φ⌝, every set S by  set′ ε⌜⌝ ⌜S⌝
     pub fn quote_replace(&self, st: &mut QS, t: &Term) -> R<Term> {
         match t {
             Term::Quote(e, loc) => {
                 let cd = self.q(st, e, &[], loc, true)?;
-                Ok(app("simplify′", vec![var(ENV_NAME), cd]))
+                Ok(app(if self.is_set_term(e) { "set′" } else { "simplify′" }, vec![var(ENV_NAME), cd]))
             }
             Term::App(f, args) => {
                 let f2 = self.quote_replace(st, f)?;
@@ -275,12 +310,13 @@ impl<'a> Quoter<'a> {
             entries.push((name, app("⊗", vec![cd, dc])));
             k += 1;
         }
-        let unk_names: Vec<&str> = self.unknowns.iter().map(|(n, _)| n.as_str()).collect();
+        let unk_names: Vec<&str> = self.free.iter().map(|(n, _)| n.as_str()).collect();
         let mut first: Vec<(usize, Term)> = entries
             .iter()
             .filter_map(|(n, e)| unk_names.iter().position(|u| *u == n.as_str()).map(|i| (i, e.clone())))
             .collect();
-        first.sort_by_key(|(i, _)| *i); // stable
+        // in declaration order, the names that set-builders bind before them: {x in D | x + y == 3} is written so
+        first.sort_by_key(|(i, _)| (!is_binder(unk_names[*i]), *i)); // stable
         let rest = entries.iter().filter(|(n, _)| !unk_names.contains(&n.as_str())).map(|(_, e)| e.clone());
         let all: Vec<Term> = first.into_iter().map(|(_, e)| e).chain(rest).collect();
         let mut out = var("⊘");

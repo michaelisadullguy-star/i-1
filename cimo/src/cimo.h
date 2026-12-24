@@ -65,7 +65,8 @@ Hash *hcopy(Hash *h);
 void hclear(Hash *h);
 
 /* ------------------------------------------------------------------ errors of the host (try/catch with setjmp) */
-enum { E_PARSE = 1, E_UNKNOWN, E_PRINT, E_EVAL, E_CLASS, E_UTF8 };
+/* E_DEMAND: the value of a free parameter was demanded; E_PLACEHOLDER: a definition by `unknown` was (the text is the whole diagnostic: x unknown) */
+enum { E_PARSE = 1, E_DEMAND, E_PLACEHOLDER, E_PRINT, E_EVAL, E_CLASS, E_UTF8 };
 typedef struct Err { int kind; char *msg; } Err;
 typedef struct Handler { jmp_buf jb; struct Handler *prev; } Handler;
 extern Handler *hstack;
@@ -124,13 +125,13 @@ Ty *kk(const char *name);
 int ty_eq(Ty *a, Ty *b);
 int ty_is_k(Ty *t, const char *name);
 
-enum { T_NUM, T_CHR, T_STR, T_VAR, T_APP, T_LAM, T_ASC, T_QUOTE };
+enum { T_NUM, T_CHR, T_STR, T_VAR, T_APP, T_LAM, T_ASC, T_EMBED, T_QUOTE };
 typedef struct Param { const char *name; Ty *ty; } Param;     /* ty may be NULL */
 typedef struct LocEnt { const char *name; Ty *ty; } LocEnt;
 typedef struct Term {
   int tag; const char *s; int c;
   struct Term *f; L *args;      /* App: f applied to args (Term*) */
-  L *ps; struct Term *body;     /* Lam: params (Param*), body; Asc/Quote: body = the term */
+  L *ps; struct Term *body;     /* Lam: params (Param*), body; Asc/Quote: body = the term; Embed ([{(sym "x") in D, …}] φ): names (Param*), φ */
   Ty *ty; L *loc;               /* Asc: class; Quote: LocEnt* list */
 } Term;
 Term *t_num(const char *s);
@@ -140,6 +141,7 @@ Term *t_var(const char *n);
 Term *t_app(Term *f, L *args);
 Term *t_lam(L *ps, Term *body);
 Term *t_asc(Term *e, Ty *ty);
+Term *t_embed(L *names, Term *body);
 Term *t_quote(Term *e, L *loc);
 Term *app_s(const char *f, L *args);       /* (f args) with f a variable */
 int term_eq(Term *a, Term *b);
@@ -168,6 +170,9 @@ char *pp_statement(Stmt *s);
 char *repr_term(Term *t);
 char *hs_show_list_str(L *xs);
 L *parse_statements(const char *text);
+char *str_literal(Term *t);              /* the text of a string literal, as written or as the binary notation writes it; NULL for any other term */
+Term *applied_to(Term *t, const char *f);   /* the argument of (f a), f by its spec or its human name; NULL when t is not of that form */
+#define UNKNOWN_G "unknown "             /* (unknown "x") is a global of its own, UNKNOWN_G x, whose value is the error  x unknown */
 Core *erase(L *scope, Term *t);          /* scope: names, innermost first */
 Core *erase_def(L *params, Term *body);
 
@@ -203,7 +208,7 @@ Hum *mk_hum(Doc2 *d);
 typedef struct HTok { int kind; const char *s; int c; } HTok;          /* kinds: 1 num 2 str 3 chr 4 id 5 op */
 L *lex_hum(const char *line);
 char *show_htok(HTok *t);
-Term *hum_expr_top(Hum *h, L *ts, L **rest);                           /* hum_expr at minprec 0 with an empty scope */
+Term *hum_expr_top(Hum *h, L *ts, L *scope, L **rest);                 /* hum_expr at minprec 0; scope: names */
 L *hum_statements(Hum *h, const char *text);
 const char *spec_name(Hum *h, const char *name);
 int all_bin_chars(const char *s);
@@ -221,10 +226,15 @@ typedef struct Checker {
   Hash *cov;
   Hash *defined;
   Hash *overloads;  /* key -> L of names */
-  L *unknowns;      /* (name, int domain or -1) pairs */
-  Hash *user_defined, *raw_taint, *taint;
+  L *frees;         /* FreeP*: the free parameters, in declaration order */
+  Hash *program;    /* name the program defines -> ProgEnt* */
+  Hash *undefined;  /* names the program declares and nothing defines: an error */
+  L *embedded;      /* (name, Ty*) pairs: the symbols x‹D› built while the current statement is checked, the last first */
+  Hash *human;      /* spec symbol -> its human name (reverse doc 2), set by the program */
+  Hash *raw_taint, *taint;
 } Checker;
-typedef struct Unknown { const char *name; int dom; } Unknown;
+typedef struct FreeP { const char *name; int dom; } FreeP;     /* a free parameter and its domain code (0 ℂ … 6 ℕ; -1: not known yet) */
+typedef struct ProgEnt { Ty *ty; int ndefs; } ProgEnt;         /* the declared class, the number of definitions */
 Checker *new_checker(void);
 Checker *checker_copy(Checker *c);
 Ty *norm(Checker *c, Ty *t);
@@ -237,10 +247,21 @@ void settle_taint(Checker *c, L *defs);
 typedef struct TyTerm { Ty *ty; Term *term; } TyTerm;
 TyTerm synth(Checker *c, L *loc, Term *t);
 Term *fit(Checker *c, Term *term, Ty *got, Ty *want);         /* NULL when it does not fit */
-int unknownish(Checker *c, const char *name);
+int is_free(Checker *c, const char *name);
+int needs_free(Checker *c, const char *name);
+const char *base_name(const char *n);                         /* the name x of a symbol x‹D› or x‹∈D› (any other name is its own) */
+const char *binder_name(const char *x, Ty *d);                /* the symbol x‹∈D› of the name that a set-builder { x in D | φ } binds */
+int is_binder(const char *n);
+const char *c_hum_name(Checker *c, const char *n);
+typedef struct EnvEnt { const char *name, *sym; } EnvEnt;     /* sym NULL: bound by a λ or a parameter */
+Term *elaborate(Checker *c, L *env, Term *t);                 /* env: EnvEnt* */
 int mentions(Checker *c, Term *t, Hash *bound);
 extern const char *rel_r[];
 int is_conn_o(const char *n);
+/* definition sets (lib/sets.imo): a set term is a code, simplified as a statement is */
+int is_set_op(const char *n);                                 /* setb enum enumᴿ ∈ᶜ ∪ᶜ ∩ᶜ ∖ᶜ ∁ᶜ */
+int is_enum_op(const char *n);                                /* enum enumᴿ */
+Ty *set_elem(Checker *c, Ty *t);                              /* the class of the elements of a set class (Cls D); NULL for any other class */
 const char *conn_o_real(const char *n);
 L *sigs_of(Checker *c, const char *n);
 Ty *class_domain_check(Checker *c, Ty *t);
@@ -318,7 +339,9 @@ char *local_table(Program *p);
 Th *program_val(Program *p, const char *n);
 
 /* ------------------------------------------------------------------ output */
-typedef struct Printer { Program *p; const char *mode; int n; } Printer;
+/* aliases: (x‹D›, its name in a text that is read again) pairs; opened: the symbols of the set-builders around the code that is being spelled;
+   renamed: (the symbol that the name of a set-builder in a text is read as, its symbol) pairs, the last first */
+typedef struct Printer { Program *p; const char *mode; int n; L *aliases, *opened, *renamed; } Printer;
 extern const char *MODES[];
 char *show_value(Printer *pr, Th *v, Ty *cls);
 const char *run_main(Program *p, const char *mode0, int n, void (*write)(const char *));   /* n < 0: not given */

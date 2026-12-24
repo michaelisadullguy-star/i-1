@@ -23,11 +23,12 @@ use crate::layers::*;
 use crate::program::Program;
 use crate::syntax::*;
 use crate::types::*;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 pub const MODES: [&str; 3] = ["bin", "spec", "hum"];
 
-pub const UNDETERMINED: &str = "undetermined: this truth value is neither proved nor refuted — a statement that depends on its unknowns, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)";
+pub const UNDETERMINED: &str = "undetermined: this truth value is neither proved nor refuted — a statement that depends on its free parameters, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)";
 
 pub enum Cell {
     Cons(V, V),
@@ -38,6 +39,12 @@ pub struct Printer<'a> {
     pub p: &'a Program,
     pub mode: String,
     pub n: usize,
+    /// the symbols x‹D› of the statement that is being spelled -> their names in a text that is read again
+    local: RefCell<Vec<(String, String)>>,
+    /// the symbols of the set-builders around the code that is being spelled
+    open: RefCell<Vec<String>>,
+    /// the symbol that the name of a set-builder in a text is read as -> its symbol
+    renamed: RefCell<HashMap<String, String>>,
 }
 
 fn esc(q: char, s: &str) -> String {
@@ -59,7 +66,7 @@ fn esc(q: char, s: &str) -> String {
 
 impl<'a> Printer<'a> {
     pub fn new(p: &'a Program, mode: &str, n: usize) -> Printer<'a> {
-        Printer { p, mode: mode.to_string(), n }
+        Printer { p, mode: mode.to_string(), n, local: RefCell::new(vec![]), open: RefCell::new(vec![]), renamed: RefCell::new(HashMap::new()) }
     }
 
     fn m(&self) -> &Machine {
@@ -150,7 +157,15 @@ impl<'a> Printer<'a> {
             _ => return print_err(format!("cannot print a value whose class is not known ({})", show_type(raw))),
         };
         if cls == prop_ty() {
-            return self.statement(v);
+            return self.statement(v, &cls);
+        }
+        if hd == "Cls" {
+            return self.statement(v, &cls); // a set is the code of its set term
+        }
+        if cls == kk("Param") {
+            // a formal name prints as the identifier it spells (bin has only the term)
+            let s = self.text_of(v)?;
+            return Ok(if self.mode == "bin" { format!("(sym \"{}\")", esc('"', &s)) } else { s });
         }
         if self.is_class(raw, "𝕊") || (hd == "𝔏" && !args.is_empty() && c.norm(&args[0]) == kk("𝕮")) {
             let s = self.text_of(v)?;
@@ -246,22 +261,25 @@ impl<'a> Printer<'a> {
     }
 
     // ------------------------------------------------------------ statements (class Ω)
-    fn statement(&self, v: &V) -> R<String> {
+    fn statement(&self, v: &V, cls: &Ty) -> R<String> {
+        self.local.borrow_mut().clear();
+        self.open.borrow_mut().clear();
+        self.renamed.borrow_mut().clear();
         let text = self.spell(v)?;
         if self.hum() {
             Ok(text)
         } else {
-            self.reread(&text)
+            self.reread(&text, cls)
         }
     }
 
-    /// the spec term of a human statement, read in the program's context (unknowns declared): the checker chooses ≐ or ≐ᴿ, inserts
+    /// the spec term of a human statement, read in the program's context (free parameters declared): the checker chooses ≐ or ≐ᴿ, inserts
     /// ⇡ and prop, and marks statements — the marks are dropped, the term is what a reader of the output reads back
-    fn reread(&self, text: &str) -> R<String> {
-        let c = self.c();
+    fn reread(&self, text: &str, want: &Ty) -> R<String> {
         let parsed: R<Term> = (|| {
             let ts = lex_hum(text)?;
-            let (term, rest) = hum_expr(&self.p.hum, &ts, 0, &HashSet::new())?;
+            let own: HashSet<String> = self.local.borrow().iter().map(|(_, a)| a.clone()).collect();
+            let (term, rest) = hum_expr(&self.p.hum, &ts, 0, &own)?;
             if let Some(t) = rest.first() {
                 return parse_err(format!("unexpected {}", show_tok(t)));
             }
@@ -272,11 +290,21 @@ impl<'a> Printer<'a> {
             Err(Err::Parse(e)) => return print_err(format!("the statement {} cannot be read in the human notation ({})", py_repr(text), e)),
             Err(e) => return Err(e),
         };
-        match c.synth(&vec![], &term) {
+        // the names of the symbols x‹D› in the text stand for these symbols
+        let env: HashMap<String, Option<String>> = self.local.borrow().iter().map(|(n, a)| (a.clone(), Some(n.clone()))).collect();
+        let mut own = None; // a checker of its own, for a text that declares symbols
+        let read = if env.is_empty() && !text.contains('{') { Ok(term) } else { own.insert(self.c().clone()).elaborate(&term, &env) };
+        let c = own.as_ref().unwrap_or_else(|| self.c());
+        match read.and_then(|t| c.synth(&vec![], &t)) {
             Err(e) => print_err(format!("the statement {} does not read back in this program: {}", py_repr(text), e)),
-            Ok((cls, t)) => match c.fit(&t, &cls, &prop_ty()) {
-                None => print_err(format!("{} reads back as a {}, not as a statement", py_repr(text), show_type(&cls))),
-                Some(fitted) => Ok(pp_term(&strip_quotes(&fitted))),
+            Ok((cls, t)) => match c.fit(&t, &cls, want) {
+                None => print_err(format!(
+                    "{} reads back as a {}, not as a {}",
+                    py_repr(text),
+                    show_type(&cls),
+                    if *want == prop_ty() { "statement".to_string() } else { show_type(want) }
+                )),
+                Some(fitted) => Ok(pp_term(&rename(&strip_quotes(&fitted), &self.renamed.borrow()))),
             },
         }
     }
@@ -341,10 +369,10 @@ impl<'a> Printer<'a> {
             Ok(Val::CN(x)) => Ok(Node::N(x)),
             Ok(Val::CS(x)) => Ok(Node::S(x)),
             Ok(Val::CA(f, a)) => Ok(Node::A(f, a)),
-            Ok(Val::CL(_)) => Ok(Node::L),
-            Ok(Val::CV(_)) => Ok(Node::Var),
+            Ok(Val::CL(b)) => Ok(Node::L(b)),
+            Ok(Val::CV(k)) => Ok(Node::Var(k)),
             Ok(_) => not_a_code(),
-            Err(Err::Unknown(m)) => Err(Err::Unknown(m)),
+            Err(e @ (Err::Demand(_) | Err::Placeholder(_))) => Err(e),
             Err(_) => not_a_code(),
         }
     }
@@ -403,7 +431,58 @@ impl<'a> Printer<'a> {
                     }
                 }
             }
-            _ => print_err("a statement contains a λ or a bound variable: it has no human spelling yet"),
+            Node::Var(k) => {
+                // the name a set-builder binds: chosen by builder
+                let n = self.open.borrow().len();
+                match val_digits_small(&self.m().to_list(&k)?) {
+                    Some((k, _)) if k >= 1 && k as usize <= n => Ok((hole(n - k as usize), 10, "atom")),
+                    _ => print_err("a statement contains a λ or a bound variable: it has no human spelling yet"),
+                }
+            }
+            Node::L(_) => print_err("a statement contains a λ or a bound variable: it has no human spelling yet"),
+        }
+    }
+
+    /// { x in D | φ }: the bound name is x, or x_2, x_3, … (a name that nothing else in φ has) when φ mentions another x
+    fn builder(&self, args: &[V]) -> R<String> {
+        let (s, body) = match (self.node_of(&args[0])?, self.node_of(&args[1])?) {
+            (Node::S(c), Node::L(b)) => (self.symbol_name(&c)?, b),
+            _ => return print_err("a set-builder without a symbol"),
+        };
+        let d = self.c().sigs.get(&s).and_then(|v| v.first().cloned()).unwrap_or(Ty::F);
+        let base = base_name(&s).to_string();
+        let own = hole(self.open.borrow().len());
+        self.open.borrow_mut().push(s.clone());
+        let phi = self.go(&body, true)?.0;
+        self.open.borrow_mut().pop();
+        if !self.hum() && self.open.borrow().iter().enumerate().any(|(i, o)| *o == s && phi.contains(&hole(i))) {
+            return print_err(format!("a set-builder about {} mentions the {} of the one around it: it has no spec term", base, base));
+        }
+        let (mut x, mut k) = (base.clone(), 1);
+        while has_word(&phi, &x) {
+            k += 1;
+            while k.to_string().contains(['0', '1']) || self.c().sigs.contains_key(&format!("{}_{}", base, k)) {
+                k += 1;
+            }
+            x = format!("{}_{}", base, k);
+        }
+        self.renamed.borrow_mut().insert(binder_name(&x, &d), s);
+        Ok(format!("{{{} in {} | {}}}", x, self.hum_class(&d), phi.replace(&own, &x)))
+    }
+
+    /// the human spelling of a class (reverse doc 2; the last name when there are several: \\CC, not \\R)
+    fn hum_class(&self, c: &Ty) -> String {
+        match c {
+            Ty::K(n, a) => {
+                let e = self.p.doc2.entries.iter().rev().find(|e| e.role == "class" && e.rhs.len() == 1 && e.rhs[0] == *n);
+                let name = e.map_or_else(|| n.clone(), |e| e.hum.clone());
+                if a.is_empty() {
+                    name
+                } else {
+                    format!("{}({})", name, a.iter().map(|x| self.hum_class(x)).collect::<Vec<_>>().join(", "))
+                }
+            }
+            _ => show_type(c),
         }
     }
 
@@ -455,9 +534,18 @@ impl<'a> Printer<'a> {
             let a = self.go(&args[0], true)?;
             return Ok((format!("not {}", par(&a, 4, &[])), 4, "not"));
         }
+        if name == "setb" && k == 2 {
+            return Ok((self.builder(args)?, 10, "atom"));
+        }
+        if ENUM.contains(&name) && k == 1 {
+            let (t, _, _) = self.go(&args[0], false)?;
+            if t.starts_with('[') {
+                return Ok((format!("{{{}}}", &t[1..t.len() - 1]), 10, "atom"));
+            }
+        }
         let sub = FORMULA_ARGS.contains(&name);
         let entry = self.rev_entry(name);
-        let h: String = entry.map_or(name.to_string(), |e| e.hum.clone());
+        let h: String = entry.map_or_else(|| self.own(name), |e| e.hum.clone());
         let role: &str = entry.map_or("value", |e| e.role.as_str());
         let prec = entry.and_then(|e| e.prec).unwrap_or(0);
         if matches!(role, "infixl" | "infixr" | "infix") && k == 2 {
@@ -493,6 +581,25 @@ impl<'a> Printer<'a> {
             as_.push(self.go(a, sub)?.0);
         }
         Ok((format!("{}({})", h, as_.join(", ")), 10, "atom"))
+    }
+
+    /// the text of a symbol of the program: its name, or for x‹D› the name x — when the text is read again, a name nothing else has
+    fn own(&self, name: &str) -> String {
+        let x = base_name(name);
+        if x == name || self.hum() {
+            return x.to_string();
+        }
+        let mut local = self.local.borrow_mut();
+        if let Some((_, a)) = local.iter().find(|(n, _)| n == name) {
+            return a.clone();
+        }
+        let k = (local.len()..).find(|k| {
+            let a = format!("{}_{}", x, k);
+            !self.c().sigs.contains_key(&a) && !local.iter().any(|(_, b)| *b == a)
+        });
+        let a = format!("{}_{}", x, k.unwrap_or(0));
+        local.push((name.to_string(), a.clone()));
+        a
     }
 
     fn list_loop(&self, rest: &V, mut acc: Vec<String>) -> R<Vec<String>> {
@@ -533,8 +640,27 @@ enum Node {
     N(V),
     S(V),
     A(V, V),
-    L,
-    Var,
+    L(V),
+    Var(V),
+}
+
+/// stands for the bound name of the i-th open set-builder in a text that is not finished
+fn hole(i: usize) -> String {
+    char::from_u32(0xE000 + i as u32).unwrap_or('?').to_string()
+}
+
+fn has_word(text: &str, x: &str) -> bool {
+    text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || (c >= '\u{80}' && !('\u{e000}'..'\u{e100}').contains(&c)))).any(|w| w == x)
+}
+
+/// the term t with the symbols m[n] for the symbols n
+fn rename(t: &Term, m: &HashMap<String, String>) -> Term {
+    match t {
+        Term::Var(n) => var(m.get(n).unwrap_or(n)),
+        Term::App(f, args) => Term::App(Box::new(rename(f, m)), args.iter().map(|a| rename(a, m)).collect()),
+        Term::Lam(ps, b) => Term::Lam(ps.clone(), Box::new(rename(b, m))),
+        _ => t.clone(),
+    }
 }
 
 /// text, precedence, kind
@@ -573,11 +699,11 @@ pub fn output_mode(p: &Program, override_: Option<&str>, name: &str) -> String {
     p.notation_of.get(name).cloned().unwrap_or_else(|| "spec".to_string())
 }
 
-/// evaluate `main` and write its output; returns the output notation used.  An unknown whose value is needed is reported
-/// (Err::Print), as an undetermined truth value is.
+/// evaluate `main` and write its output; returns the output notation used.  A free parameter whose value is
+/// demanded is reported (Err::Print), as an undetermined truth value is; a placeholder ends the run (Err::Placeholder).
 pub fn run_main(p: &Program, mode0: Option<&str>, n: Option<usize>, write: &mut dyn FnMut(&str)) -> R<String> {
     match run_main_inner(p, mode0, n, write) {
-        Err(Err::Unknown(m)) => Err(Err::Print(m)),
+        Err(Err::Demand(m)) => Err(Err::Print(m)),
         other => other,
     }
 }

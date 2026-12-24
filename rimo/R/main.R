@@ -139,7 +139,7 @@ query_cmd <- function(cmd, rest) {
   if (length(p$errors) > 0L) { report_errors(p); return(1L) }
   if (cmd == "check") { line(sprintf("ok: %d statements checked", length(user_statements(p)))); return(0L) }
   nm <- spec_name(p$hum, if (is.null(name)) "" else name)
-  r <- tryCatch(if (cmd == "text") sfmt(p$machine, val(p, nm)) else show_name(p, nm, n), host_err = function(e) if (e$kind %in% c("unknown", "print")) e else stop(e))
+  r <- tryCatch(if (cmd == "text") sfmt(p$machine, val(p, nm)) else show_name(p, nm, n), host_err = function(e) if (e$kind %in% c("demand", "print")) e else stop(e))
   if (inherits(r, "host_err")) { line(paste0("error: ", r$msg)); 1L } else { line(r); 0L }
 }
 dispatch <- function(args) {
@@ -157,7 +157,7 @@ real_main <- function(args) {
     }
   }
   code <- withCallingHandlers(tryCatch(dispatch(args),
-    host_err = function(e) { flush_out(); cat(sprintf("rimo: %s\n", e$msg), file = stderr()); 1L },
+    host_err = function(e) { flush_out(); cat(sprintf(if (e$kind == "placeholder") "%s\n" else "rimo: %s\n", e$msg), file = stderr()); 1L },      # (x unknown  is a message of the program)
     bad_utf8 = function(e) { flush_out(); cat(sprintf("rimo: %s\n", conditionMessage(e)), file = stderr()); 1L },
     error = function(e) { flush_out(); cat(sprintf("rimo: internal error: %s\n", conditionMessage(e)), file = stderr()); 1L }), error = trace)
   flush_out()

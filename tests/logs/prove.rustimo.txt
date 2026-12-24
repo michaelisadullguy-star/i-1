@@ -32,4 +32,4 @@ PASS  examples/prove.bin.imo (only 1 0 . space ( ) newline) with lib/prelude.bin
 PASS  the expected answers of the numeric cases agree with floating point 
 PASS  one system: ⊤/⊥ are 1/0 (iverson), or = max = + on truth values, and = min = ×, supp(m + n) = supp m or supp n, union = or of the tests = + on sets — 59 laws evaluated in the language [] 
 
-32/32 passed  (4.6s)
+32/32 passed  (5.5s)

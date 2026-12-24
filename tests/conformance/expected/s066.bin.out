@@ -1,3 +1,1 @@
-.10111111011. ... .1100.
-.111101110. ... .1100.
-.111101110. .. (.111011. .10111111011. .10111111011.)
+error in p1.hum.imo: main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℚ

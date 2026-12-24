@@ -3,8 +3,8 @@
 An element of ℚ[i] is a finite object, and a relation between two of them is decided by evaluation (`docs/axioms.md`, Theorem 2).
 An element of ℝ[i] is different: it is *defined logically* — by a series, a sum, a product, a function applied to an argument — and
 the stream of its approximants never ends.  So a relation between elements of ℝ[i] is decided from their **definitions**, by
-logic, as an algebra system decides an identity between expressions.  Without unknowns the answer is **true or false** — the
-digits 1 and 0; a statement about unknowns (symbols declared and never defined) is simplified to its simplest form instead
+logic, as an algebra system decides an identity between expressions.  Without free parameters the answer is **true or false** — the
+digits 1 and 0; a statement about free parameters (names declared by `x in \RR := sym "x"`) is simplified to its simplest form instead
 (`docs/predicates.md`).  A relation is simplified whenever it is evaluated, or output, so nothing has to be asked for: the relations
 are **predicates** — functions whose value is true, false or undetermined (`docs/predicates.md` §1).
 
@@ -38,16 +38,18 @@ gives the same answers — the whole decision runs inside the language, on numbe
 * Nothing asks for the simplification: a statement is simplified when it is evaluated, printed by `main`, or reached by an output
   request.  The earlier `reduce` no longer exists — a program that writes it gets "undeclared symbol reduce" — and `2 == 3` already is
   the statement false.
+* A relation of ℚ or ℚ[i] can still stand in the code of a statement, for example after a set or a predicate has been opened:
+  `member(2, {n in \ZZ | n gt 1})` becomes `2 gt 1`.  The prover decides it by the same rules as a relation on ℝ[i].
 * Parts of φ that are ℚ[i] numbers or Booleans without a relation on ℝ[i] are **evaluated** — "the subset of ℚ[i] whose
   equality can be determined directly".
-* A variable bound outside φ whose class is not a number (`x in \R |-> x + x == 2 * x`) is an **unknown**: the answer must hold
+* A variable bound outside φ whose class is not a number (`x in \R |-> x + x == 2 * x`) is a **free parameter**: the answer must hold
   for every x.  `x + x == 2 * x` is true and `x == x + 1` is false for every x; `x == 1` is undetermined.
 
 ## 2. How it works
 
 ```mermaid
 flowchart LR
-    S["a statement: a relation on ℝ[i],<br/>or about an unknown …"] -- "class checker (class Prop)" --> Q["quote (pymo/quote.py):<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
+    S["a statement: a relation on ℝ[i],<br/>or about a free parameter …"] -- "class checker (class Prop)" --> Q["quote (pymo/quote.py):<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
     Q --> R["simplify′ ε⌜⌝ ⌜φ⌝<br/>(lib/prove.imo, lib/solve.imo, in the language)"]
     R --> E["expand · normalise · compare ·<br/>certify · combine (min / max)"]
     E --> A["true / false / the simplest form<br/>(decide: ⊤ / ⊥ / ⍰)"]
@@ -58,7 +60,7 @@ flowchart LR
 numeral — so `⊕` is `(𝔮ˢ 1011011)`: in i-1 everything, terms included, is a number.  The compiler only spells: every statement φ
 becomes `(simplify′ ε⌜⌝ ⌜φ⌝)`, where `ε⌜⌝` is one table, for the whole program, of `(code, ⌜definition⌝)` for the program's
 symbols that the codes mention, for the prelude functions defined by series (`exp sin cos sinh cosh log atan`), and `⌜𝔲 k⌝` for
-the unknowns (k the domain).
+the free parameters (k the domain).
 `pymo/mkprove.py` writes the codes the prover dispatches on into `lib/prove.imo` from doc 1 (the test-suite checks they agree).
 
 ## 3. The rules, and why each is sound

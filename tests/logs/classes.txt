@@ -1,0 +1,11 @@
+PASS  the lattice: 18769 pairs of 137 classes — the checker accepts exactly the pairs that fit (subclass facts, equations, variance, one coercion) 
+PASS  overload sets and polymorphism: 168170 probes — the messages are the ones all the cores printed 
+PASS  human operators: 5868 probes — the messages are the ones all the cores printed 
+PASS  no probe is ambiguous: no overload set of the prelude is ambiguous on the classes of the pool 
+PASS  no probe crashed the checker (every message is a message of the checker) 
+PASS  README §7.4 in words: 35 resolutions of human operators give the class that the text says [] 
+PASS  7 combinations that make no sense are refused (no declaration accepts them) [] 
+
+(wall 182s)
+
+7/7 passed  (181.8s)

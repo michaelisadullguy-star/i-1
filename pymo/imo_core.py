@@ -193,6 +193,11 @@ class Machine:
             self.G[name].f = None; self.G[name].v = self.ns[self.fname(name)]
         self.ns['_install'](self.G)
 
+    def override(self, name, f):
+        """a primitive of the machine: the global function `name` of one parameter becomes the Python function f (of a thunk)"""
+        assert self.arity.get(name) == 1, name
+        self.ns[self.Fname(name)] = self.ns[self.fname(name)] = f; self.G[name].v = f
+
     # -- names
     def g(self, name):
         if name not in self.gname:

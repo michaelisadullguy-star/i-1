@@ -56,6 +56,9 @@ D = {
  '∂':'derivative: central differences with h = 2⁻ⁿ','∫':'integral: midpoint rule with n + 1 parts',
  # linalg.imo
  'vadd':'vector sum','vscale':'scalar times vector','dot':'dot product','madd':'matrix sum','transpose':'transpose','mmul':'matrix product','mvec':'matrix times vector','unitv':'unit vector','idm':'identity matrix',
+ 'sym':'the formal name a string spells; x in D := sym "x" declares the free parameter x','unknown':'a placeholder: demanding it ends the run with "x unknown"','=param':'two formal names are the same',
+ 'setb':'{x in D \\| φ}: the elements x of D at which φ is true','enum':'{a, b, …}: the elements of the list','∈ᶜ':'α is an element of S (a statement)','∪ᶜ':'union','∩ᶜ':'intersection',
+ '∖ᶜ':'the elements of the first set that are not in the second','∁ᶜ':'the elements of the class that are not in the set',
  'det':'determinant (exact elimination)','solve':'solution of A x = b (A invertible)','inverse':'inverse matrix',
  # set.imo
  '∈':'membership (a set is its test)','∅ˢ':'the empty set','𝕌':'the universal set','∪':'union','∩':'intersection','∖':'difference','∁':'complement','setof':'the set of the elements of a list','members':'the members of a set among a list',
@@ -110,8 +113,10 @@ listed = {n for _, ns in groups for n in ns}
 for f in imo.PRELUDE:
     names = [n for g, n in decl_order if g == f and n not in listed and (n in rev or n in D) and n in P.doc1.s2b and n in C.sigs]
     if not names: continue
-    head = open(f, encoding='utf-8').readline()
-    title = head.split(':', 1)[1].strip() if ':' in head else os.path.basename(f)
+    src = open(f, encoding='utf-8').read(); head = src.split('\n', 1)[0]
+    made = _re.search(r'^⍝ \w+\.hum\.imo -- (.*?) \(human notation;', src, _re.M)          # a file generated from libsrc/
+    title = made.group(1) if made else head.split(':', 1)[1].strip() if ':' in head else os.path.basename(f)
+    title = _re.sub(r' \((?:docs/spec|specification).*\)$', '', title)
     title = title[0].upper() + title[1:]
     groups.insert(len(groups) - 1, (f"{title} (`lib/{os.path.basename(f)}`)", names))
     listed |= set(names)

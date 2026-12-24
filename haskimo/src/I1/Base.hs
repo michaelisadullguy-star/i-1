@@ -6,7 +6,7 @@
 module I1.Base
   ( GI, gadd, gmul, bGI
   , valDigits, toDigits, numeral, intNumeralText
-  , pyRepr, fmtG, ImoError(..), throwParse, throwUnknown, throwPrint
+  , pyRepr, fmtG, ImoError(..), throwParse, throwDemand, throwPlaceholder, throwPrint
   , splitOn, replaceAll, strip, isPrefixOf', basename, readUtf8
   ) where
 
@@ -18,10 +18,11 @@ import Numeric (showHex)
 import System.IO
 
 -- ---------------------------------------------------------------- errors of the host
--- | The three kinds of error that leave a pure computation as exceptions (the class checker uses Either instead).
+-- | The four kinds of error that leave a pure computation as exceptions (the class checker uses Either instead).
 data ImoError
   = ParseError String      -- ^ a syntax error in a source text (Python: AssertionError / SyntaxError / IndexError)
-  | UnknownError String    -- ^ the value of an unknown (declared, never defined) was needed
+  | DemandError String     -- ^ the value of a free parameter was demanded
+  | PlaceholderError String -- ^ a definition by `unknown` was demanded; the text is the whole diagnostic:  x unknown
   | PrintError String      -- ^ a value cannot be printed
   deriving Show
 
@@ -30,8 +31,11 @@ instance Exception ImoError
 throwParse :: String -> a
 throwParse = throw . ParseError
 
-throwUnknown :: String -> a
-throwUnknown = throw . UnknownError
+throwDemand :: String -> a
+throwDemand = throw . DemandError
+
+throwPlaceholder :: String -> a
+throwPlaceholder = throw . PlaceholderError
 
 throwPrint :: String -> a
 throwPrint = throw . PrintError

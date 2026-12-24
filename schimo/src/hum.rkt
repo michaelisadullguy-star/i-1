@@ -3,7 +3,9 @@
 ;; doc 2 line   <hum symbol> := <rhs> | <rhs> | ...  ; <role>          (⍝ starts a comment)
 ;;   rhs   a spec symbol, or a bin symbol (a numeral such as 11, or .B.)
 ;;   role  class | value | literal | infixl P | infixr P | infix P | prefix P
-;; human statements (one per logical line):  name in Class := expr | name in Class | name(x, y) in A -> B -> C := expr | A subseteq B
+;; human statements (one per logical line):  name in Class := expr | name(x, y) in A -> B -> C := expr | A subseteq B
+;;   name in Class := sym "name"  a free parameter     name in Class := unknown "name"  a placeholder
+;; human terms:  [{(sym "x") in D, sym "y"}] statement  an embedded declaration     {x in D | statement}  {a, b, c}  definition sets
 (require racket/list racket/match racket/set "base.rkt" "syntax.rkt" "layers.rkt")
 (provide (all-defined-out))
 
@@ -131,7 +133,7 @@
          (define op (for/first ([o (in-list two-char-ops)] #:when (starts-with? rest o)) o))
          (cond
            [op (loop (+ i (string-length op)) (cons (h-op op) out))]
-           [(memv c (string->list "-+*/^(),[]")) (loop (+ i 1) (cons (h-op (string c)) out))]
+           [(memv c (string->list "-+*/^(),[]{}|")) (loop (+ i 1) (cons (h-op (string c)) out))]
            [else (parse-err (format "human notation: cannot read ~a" (py-repr (substring cs i (min n (+ i 12))))))]))
        (define (try-ident)
          (if (or (letter? c) (char=? c #\_))
@@ -185,7 +187,7 @@
     (define ln (if (and (contains-sub? ln0 "--") (not (for/or ([c (in-string ln0)]) (char=? c #\")))) (substring ln0 0 (find-sub ln0 "--")) ln0))
     (write-char #\space cur)
     (write-string ln cur)
-    (set! depth (+ depth (- (count ln #\() (count ln #\))) (- (count ln #\[) (count ln #\]))))
+    (set! depth (+ depth (- (count ln #\() (count ln #\))) (- (count ln #\[) (count ln #\])) (- (count ln #\{) (count ln #\}))))
     (when (<= depth 0) (flush!) (set! depth 0)))
   (flush!)
   (reverse out))
@@ -273,6 +275,7 @@
           [(op? (car r1) "]")
            (values (for/fold ([e (var "hum:nil")]) ([a (in-list (reverse items))]) (app "hum:cons" (list a e))) (cdr r1))]
           [else (parse-err "missing ] in list")])]
+       [(op? t "{") (braces h (cdr ts) scope)]
        [(op? t "(")
         (define-values (e r1) (hum-expr h (cdr ts) 0 scope))
         (cond
@@ -294,12 +297,30 @@
           [else
            (define hd (if (or (set-member? scope name) (not (doc2-find (hum-doc h) name '("value")))) (var name) (var (string-append "hum:" name))))
            (cond
+             [(and (pair? r) (h-str? (car r))) (values (TApp hd (list (TStr (h-str-s (car r))))) (cdr r))]     ; sym "x", unknown "x"
              [(and (pair? r) (op? (car r) "("))
               (cond
                 [(and (pair? (cdr r)) (op? (cadr r) ")")) (values (TApp hd '()) (cddr r))]
                 [else (let-values ([(args r2) (call-args h (cdr r) scope)]) (values (TApp hd args) r2))])]
              [else (values hd r)])])]
        [else (parse-err (string-append "unexpected " (show-tok t)))])]))
+
+;; { x in D | φ }, the x of D at which the statement φ is true, is  [{(sym "x") in D}] setb(x, φ);  { a, b, … }  is  enum([a, b, …])
+(define (braces h ts scope)
+  (define-values (set-term r)
+    (cond
+      [(and (pair? ts) (h-id? (car ts)) (pair? (cdr ts)) (h-id? (cadr ts)) (string=? (h-id-s (cadr ts)) "in"))
+       (define x (h-id-s (car ts)))
+       (define-values (c r1) (class-expr h (cddr ts)))
+       (unless (and (pair? r1) (op? (car r1) "|"))
+         (parse-err (format "write  { ~a in <Class> | statement }  for a set,  [{(sym \"~a\") in <Class>}] statement  for an embedded declaration" x x)))
+       (define-values (body r2) (hum-expr h (cdr r1) 0 (set-add scope x)))
+       (values (TEmbed (list (cons x c)) (app "hum:setb" (list (var x) body))) r2)]
+      [else
+       (define-values (items r1) (if (or (null? ts) (op? (car ts) "}")) (values '() ts) (list-items h ts scope)))
+       (values (app "hum:enum" (list (foldr (lambda (a e) (app "hum:cons" (list a e))) (var "hum:nil") items))) r1)]))
+  (unless (and (pair? r) (op? (car r) "}")) (parse-err "missing } in a set"))
+  (values set-term (cdr r)))
 
 (define (list-items h ts scope)
   (let loop ([r ts] [out '()])
@@ -318,6 +339,32 @@
       [(op? (car r1) ")") (values (reverse out2) (cdr r1))]
       [else (parse-err "missing ) in call")])))
 
+;; [{(sym "x") in D, sym "y", …}] φ: a binder in front of a statement, as far to the right as a λ reaches.  Its operand is a syntactic list of
+;; names, each the expression of an independent declaration; a name without a class has the universal domain Code.
+(define (embed-name ts)
+  (unless (and (pair? ts) (h-id? (car ts)) (string=? (h-id-s (car ts)) "sym") (pair? (cdr ts)) (h-str? (cadr ts)))
+    (parse-err "an embedded declaration lists names: [{(sym \"x\") in D, sym \"y\"}] statement"))
+  (values (h-str-s (cadr ts)) (cddr ts)))
+(define (embedded h ts scope)
+  (let loop ([r ts] [names '()])
+    (define-values (name ty r2)
+      (cond
+        [(and (pair? r) (op? (car r) "("))
+         (define-values (x r1) (embed-name (cdr r)))
+         (unless (and (pair? r1) (op? (car r1) ")") (pair? (cdr r1)) (h-id? (cadr r1)) (string=? (h-id-s (cadr r1)) "in"))
+           (parse-err (format "write  (sym \"~a\") in <Class>  in an embedded declaration" x)))
+         (define-values (c r3) (class-expr h (cddr r1)))
+         (values x c r3)]
+        [else (let-values ([(x r1) (embed-name r)]) (values x (kk "Code") r1))]))
+    (define out (cons (cons name ty) names))
+    (cond
+      [(and (pair? r2) (op? (car r2) ",")) (loop (cdr r2) out)]
+      [else
+       (unless (and (pair? r2) (op? (car r2) "}") (pair? (cdr r2)) (op? (cadr r2) "]")) (parse-err "missing }] in an embedded declaration"))
+       (when (null? (cddr r2)) (parse-err "an embedded declaration stands in front of a statement"))
+       (define-values (body r4) (hum-expr h (cddr r2) 0 (for/fold ([s scope]) ([n (in-list out)]) (set-add s (car n)))))
+       (values (TEmbed (reverse out) body) r4)])))
+
 (define (hum-expr h ts minprec scope)
   (when (null? ts) (oob))
   ;; lambda:  x in Class |-> body
@@ -330,6 +377,10 @@
                     (cons (TLam (list (cons name c)) body) r3)))))))
   (cond
     [lam (values (car lam) (cdr lam))]
+    [(and (op? (car ts) "[") (pair? (cdr ts)) (op? (cadr ts) "{")         ; a declaration when a name  sym "x"  follows, else a list of sets
+          (let* ([r (cddr ts)] [n (if (and (pair? r) (op? (car r) "(")) (cdr r) r)])
+            (and (pair? n) (h-id? (car n)) (string=? (h-id-s (car n)) "sym") (pair? (cdr n)) (h-str? (cadr n)))))
+     (embedded h (cddr ts) scope)]
     [else
      (define t0 (car ts))
      (define key (op-key t0))
@@ -391,7 +442,7 @@
         (define-values (cls r3) (class-expr h (cdr r1)))
         (cond
           [(null? r3)
-           (unless (null? params) (parse-err (format "~a: a declaration without := takes no parameters (an unknown is a number)" name)))
+           (unless (null? params) (parse-err (format "~a: a declaration without := takes no parameters" name)))
            (list (SDecl (spec-name h name) cls))]
           [(op? (car r3) ":=")
            (define sc (for/fold ([s (set)]) ([p (in-list params)]) (set-add s p)))

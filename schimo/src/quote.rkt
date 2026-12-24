@@ -1,8 +1,8 @@
 #lang racket/base
 ;; quote.rkt -- the compiler side of statements (port of ocamimo/src/quote.ml and rustimo/src/quote.rs).  A statement — a relation on ℝ[i], a
-;; relation or predicate about an unknown, a connective with a statement operand (types.rkt marks them TQuote) — is simplified from DEFINITIONS
+;; relation or predicate about a free parameter, a connective with a statement operand (types.rkt marks them TQuote) — is simplified from DEFINITIONS
 ;; whenever it is evaluated or output, so its checked term φ is replaced by a term that builds φ's CODE at run time:
-;;   numeral / Char / String / closed number or Boolean  (𝔮ⁿ value);  symbol  (𝔮ˢ code);  unknown x  (𝔮ˢ code of x);
+;;   numeral / Char / String / closed number or Boolean  (𝔮ⁿ value);  symbol  (𝔮ˢ code);  free parameter x  (𝔮ˢ code of x);
 ;;   application, λ, bound variable  (𝔮ᵃ f a) (𝔮ˡ b) (𝔮ᵛ k);  a variable bound outside φ of class Ω  its value;  prop b, decide φ, ∧Ω …  transparent
 ;; and the statement becomes  (simplify′ ε⌜⌝ ⌜φ⌝)  where  ε⌜⌝  is one table, for the whole program, of (code, ⌜definition⌝).
 (require racket/list racket/match racket/set "base.rkt" "syntax.rkt" "layers.rkt" "types.rkt")
@@ -12,7 +12,7 @@
 (define env-name "ε⌜⌝")
 (define transparent '("prop" "decide" "code_rd"))
 
-(struct quoter (c defs prelude unknowns stmt))      ; defs: name -> (list params body class); prelude: name -> (cons params body); unknowns: ((name . k) ...); stmt: hash
+(struct quoter (c defs prelude frees stmt))      ; defs: name -> (list params body class); prelude: name -> (cons params body); frees: ((name . k) ...); stmt: hash
 ;; state: the doc 1 table (codes are given in order of first use) and the symbols whose definitions go into the table
 (struct qs ([doc #:mutable] [needed #:mutable]))
 
@@ -31,16 +31,17 @@
     (when (SDef? st)
       (define n (SDef-name st))
       (cond
+        [(and (not (car e)) (free? c n)) (void)]
         [(not (car e))
          (define cls (let ([l (hash-ref (checker-sigs c) n '())]) (if (pair? l) (car l) (kk "?"))))
          (hash-set! defs n (list (SDef-params st) (SDef-body st) cls))]
         [(member n unfold) (hash-set! prelude n (cons (SDef-params st) (SDef-body st)))])))
-  (define unknowns (for/list ([u (in-list (checker-unknowns c))] #:when (cdr u)) (cons (car u) (cdr u))))
+  (define frees (for/list ([u (in-list (checker-free c))] #:when (cdr u)) (cons (car u) (cdr u))))
   (define d1 (copy-doc1 d0))
-  (for ([u (in-list unknowns)]) (doc1-code d1 (car u) #t))
+  (for ([u (in-list frees)]) (doc1-code d1 (car u) #t))
   (define stmt (make-hash))
   (for ([(n d) (in-hash defs)]) (when (has-quote? (cadr d)) (hash-set! stmt n #t)))
-  (values (quoter c defs prelude unknowns stmt) d1))
+  (values (quoter c defs prelude frees stmt) d1))
 
 (define (q-code st name)
   (define real (let ([e (assoc name conn-o)]) (if e (cdr e) name)))
@@ -48,7 +49,7 @@
   (digits (substring b 1 (- (string-length b) 1))))
 
 (define (need q st name)
-  (when (and (or (hash-has-key? (quoter-defs q) name) (hash-has-key? (quoter-prelude q) name) (assoc name (quoter-unknowns q)))
+  (when (and (or (hash-has-key? (quoter-defs q) name) (hash-has-key? (quoter-prelude q) name) (assoc name (quoter-frees q)))
              (not (member name (qs-needed st))))
     (set-qs-needed! st (append (qs-needed st) (list name)))))
 
@@ -87,10 +88,10 @@
         => (lambda (oc)
              (cond
                [(value-class? q oc) (app "𝔮ⁿ" (list t))]
-               [(is-prop? (quoter-c q) oc) (app "code_rd" (list t))]
+               [(or (is-prop? (quoter-c q) oc) (set-elem (quoter-c q) oc)) (app "code_rd" (list t))]
                [else (let ([pos (or (position (lambda (m) (equal? (car m) n)) outer) 0)])
                        (app "𝔮ᵛ" (list (nat (+ (length names) 1 pos)))))]))]
-       [(assoc n (quoter-unknowns q))
+       [(assoc n (quoter-frees q))
         (need q st n)
         (app "𝔮ˢ" (list (q-code st n)))]
        [(and typed (not (hash-has-key? (quoter-defs q) n)) (hash-has-key? (checker-sigs (quoter-c q)) n)
@@ -99,11 +100,17 @@
        [else
         (define d (hash-ref (quoter-defs q) n #f))
         (cond
-          [(and d (value-class? q (caddr d)) (not (hash-has-key? (quoter-stmt q) n)) (not (unknownish (quoter-c q) n)))
+          [(and d (value-class? q (caddr d)) (not (hash-has-key? (quoter-stmt q) n)) (not (needs-free? (quoter-c q) n)))
            (app "𝔮ⁿ" (list t))]
           [else
            (need q st n)
            (app "𝔮ˢ" (list (q-code st n)))])])]
+    [(TApp (TVar "unknown") _) t]                   ; a placeholder: no code, so whoever reads it demands it
+    [(TApp (and f (TVar "setb")) (list (TVar s) phi)) #:when (and (assoc s (quoter-frees q)) (not (member s names)))
+     (need q st s)                                  ; (setb x φ) binds x: the code of φ is a λ-code
+     (define body (q-term q st phi (append ib (list (cons s (let ([sg (hash-ref (checker-sigs (quoter-c q)) s '())]) (and (pair? sg) (car sg)))))) outer typed))
+     (define head (q-term q st f ib outer typed))
+     (app "𝔮ᵃ" (list (app "𝔮ᵃ" (list head (app "𝔮ˢ" (list (q-code st s))))) (app "𝔮ˡ" (list body))))]
     [(TApp f args)
      (define transparent-case
        (and typed
@@ -131,11 +138,12 @@
     [(TLam ps b)
      (define inner (append ib ps))
      (for/fold ([o (q-term q st b inner outer typed)]) ([_ (in-list ps)]) (app "𝔮ˡ" (list o)))]
+    [(TEmbed _ _) (parse-err "a statement cannot be written as a code: embed")]
     [(TAsc _ _) (parse-err "a statement cannot be written as a code: asc")]))
 
 (define (definition-code q st name)
   (cond
-    [(assoc name (quoter-unknowns q))
+    [(assoc name (quoter-frees q))
      => (lambda (u)
           (define cd (q-code st "𝔲"))
           (define kn (numeral (to-digits (cons (cdr u) 0))))
@@ -157,10 +165,19 @@
           (for/fold ([out (q-term q st (cdr d) ps '() #f)]) ([_ (in-list params)]) (app "𝔮ˡ" (list out))))]
     [else (parse-err (format "no definition for ~a to write as a code" name))]))
 
-;; replace every statement φ by  simplify′ ε⌜⌝ ⌜φ⌝
+;; is the quoted term a set (class Cls D), not a statement?
+(define (set-term? q t)
+  (match t
+    [(TApp (TVar h) _) #:when (member h sets) (not (equal? h "∈ᶜ"))]
+    [(TApp (TVar h) _)
+     (define d (hash-ref (quoter-defs q) h #f))
+     (and d (let-values ([(ps r) (chain (caddr d))]) (set-elem (quoter-c q) r)) #t)]
+    [_ #f]))
+
+;; replace every statement φ by  simplify′ ε⌜⌝ ⌜φ⌝, every set S by  set′ ε⌜⌝ ⌜S⌝
 (define (quote-replace q st t)
   (match t
-    [(TQuote e loc) (app "simplify′" (list (var env-name) (q-term q st e '() loc #t)))]
+    [(TQuote e loc) (app (if (set-term? q e) "set′" "simplify′") (list (var env-name) (q-term q st e '() loc #t)))]
     [(TApp f args)
      (define f2 (quote-replace q st f))
      (TApp f2 (for/list ([a (in-list args)]) (quote-replace q st a)))]
@@ -177,9 +194,10 @@
                  [dc (definition-code q st name)])
             (loop (+ k 1) (cons (cons name (app "⊗" (list cd dc))) acc)))
           (reverse acc))))
-  (define unk-names (map car (quoter-unknowns q)))
-  (define first-part
-    (sort (for*/list ([e (in-list entries)] [i (in-value (position (lambda (u) (equal? u (car e))) unk-names))] #:when i) (cons i (cdr e)))
+  (define free-names (map car (quoter-frees q)))
+  (define first-part                                ; in declaration order, the names that set-builders bind before them: {x in D | x + y == 3} is written so
+    (sort (for*/list ([e (in-list entries)] [i (in-value (position (lambda (u) (equal? u (car e))) free-names))] #:when i)
+            (cons (if (binder? (car e)) (- i (length free-names)) i) (cdr e)))
           < #:key car))
-  (define rest (for/list ([e (in-list entries)] #:unless (member (car e) unk-names)) (cdr e)))
+  (define rest (for/list ([e (in-list entries)] #:unless (member (car e) free-names)) (cdr e)))
   (foldr (lambda (e out) (app "∷" (list e out))) (var "⊘") (append (map cdr first-part) rest)))

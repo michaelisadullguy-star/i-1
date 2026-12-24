@@ -1,0 +1,22 @@
+⍝ lib/param.imo — spec notation — trusted prelude: formal names, the two bodies a declaration may have, and the raw codes
+⍝ (docs/spec: Definitions 6.5, 13.1, 13.2; Axioms A22(d), A31; docs/predicates.md §2)
+⍝   x ≔ (sym "x")       x is a FREE PARAMETER: the formal name "x", ascribed to the class x is declared in, is the symbol σ(x, class)
+⍝   x ≔ (unknown "x")   x is a PLACEHOLDER: the program compiles, and demanding x ends the run with the message  x unknown
+⍝ In both the string is the literal of the declared name (a static check: name mismatch).
+⍝
+⍝ Param: the class of formal names.  Its values are strings, printed as the identifier they spell; it is nominally distinct from 𝕊,
+⍝ and no embedding between the two is registered, so the change of class is always written, by sym.
+Param ∶ 𝒦
+⍝ sym = (z ↦ ((? z) in Param)): forgetting the class of z and reading its code in Param change no code, so sym is the identity on codes
+sym ∶ 𝕊 → Param
+sym ξ ≔ ξ
+⍝ the equality of formal names is that of the strings
+=param ∶ Param → Param → 𝔹
+=param ξ η ≔ (≐ˢ ξ η)
+⍝ unknown is a primitive of the machine (rule (unknown), docs/spec §10.1): every core replaces this body by one that ends the run
+unknown ∶ 𝕊 → α
+unknown ξ ≔ ⍰
+⍝ Code: the raw codes, the universal domain.  Every digit string without leading zeros is a value, read in base i−1; its arithmetic is that
+⍝ of codes, the Gaussian integers, so a statement over Code may give strange outputs.
+Code ∶ 𝒦
+(⊆ Code ℤ[i])

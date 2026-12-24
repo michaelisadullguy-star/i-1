@@ -1,0 +1,1 @@
+pair(pair([true, false, x == -sqrt(6) or x == sqrt(6), x != -sqrt(6) and x != sqrt(6), 0 lt x and x lt 5, x == sqrt(6)], [x == -sqrt(6) or 0 lt x, 0 lt x, 0 lt x, 0 lt x, 0 lt x, false, big and 0 lt x and x lt 3]), [true, false, true, 0 lt x, true])

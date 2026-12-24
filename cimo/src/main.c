@@ -160,7 +160,7 @@ static char *show_name(Program *p, const char *name, int n) {
     return scat(streams ? xfmt("element %d of each leaf:  ", k) : "", body);
   }
   if (!strcmp(hd, "𝔹")) return m_to_bool(m, v) ? "true" : "false";
-  if (contains_sub(show_type(cls), "Ω")) { Printer pr = { p, "hum", 10 }; return show_value(&pr, v, cls); }
+  if (contains_sub(show_type(cls), "Ω")) { Printer pr = { p, "hum", 10, NULL, NULL, NULL }; return show_value(&pr, v, cls); }
   return qfmt(m, v);
 }
 
@@ -231,7 +231,7 @@ static int query_cmd(const char *cmd, L *rest) {
   Handler h;
   char *r = NULL;
   if (TRY(h)) { r = !strcmp(cmd, "text") ? sfmt(p->machine, program_val(p, nm)) : show_name(p, nm, n); ENDTRY(h); line(r); return 0; }
-  if (cur_err.kind == E_UNKNOWN || cur_err.kind == E_PRINT) { line(scat("error: ", cur_err.msg)); return 1; }
+  if (cur_err.kind == E_DEMAND || cur_err.kind == E_PRINT) { line(scat("error: ", cur_err.msg)); return 1; }
   raise_err(cur_err.kind, cur_err.msg);
 }
 static int dispatch(L *args) {
@@ -268,7 +268,7 @@ int main(int argc, char **argv) {
   Handler h;
   int code;
   if (TRY(h)) { code = dispatch(args); ENDTRY(h); }
-  else { fflush(stdout); fprintf(stderr, "cimo: %s\n", cur_err.msg); code = 1; }
+  else { fflush(stdout); fprintf(stderr, cur_err.kind == E_PLACEHOLDER ? "%s\n" : "cimo: %s\n", cur_err.msg);     /* (x unknown  is a message of the program) */ code = 1; }
   fflush(stdout);
   return code;
 }

@@ -8,18 +8,24 @@ doc 2 line   <hum symbol> := <rhs> | <rhs> | ...  ; <role>          (⍝ starts 
 
 human statements (one per logical line)
     name in Class := expr                      declaration + definition
-    name in Class                              declaration only: an UNKNOWN of a number class (docs/predicates.md)
+    name in Class := sym "name"                a FREE PARAMETER of the project (docs/predicates.md §2): it occupies the name
+    name in Class := unknown "name"            a PLACEHOLDER: the program compiles, demanding name fails with  name unknown
     name(x, y) in A -> B -> C := expr          parameters take their classes from the declaration
     A subseteq B                               fact (⊆ A B)
 human terms
     1, 12, 3.25   "text"  'c'   f(a, b)   a + b   a - b   -a   a * b   a / b   a == b   a geq b   (e in Class)
     x in Class |-> body                        lambda (binder classes are mandatory)
+    f "text"                                   f("text"): a name in front of a string literal is applied to it
+    [{(sym "x") in Class, ...}] statement      EMBEDDED declaration: x is a free parameter in this statement and nowhere else;
+                                               an element without a class (sym "x") has the universal domain Code
 classes
     \NN \ZZ \QQ \RR \Z \Q \R \CC \D  Bool Char String  List(A) Stream(A) Alg(A)  A -> B
 """
 import re, sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from syntax import int_numeral_text, CLASS_VARS
+
+CODE = ('K', 'Code', ())            # the universal domain (docs/spec, Definition 6.5)
 
 # ------------------------------------------------------------------ doc 2
 class Doc2:
@@ -61,7 +67,7 @@ TOKEN = re.compile(r"""\s*(?:
     (?P<chr>'(?:[^'\\]|\\.)')|
     (?P<mac>\\[A-Za-z]+)|
     (?P<id>[A-Za-z_][A-Za-z_0-9]*)|
-    (?P<op>:=|\|->|->|==|!=|\+\+|[-+*/^(),\[\]])
+    (?P<op>:=|\|->|\||->|==|!=|\+\+|[-+*/^(),\[\]{}])
 )""", re.X)
 
 def unescape(s):
@@ -88,7 +94,7 @@ def logical_lines(text):
     for ln in text.split('\n'):
         ln = ln.split('--')[0] if '--' in ln and '"' not in ln else ln
         cur += ' ' + ln
-        depth += ln.count('(') - ln.count(')') + ln.count('[') - ln.count(']')
+        depth += sum(ln.count(c) for c in '([{') - sum(ln.count(c) for c in ')]}')
         if depth <= 0:
             if cur.strip(): lines.append(cur.strip())
             cur, depth = '', 0
@@ -157,6 +163,7 @@ class Hum:
             e = ('var', 'hum:nil')
             for a in reversed(items): e = ('app', ('var', 'hum:cons'), [a, e])
             return e, i + 1
+        if t == ('OP', '{'): return self.braces(ts, i, scope)
         if t == ('OP', '('):
             e, i = self.expr(ts, i + 1, 0, scope)
             if i < len(ts) and ts[i] == ('ID', 'in'):
@@ -171,6 +178,8 @@ class Hum:
             if lit is not None and not (i + 1 < len(ts) and ts[i + 1] == ('OP', '(')):
                 return ('num', lit['rhs'][0]), i + 1
         head = ('var', name) if (name in scope or self.doc.find(name, ('value',)) is None) else ('var', 'hum:' + name)
+        if i + 1 < len(ts) and ts[i + 1][0] == 'STR':     # sym "x", unknown "x": a name applied to the literal after it
+            return ('app', head, [('str', ts[i + 1][1])]), i + 2
         if i + 1 < len(ts) and ts[i + 1] == ('OP', '('):
             args, i = [], i + 2
             if ts[i] == ('OP', ')'): i += 1
@@ -182,7 +191,54 @@ class Hum:
             return ('app', head, args), i
         return head, i + 1
 
+    def braces(self, ts, i, scope):
+        """{ x in D | φ }, the x of D at which the statement φ is true, is  [{(sym "x") in D}] setb(x, φ);  { a, b, … }  is  enum([a, b, …])"""
+        i += 1
+        if i + 1 < len(ts) and ts[i][0] == 'ID' and ts[i + 1] == ('ID', 'in'):
+            name = ts[i][1]
+            c, i = self.class_expr(ts, i + 2)
+            if i >= len(ts) or ts[i] != ('OP', '|'): raise SyntaxError(f"write  {{ {name} in <Class> | statement }}  for a set,  [{{(sym \"{name}\") in <Class>}}] statement  for an embedded declaration")
+            body, i = self.expr(ts, i + 1, 0, scope | {name})
+            if i >= len(ts) or ts[i] != ('OP', '}'): raise SyntaxError("missing } in a set")
+            return ('embed', [(name, c)], ('app', ('var', 'hum:setb'), [('var', name), body])), i + 1
+        items = []
+        if i < len(ts) and ts[i] != ('OP', '}'):
+            while True:
+                a, i = self.expr(ts, i, 0, scope); items.append(a)
+                if i < len(ts) and ts[i] == ('OP', ','): i += 1; continue
+                break
+        if i >= len(ts) or ts[i] != ('OP', '}'): raise SyntaxError("missing } in a set")
+        e = ('var', 'hum:nil')
+        for a in reversed(items): e = ('app', ('var', 'hum:cons'), [a, e])
+        return ('app', ('var', 'hum:enum'), [e]), i + 1
+
+    def embedded(self, ts, i, scope):
+        """[{(sym "x") in D, sym "y", …}] φ  ->  ('embed', [(name, class)], φ): a binder in front of a statement, as far to the
+        right as a λ reaches.  Its operand is a syntactic list of names, each the expression of an independent declaration."""
+        def name_at(i):
+            if i + 1 < len(ts) and ts[i] == ('ID', 'sym') and ts[i + 1][0] == 'STR': return ts[i + 1][1], i + 2
+            raise SyntaxError('an embedded declaration lists names: [{(sym "x") in D, sym "y"}] statement')
+        names, i = [], i + 2
+        while True:
+            if i < len(ts) and ts[i] == ('OP', '('):
+                n, i = name_at(i + 1)
+                if i + 1 >= len(ts) or ts[i] != ('OP', ')') or ts[i + 1] != ('ID', 'in'):
+                    raise SyntaxError(f'write  (sym "{n}") in <Class>  in an embedded declaration')
+                c, i = self.class_expr(ts, i + 2)
+            else:
+                (n, i), c = name_at(i), CODE
+            names.append((n, c))
+            if i < len(ts) and ts[i] == ('OP', ','): i += 1; continue
+            break
+        if ts[i:i + 2] != [('OP', '}'), ('OP', ']')]: raise SyntaxError("missing }] in an embedded declaration")
+        if i + 2 == len(ts): raise SyntaxError("an embedded declaration stands in front of a statement")
+        body, i = self.expr(ts, i + 2, 0, scope | {n for n, _ in names})
+        return ('embed', names, body), i
+
     def expr(self, ts, i, minprec, scope):
+        if ts[i:i + 2] == [('OP', '['), ('OP', '{')]:            # a declaration when a name  sym "x"  follows, else a list of sets
+            j = i + 3 if ts[i + 2:i + 3] == [('OP', '(')] else i + 2
+            if j + 1 < len(ts) and ts[j] == ('ID', 'sym') and ts[j + 1][0] == 'STR': return self.embedded(ts, i, scope)
         # lambda:  x in Class |-> body
         if ts[i][0] == 'ID' and i + 1 < len(ts) and ts[i + 1] == ('ID', 'in'):
             name = ts[i][1]
@@ -229,8 +285,8 @@ class Hum:
             i += 1
         assert ts[i] == ('ID', 'in'), f"declare the class first:  {name} in <Class> := …"
         cls, i = self.class_expr(ts, i + 1)
-        if i == len(ts):                                  # name in Class   (no :=) declares an UNKNOWN (docs/predicates.md §2)
-            if params: raise SyntaxError(f"{name}: a declaration without := takes no parameters (an unknown is a number)")
+        if i == len(ts):                                  # name in Class   (no :=): the checker reports the missing definition
+            if params: raise SyntaxError(f"{name}: a declaration without := takes no parameters")
             return [('decl', self.spec_name(name), cls)]
         assert ts[i] == ('OP', ':='), "missing :="
         body, j = self.expr(ts, i + 1, 0, set(params))

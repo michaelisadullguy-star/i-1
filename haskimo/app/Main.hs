@@ -118,7 +118,7 @@ showName p name n = do
           k = fromMaybe 10 n
       return ((if streams then "element " ++ show k ++ " of each leaf:  " else "") ++ tfmt p v (if streams then Just k else Nothing))
     _ | hd == "𝔹" -> return (if toBool v then "true" else "false")
-      | 'Ω' `elem` showType cls -> showValue (Printer p "hum" 10) v cls
+      | 'Ω' `elem` showType cls -> newPrinter p "hum" 10 >>= \pr -> showValue pr v cls
       | otherwise -> return (qfmt v)
 
 -- ---------------------------------------------------------------- commands
@@ -136,7 +136,12 @@ runCmd args0 = do
         case r of
           Right _ -> return ExitSuccess
           Left (PrintError e) -> do putStrLn ("error: " ++ e); return (ExitFailure 1)
+          Left (PlaceholderError m) -> demanded m
           Left e -> throwIO e
+
+-- | a definition by `unknown` was demanded: the message  x unknown  goes to the standard error (it is not part of the result), status 1
+demanded :: String -> IO ExitCode
+demanded m = do hFlush stdout; hPutStrLn stderr m; return (ExitFailure 1)
 
 commaJoin :: [String] -> String
 commaJoin [] = ""
@@ -167,7 +172,8 @@ main = do
   where
     describeErr e = case e of
       ParseError m -> m
-      UnknownError m -> m
+      DemandError m -> m
+      PlaceholderError m -> m
       PrintError m -> m
 
 dispatch :: [String] -> IO ExitCode
@@ -238,7 +244,8 @@ queryCmd cmd rest = do
       case r of
         Right () -> return ExitSuccess
         Left (e :: ImoError) -> case e of
-          UnknownError m -> putStrLn ("error: " ++ m) >> return (ExitFailure 1)
+          PlaceholderError m -> demanded m
+          DemandError m -> putStrLn ("error: " ++ m) >> return (ExitFailure 1)
           PrintError m -> putStrLn ("error: " ++ m) >> return (ExitFailure 1)
           _ -> throwIO e
   where

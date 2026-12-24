@@ -1,0 +1,16 @@
+-- sets given by a statement, and what main makes of them (docs/predicates.md, section 7)
+-- run: python3 pymo/i1.py run examples/sets.hum.imo
+
+x in \RR := sym "x"
+
+-- { x in D | statement }: evaluating a solution set solves the equation
+Roots in Cls(\RR)          := {x in \RR | x^2 == 6}
+Positive in Cls(\RR)       := {t in \RR | t gt 0}
+Circle(r) in \QQ -> Cls(\ZZ) := {n in \ZZ | n^2 leq r^2}
+
+sets in List(Cls(\RR)) := [Roots, Positive, inter(Roots, Positive), union(Roots, {1}), setminus(Positive, {1, 2}), compl(Positive), {}]
+other in List(Cls(\QQ)) := [{x in \QQ | x^2 == 6}, {x in \QQ | x^2 == 9/4}, {3, 1/2, 3}]
+whole in List(Cls(\ZZ)) := [Circle(5/2), inter(Circle(2), {0, 1, 5})]
+answers in List(Prop) := [member(sqrt(6), Roots), member(-1, Positive), member(x, Roots), member(x, Positive) and x lt 5]
+
+main in Pair(List(Cls(\RR)), Pair(List(Cls(\QQ)), Pair(List(Cls(\ZZ)), List(Prop)))) := pair(sets, pair(other, pair(whole, answers)))

@@ -2,13 +2,23 @@
    Rules: every symbol must be DECLARED before it is defined or used; classes are terms; a symbol may carry several declarations (overloads);
    facts (⊆ A B) subclass, (≣ A B) class equation, (↪ f) coercion; lambda binders must be annotated; numerals get the smallest class containing
    their value; 'trusted' files (the prelude) have their signatures recorded but their bodies are NOT checked.  A class error is raised with
-   class_err (E_CLASS); the exceptions of the host are the other kinds. */
+   class_err (E_CLASS); the exceptions of the host are the other kinds.
+   Declarations of a program (docs/predicates.md §2; the rules are those of pymo/imotypes.py): every declaration has a definition;
+   x ≔ (sym "x")  makes x a FREE PARAMETER,  x ≔ (unknown "x")  a placeholder; an embedded declaration and an ascribed name ((sym "x") in D)
+   build the symbol σ(x, D), written x‹D›; the errors are  name mismatch  and  name occupied. */
 #include "cimo.h"
 
 const char *rel_r[] = { "≐ᴿ", "≠ᴿ", "≺ᴿ", "⩽ᴿ", "≻ᴿ", "⩾ᴿ", NULL };
 static const char *conn_o[][2] = { { "∧Ω", "∧" }, { "∨Ω", "∨" }, { "¬Ω", "¬" }, { "⇒Ω", "⇒" }, { "⇔Ω", "⇔" } };
 int is_conn_o(const char *n) { for (int i = 0; i < 5; i++) if (!strcmp(conn_o[i][0], n)) return 1; return 0; }
 const char *conn_o_real(const char *n) { for (int i = 0; i < 5; i++) if (!strcmp(conn_o[i][0], n)) return conn_o[i][1]; return n; }
+int is_enum_op(const char *n) { return !strcmp(n, "enum") || !strcmp(n, "enumᴿ"); }
+int is_set_op(const char *n) {
+  static const char *sets[] = { "setb", "enum", "enumᴿ", "∈ᶜ", "∪ᶜ", "∩ᶜ", "∖ᶜ", "∁ᶜ" };
+  for (int i = 0; i < 8; i++) if (!strcmp(sets[i], n)) return 1;
+  return 0;
+}
+static Ty *set_of(Ty *d) { return ty_k("Cls", l1(d)); }
 static int coercion_cost(const char *name) { return !strcmp(name, "decide") ? 2 : 1; }
 static const struct { const char *name; int code; } domains[] = { { "ℕ", 6 }, { "ℤ", 5 }, { "ℚ", 3 }, { "ℤ[i]", 4 }, { "ℚ[i]", 2 }, { "ℝ", 1 }, { "ℝ[i]", 0 }, { NULL, 0 } };
 Ty *prop_ty, *bool_ty, *num_ty;
@@ -93,7 +103,7 @@ static Ty *num_class(const char *text) {
 Checker *new_checker(void) {
   Checker *c = NEW(Checker);
   c->classes = hnew(); c->formers = hnew(); c->sigs = hnew(); c->eqs = hnew(); c->cov = hnew(); c->defined = hnew(); c->overloads = hnew();
-  c->user_defined = hnew(); c->raw_taint = hnew(); c->taint = hnew();
+  c->program = hnew(); c->undefined = hnew(); c->human = hnew(); c->raw_taint = hnew(); c->taint = hnew();
   int *two = NEW(int); *two = 2; int *zero = NEW(int);
   hset(c->classes, "→", two); hset(c->classes, "𝒦", zero); hset(c->classes, "𝒮", zero);
   hset(c->cov, "𝔏", c); hset(c->cov, "𝔖", c); hset(c->cov, "𝔗", c); hset(c->cov, "𝔓", c);
@@ -225,23 +235,147 @@ static Subst *do_match(Checker *c, Ty *p0, Ty *a0, Subst *s, int mode) {
   return NULL;
 }
 
-/* the domain code of an unknown of class t: the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i], that contains t; -1 if none */
+/* the domain code of a free parameter of class t: the first number class, in the order ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i], that contains t; -1 if none */
 static int domain(Checker *c, Ty *t0) {
   Ty *t = norm(c, t0);
   if (t->tag != TY_K || has_var(t)) return -1;
   for (int i = 0; domains[i].name; i++) if (hhas(c->classes, domains[i].name) && leq(c, t, kk(domains[i].name))) return domains[i].code;
   return -1;
 }
-int unknownish(Checker *c, const char *name) {
-  for (L *l = c->unknowns; l; l = l->t) if (!strcmp(((Unknown *)l->h)->name, name)) return 1;
+/* ------------------------------------------------------------------ free parameters */
+const char *binder_name(const char *x, Ty *d) { return xfmt("%s‹∈%s›", x, show_type(d)); }
+int is_binder(const char *n) { return ends_with(n, "›") && find_sub(n, "‹∈", 0) >= 0; }
+const char *base_name(const char *n) {
+  int k = ends_with(n, "›") ? find_sub(n, "‹", 0) : -1;
+  return k > 0 ? ssub(n, 0, k) : n;
+}
+/* the human name of a spec symbol (reverse doc 2; a symbol of the program is its own name, and x‹D› is x) */
+const char *c_hum_name(Checker *c, const char *n) { const char *h = (const char *)hget(c->human, n); return h ? h : base_name(n); }
+static FreeP *free_get(Checker *c, const char *name) {
+  for (L *l = c->frees; l; l = l->t) if (!strcmp(((FreeP *)l->h)->name, name)) return (FreeP *)l->h;
+  return NULL;
+}
+int is_free(Checker *c, const char *name) { return free_get(c, name) != NULL; }
+Ty *set_elem(Checker *c, Ty *t) {
+  Ty *n = norm(c, t);
+  return n->tag == TY_K && !strcmp(n->name, "Cls") && llen(n->args) == 1 ? (Ty *)n->args->h : NULL;
+}
+#define FREE_OVER "a free parameter ranges over"
+static int check_domain(Checker *c, Ty *t, const char *what) {
+  int k = domain(c, t);
+  if (k < 0)
+    class_err(xfmt("%s a number class (a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human \\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not over %s", what, show_type(t)));
+  return k;
+}
+/* is the string the name of the declared symbol?  (its spec or its human name; x for x‹D›) */
+static int names_it(Checker *c, const char *name, const char *literal) {
+  return literal && (!strcmp(literal, name) || !strcmp(literal, c_hum_name(c, name)) || !strcmp(literal, base_name(name)));
+}
+static void mismatch(Checker *c, const char *name, const char *f) {
+  class_err(xfmt("name mismatch: %s takes the literal of the name that is declared:  %s \"%s\"", f, f, c_hum_name(c, base_name(name))));
+}
+/* is there a registered embedding of the class a in the class b — a chain of subclass facts, or one canonical coercion that loses nothing (ℚ → ℝ)
+   between two such chains? */
+static int embeds(Checker *c, Ty *a, Ty *b) {
+  if (leq(c, a, b)) return 1;
+  for (L *f = c->coercions; f; f = f->t) {
+    if (coercion_cost((const char *)f->h) != 1) continue;
+    for (L *e = sigs_of(c, (const char *)f->h); e; e = e->t) {
+      L *ps; Ty *r;
+      ty_chain((Ty *)e->h, &ps, &r);
+      if (llen(ps) == 1 && leq(c, a, (Ty *)ps->h) && leq(c, r, b)) return 1;
+    }
+  }
+  return 0;
+}
+static int same_class(Checker *c, Ty *a, Ty *b) { return leq(c, a, b) && leq(c, b, a); }
+/* the symbol σ(name, d) of an embedded declaration or an ascribed name: its spec name (x, or x‹D›); for the name that a set-builder binds (binder)
+   x‹∈D›, which is never a free parameter */
+static const char *symbol(Checker *c, const char *name, Ty *d, int binder) {
+  wf(c, d);
+  int k = check_domain(c, d, FREE_OVER);
+  ProgEnt *pe = (ProgEnt *)hget(c->program, name);
+  if (pe) {
+    if (is_free(c, name) && same_class(c, pe->ty, d) && !binder) return name;     /* the registered parameter itself */
+    if (!embeds(c, d, pe->ty))
+      class_err(xfmt("name occupied: %s is %s in %s, which does not contain %s", name, is_free(c, name) ? "a free parameter" : "defined", show_type(pe->ty), show_type(d)));
+  }
+  for (L *l = c->frees; l; l = l->t) {      /* one symbol for each name and class */
+    const char *n = ((FreeP *)l->h)->name;
+    if (hhas(c->program, n) || strcmp(base_name(n), name) || is_binder(n) != binder) continue;
+    L *sg = sigs_of(c, n);
+    if (sg && same_class(c, (Ty *)sg->h, d)) return n;
+  }
+  const char *n = binder ? binder_name(name, d) : xfmt("%s‹%s›", name, show_type(d));
+  FreeP *f = NEW(FreeP); f->name = n; f->dom = k;
+  c->frees = lappend(c->frees, l1(f));
+  hset(c->sigs, n, l1(d));
+  c->embedded = cons(l2((void *)n, d), c->embedded);
+  return n;
+}
+static EnvEnt *env_get(L *env, const char *n) { for (; env; env = env->t) if (!strcmp(((EnvEnt *)env->h)->name, n)) return (EnvEnt *)env->h; return NULL; }
+static L *env_add(L *env, const char *n, const char *sym) { EnvEnt *e = NEW(EnvEnt); e->name = n; e->sym = sym; return cons(e, env); }
+/* the raw term t with its symbols built, before any class is inferred: an ascribed name ((sym "x") in D) becomes the symbol σ(x, D), and the names of
+   an embedded declaration are replaced by their symbols in its statement — a T_EMBED without names remains, so that synth can check that φ is one.
+   env: name -> the symbol it stands for, or NULL where a λ or a parameter binds it */
+Term *elaborate(Checker *c, L *env, Term *t) {
+  switch (t->tag) {
+    case T_VAR: { EnvEnt *e = env_get(env, t->s); return e && e->sym ? t_var(e->sym) : t; }
+    case T_APP: {
+      Term *f = elaborate(c, env, t->f);
+      L *as = NULL;
+      for (L *a = t->args; a; a = a->t) as = cons(elaborate(c, env, (Term *)a->h), as);
+      return t_app(f, lrev(as));
+    }
+    case T_LAM:
+      for (L *p = t->ps; p; p = p->t) env = env_add(env, ((Param *)p->h)->name, NULL);
+      return t_lam(t->ps, elaborate(c, env, t->body));
+    case T_EMBED: {
+      L *own = NULL;
+      Term *b = t->body;
+      int binder = t->ps && !t->ps->t && b->tag == T_APP && b->f->tag == T_VAR && (!strcmp(b->f->s, "setb") || !strcmp(b->f->s, "hum:setb")) && b->args
+                   && ((Term *)b->args->h)->tag == T_VAR && !strcmp(((Term *)b->args->h)->s, ((Param *)t->ps->h)->name);
+      for (L *p = t->ps; p; p = p->t) {
+        Param *q = (Param *)p->h;
+        if (env_get(own, q->name)) class_err(xfmt("name occupied: the embedded declaration names %s twice", q->name));
+        own = env_add(own, q->name, symbol(c, q->name, q->ty, binder));
+      }
+      return t_embed(NULL, elaborate(c, lappend(own, env), t->body));
+    }
+    case T_ASC: {
+      Term *a = applied_to(t->body, "sym");
+      if (a && !env_get(env, "sym") && !ty_is_k(norm(c, t->ty), "Param")) {
+        char *n = str_literal(a);
+        if (!n) class_err("name mismatch: the name of a symbol is written as a string literal:  (sym \"x\") in <class>");
+        return t_var(symbol(c, n, t->ty, 0));
+      }
+      return t_asc(elaborate(c, env, t->body), t->ty);
+    }
+    default: return t;
+  }
+}
+/* every use of `unknown` in the definition of `name` names it by its literal */
+static void placeholders(Checker *c, const char *name, Term *t) {
+  Term *a = applied_to(t, "unknown");
+  if (a) { if (!names_it(c, name, str_literal(a))) mismatch(c, name, "unknown"); return; }
+  switch (t->tag) {
+    case T_VAR: if (!strcmp(t->s, "unknown")) mismatch(c, name, "unknown"); return;
+    case T_APP: placeholders(c, name, t->f); for (L *x = t->args; x; x = x->t) placeholders(c, name, (Term *)x->h); return;
+    case T_LAM: case T_QUOTE: placeholders(c, name, t->body); return;
+    default: return;
+  }
+}
+/* is `name` a free parameter, or a program symbol whose value needs the value of one? */
+int needs_free(Checker *c, const char *name) {
+  if (is_free(c, name)) return 1;
   int *b = (int *)hget(c->taint, name);
   if (b) return *b;
   return hhas(c->raw_taint, name);
 }
-/* does the (checked) term t mention an unknown (or a symbol that needs one) — outside quoted statements?  bound: a hash of names */
+/* does the (checked) term t mention a free parameter (or a symbol that needs one) — outside quoted statements?  bound: a hash of names */
 int mentions(Checker *c, Term *t, Hash *bound) {
   switch (t->tag) {
-    case T_VAR: return !hhas(bound, t->s) && unknownish(c, t->s);
+    case T_VAR: return !hhas(bound, t->s) && needs_free(c, t->s);
     case T_APP:
       if (mentions(c, t->f, bound)) return 1;
       for (L *a = t->args; a; a = a->t) if (mentions(c, (Term *)a->h, bound)) return 1;
@@ -431,8 +565,20 @@ static Resolved resolve_app(Checker *c, const char *hd, L *args, const char *lab
   Resolved r = { cd->name, cd->res->ty, cd->res->args };
   return r;
 }
-/* the checked application (name new…) of class rt — marked as a quoted statement (class Ω) when it is one */
+/* the symbol of an enumeration of elements of class d: elements of ℝ and ℝ[i] are compared by ≐ᴿ */
+static const char *enum_name(Checker *c, Ty *d) { return d && d->tag != TY_F && !leq(c, d, num_ty) ? "enumᴿ" : "enum"; }
+/* the checked application (name new…) of class rt — marked as a quoted statement (class Ω), or as a set, when it is one */
 static TyTerm statement_of(Checker *c, L *loc, const char *name, Ty *rt, L *nw) {
+  Ty *d = set_elem(c, rt);
+  if (is_enum_op(name)) name = enum_name(c, d);
+  if (is_set_op(name) || (d && hhas(c->program, name))) {      /* a set is its code, simplified as a statement is */
+    Term *x = nw ? (Term *)nw->h : NULL;
+    if (!strcmp(name, "setb") && !(x && x->tag == T_VAR && is_free(c, x->s) && !loc_member(loc, x->s)))
+      class_err("the first part of a set-builder is a symbol:  { x in <Class> | statement }");
+    if (d && d->tag != TY_F) check_domain(c, d, "a set has its elements in");
+    TyTerm set = { rt, t_quote(app_s(name, nw), loc) };
+    return set;
+  }
   Term *app_t = app_s(name, nw);
   Hash *bound = hnew();
   for (L *l = loc; l; l = l->t) hset(bound, ((LocEnt *)l->h)->name, bound);
@@ -448,6 +594,93 @@ static TyTerm statement_of(Checker *c, L *loc, const char *name, Ty *rt, L *nw) 
   return res;
 }
 static int join_list(Checker *c, L *loc, Term *t, TyTerm *out);
+static int is_cons(Term *t, L *loc) {
+  return t->tag == T_APP && llen(t->args) == 2 && t->f->tag == T_VAR && (!strcmp(t->f->s, "∷") || !strcmp(t->f->s, "hum:cons")) && !loc_member(loc, t->f->s);
+}
+static Term *cons_list(L *items, Term *end) { for (L *x = lrev(items); x; x = x->t) end = app_s("∷", l2(x->h, end)); return end; }
+/* the terms of els made to fit the class of elements d (NULL: one of them does not fit) */
+typedef struct Part { Ty *d, *ty; Term *term; } Part;          /* a part of a set term: the class of its elements, its class, the term */
+static int fit_parts(Checker *c, L *els, Ty *d, L **out) {
+  L *nw = NULL;
+  for (L *e = els; e; e = e->t) {
+    Part *p = (Part *)e->h;
+    Term *x = fit(c, p->term, p->ty, set_elem(c, p->ty) ? set_of(d) : d);
+    if (!x) return 0;
+    nw = cons(x, nw);
+  }
+  *out = lrev(nw);
+  return 1;
+}
+/* one class D that all the parts of a set term fit, and the terms made to fit; NULL when there is none.  The candidates are the classes of the
+   parts, in their order, and the least class that contains them all. */
+static Ty *common(Checker *c, L *els, L **out) {
+  L *ds = NULL;
+  for (L *e = els; e; e = e->t) {
+    Ty *d = ((Part *)e->h)->d;
+    int dup = d->tag == TY_F;
+    for (L *x = ds; x; x = x->t) if (ty_eq((Ty *)x->h, d)) dup = 1;
+    if (!dup) ds = lappend(ds, l1(d));
+  }
+  Ty *whole = ds ? (Ty *)ds->h : NULL;
+  for (L *x = ds ? ds->t : NULL; x && whole; x = x->t) whole = join(c, whole, (Ty *)x->h);
+  for (L *x = whole ? lappend(ds, l1(whole)) : ds; x; x = x->t) if (fit_parts(c, els, (Ty *)x->h, out)) return (Ty *)x->h;
+  return NULL;
+}
+static Part *mkpart(Ty *d, Ty *ty, Term *term) { Part *p = NEW(Part); p->d = d; p->ty = ty; p->term = term; return p; }
+static TyTerm *mktyterm(Ty *ty, Term *term) { TyTerm *t = NEW(TyTerm); t->ty = ty; t->term = term; return t; }
+/* the arguments (TyTerm*) of an operation on sets (α ∈ S, S ∪ T, …) made to have one class of elements, those of a function with one declaration
+   made to fit its classes; NULL when no argument is a set, or that is not possible */
+static L *join_sets(Checker *c, const char *hd, L *args) {
+  int any = 0, op = 0;
+  for (L *a = args; a; a = a->t) if (set_elem(c, ((TyTerm *)a->h)->ty)) any = 1;
+  if (!any) return NULL;
+  L *ents = entries_for(c, hd), *out = NULL;
+  for (L *e = ents; e; e = e->t) if (is_set_op(((NameTy *)e->h)->name)) op = 1;
+  if (op) {
+    L *els = NULL, *nw;
+    for (L *a = args; a; a = a->t) { TyTerm *x = (TyTerm *)a->h; Ty *d = set_elem(c, x->ty); els = cons(mkpart(d ? d : norm(c, x->ty), x->ty, x->term), els); }
+    Ty *d = common(c, lrev(els), &nw);
+    if (!d) return NULL;
+    for (L *a = args; a; a = a->t, nw = nw->t) out = cons(mktyterm(set_elem(c, ((TyTerm *)a->h)->ty) ? set_of(d) : d, (Term *)nw->h), out);
+    return lrev(out);
+  }
+  L *ps; Ty *r;
+  ty_chain(((NameTy *)ents->h)->ty, &ps, &r);
+  if (llen(ents) != 1 || llen(ps) < llen(args)) return NULL;
+  L *p = ps;
+  for (L *a = args; a; a = a->t, p = p->t) if (has_var((Ty *)p->h)) return NULL;
+  p = ps;
+  for (L *a = args; a; a = a->t, p = p->t) {
+    TyTerm *x = (TyTerm *)a->h;
+    Term *y = fit(c, x->term, x->ty, (Ty *)p->h);
+    if (!y) return NULL;
+    out = cons(mktyterm((Ty *)p->h, y), out);
+  }
+  return lrev(out);
+}
+/* { a, b, … } whose elements meet in one class; 0 for a list that is not written out */
+static int enumeration(Checker *c, L *loc, L *args, TyTerm *out) {
+  if (llen(args) != 1) return 0;
+  L *items = NULL, *nw, *cs = NULL; Term *tl = (Term *)args->h;
+  for (; is_cons(tl, loc); tl = (Term *)tl->args->t->h) { TyTerm x = synth(c, loc, (Term *)tl->args->h); items = cons(mkpart(norm(c, x.ty), x.ty, x.term), items); }
+  items = lrev(items);
+  if (!items || tl->tag != T_VAR || (strcmp(tl->s, "⊘") && strcmp(tl->s, "hum:nil"))) return 0;
+  Ty *d = common(c, items, &nw);
+  if (!d) {
+    for (L *x = items; x; x = x->t) cs = cons(show_type(((Part *)x->h)->ty), cs);
+    class_err(scat("the elements of a set have one class, not ", sjoin(lrev(cs), ", ")));
+  }
+  *out = statement_of(c, loc, "enum", set_of(d), l1(cons_list(nw, t_var("⊘"))));
+  return 1;
+}
+/* resolve_app; 0 and the message when it fails */
+static int resolved(Checker *c, const char *h, L *args, Resolved *r, char **emsg) {
+  Handler hd;
+  if (TRY(hd)) { *r = resolve_app(c, h, args, h); ENDTRY(hd); return 1; }
+  if (cur_err.kind != E_CLASS) raise_err(cur_err.kind, cur_err.msg);
+  *emsg = cur_err.msg;
+  return 0;
+}
 
 TyTerm synth(Checker *c, L *loc, Term *t) {
   TyTerm res;
@@ -483,24 +716,28 @@ TyTerm synth(Checker *c, L *loc, Term *t) {
       return res;
     }
     case T_QUOTE: res.ty = prop_ty; res.term = t; return res;
+    case T_EMBED: {                        /* what elaborate leaves of [{…}] φ */
+      TyTerm r = synth(c, loc, t->body);
+      Ty *k = norm(c, r.ty);
+      if (!ty_eq(k, prop_ty) && !ty_eq(k, bool_ty) && !set_elem(c, k)) class_err(scat("an embedded declaration stands in front of a statement or a set, not of a term of class ", show_type(r.ty)));
+      return r;
+    }
     default: break;
   }
   /* T_APP */
+  if (t->f->tag == T_VAR && (is_enum_op(t->f->s) || !strcmp(t->f->s, "hum:enum")) && !loc_member(loc, t->f->s) && enumeration(c, loc, t->args, &res)) return res;
   L *args = NULL;
   for (L *a = t->args; a; a = a->t) { TyTerm *x = NEW(TyTerm); *x = synth(c, loc, (Term *)a->h); args = cons(x, args); }
   args = lrev(args);
   if (t->f->tag == T_VAR && !loc_member(loc, t->f->s)) {
     const char *h = t->f->s;
-    Handler hd;
     Resolved r;
-    volatile int ok = 0;
     char *emsg = NULL;
-    if (TRY(hd)) { r = resolve_app(c, h, args, h); ENDTRY(hd); ok = 1; }
-    else {
-      if (cur_err.kind != E_CLASS) raise_err(cur_err.kind, cur_err.msg);
-      emsg = cur_err.msg;
-    }
+    int ok = resolved(c, h, args, &r, &emsg);
+    if (!ok) { L *joined = join_sets(c, h, args); if (joined) ok = resolved(c, h, joined, &r, &emsg); }
     if (ok) return statement_of(c, loc, r.name, r.ty, r.args);
+    if ((!strcmp(h, "setb") || !strcmp(h, "hum:setb")) && llen(args) == 2)
+      class_err(scat("the condition of a set is a statement, not a term of class ", show_type(((TyTerm *)args->t->h)->ty)));
     TyTerm j;
     if (join_list(c, loc, t, &j)) return j;
     class_err(emsg);
@@ -516,15 +753,10 @@ TyTerm synth(Checker *c, L *loc, Term *t) {
   return res;
 }
 /* a cons chain (a list literal) whose elements are truth values and statements is a list of statements: the truth values are made statements
-   (prop).  0 when that is not the case. */
+   (prop); one whose elements are sets is a list of sets with one class of elements.  0 when neither is the case. */
 static int join_list(Checker *c, L *loc, Term *t, TyTerm *out) {
   L *items = NULL; Term *tl = t;
-  for (;;) {
-    if (tl->tag == T_APP && llen(tl->args) == 2 && tl->f->tag == T_VAR && (!strcmp(tl->f->s, "∷") || !strcmp(tl->f->s, "hum:cons")) && !loc_member(loc, tl->f->s)) {
-      items = cons(tl->args->h, items);
-      tl = (Term *)tl->args->t->h;
-    } else break;
-  }
+  for (; is_cons(tl, loc); tl = (Term *)tl->args->t->h) items = cons(tl->args->h, items);
   items = lrev(items);
   if (!items || !hhas(c->sigs, "∷")) return 0;
   L *el = NULL;
@@ -532,6 +764,14 @@ static int join_list(Checker *c, L *loc, Term *t, TyTerm *out) {
   el = lrev(el);
   TyTerm tt = synth(c, loc, tl);
   Ty *list_prop = ty_k("𝔏", l1(prop_ty));
+  L *sets = NULL, *nw;
+  for (L *e = el; e; e = e->t) { TyTerm *x = (TyTerm *)e->h; Ty *d = set_elem(c, x->ty); if (d) sets = cons(mkpart(d, x->ty, x->term), sets); }
+  if (tt.term->tag == T_VAR && !strcmp(tt.term->s, "⊘") && llen(sets) == llen(el)) {
+    Ty *d = common(c, lrev(sets), &nw);
+    if (!d) return 0;
+    out->ty = ty_k("𝔏", l1(set_of(d))); out->term = cons_list(nw, tt.term);
+    return 1;
+  }
   int any = 0;
   for (L *e = el; e; e = e->t) if (is_prop(c, ((TyTerm *)e->h)->ty)) any = 1;
   if (!(any || ty_eq(norm(c, tt.ty), list_prop)) || !leq(c, tt.ty, list_prop)) return 0;
@@ -559,6 +799,18 @@ Term *fit(Checker *c, Term *term, Ty *got, Ty *want) {
       if (llen(cps) == 1 && leq(c, got, (Ty *)cps->h) && leq(c, cr, want)) via = app_s((const char *)cn->h, l1(term));
     }
   if (via) return via;
+  Ty *ge = set_elem(c, g), *we = set_elem(c, w);
+  if (ge && we && term->tag == T_QUOTE && term->body->tag == T_APP && term->body->f->tag == T_VAR && is_set_op(term->body->f->s) && strcmp(term->body->f->s, "setb")) {
+    const char *h = term->body->f->s;      /* {a, b, …} and the operations on sets: each element made to fit */
+    int en = is_enum_op(h);
+    L *nw = NULL;
+    for (L *x = term->body->args; x; x = x->t) {
+      Term *y = fit(c, (Term *)x->h, en ? ty_k("𝔏", l1(ge)) : set_of(ge), en ? ty_k("𝔏", l1(we)) : set_of(we));
+      if (!y) return NULL;
+      nw = cons(y, nw);
+    }
+    return t_quote(app_s(en ? enum_name(c, we) : h, lrev(nw)), term->loc);
+  }
   if (term->tag == T_VAR && !strcmp(term->s, "⊘") && w->tag == TY_K && !strcmp(w->name, "𝔏")) return term;
   if (term->tag == T_APP && term->f->tag == T_VAR && llen(term->args) == 2 && g->tag == TY_K && w->tag == TY_K && !strcmp(g->name, w->name)) {
     const char *h = term->f->s;
@@ -589,9 +841,12 @@ Term *fit(Checker *c, Term *term, Ty *got, Ty *want) {
   return NULL;
 }
 
-/* after checking: which program symbols need the value of an unknown (the least fixed point over their checked bodies) */
+/* after checking: which program symbols need the value of a free parameter (the least fixed point over their checked bodies) */
 void settle_taint(Checker *c, L *defs) {
   hclear(c->taint);
+  L *bound_defs = NULL;                    /* without the definitions of the free parameters */
+  for (L *d = defs; d; d = d->t) if (!is_free(c, ((Stmt *)d->h)->name)) bound_defs = cons(d->h, bound_defs);
+  defs = lrev(bound_defs);
   for (L *d = defs; d; d = d->t) { int *f = NEW(int); *f = 0; hset(c->taint, ((Stmt *)d->h)->name, f); }
   int changed = 1;
   while (changed) {
@@ -616,6 +871,7 @@ static Term *check_entry(Checker *c, const char *name, L *params, Term *body, Ty
   Ty *want = mk_chain(ldrop(llen(params), ps), r);
   TyTerm got = synth(c, loc, body);
   Term *fixed = fit(c, got.term, got.ty, want);
+  if (!fixed && ty_is_k(norm(c, got.ty), "Param") && domain(c, want) >= 0) mismatch(c, name, "sym");
   if (!fixed) class_err(xfmt("%s: the body has class %s but %s was declared", name, show_type(got.ty), show_type(want)));
   return fixed;
 }
@@ -624,31 +880,44 @@ static Term *check_entry(Checker *c, const char *name, L *params, Term *body, Ty
 Stmt *check_statement(Checker *c, Stmt *st, int trusted) {
   if (st->kind == S_DECL) {
     declare(c, st->name, st->ty);
-    int unk = 0;
-    for (L *u = c->unknowns; u; u = u->t) if (!strcmp(((Unknown *)u->h)->name, st->name)) unk = 1;
-    if (!trusted && unk) {
-      if (llen(sigs_of(c, st->name)) > 1) class_err(xfmt("%s is declared but never defined, so it is an unknown, and an unknown has one class", st->name));
-      int k = domain(c, st->ty);
-      if (k < 0)
-        class_err(xfmt("%s is declared but never defined, so it is an unknown; an unknown must be a number (a class below ℕ ℤ ℚ ℤ[i] ℚ[i] ℝ ℝ[i] — human \\NN \\ZZ \\QQ \\Z \\Q \\RR \\CC), not %s",
-                       st->name, show_type(st->ty)));
-      for (L *u = c->unknowns; u; u = u->t) if (!strcmp(((Unknown *)u->h)->name, st->name)) ((Unknown *)u->h)->dom = k;
+    if (!trusted && hhas(c->undefined, st->name)) {
+      const char *h = c_hum_name(c, st->name);
+      class_err(xfmt("%s is declared and never defined; every declaration needs a definition:  sym \"%s\"  makes it a free parameter, unknown \"%s\" a placeholder", st->name, h, h));
+    }
+    FreeP *f = free_get(c, st->name);
+    ProgEnt *pe = (ProgEnt *)hget(c->program, st->name);
+    if (f && !trusted && !(pe && pe->ndefs > 1)) {     /* (a second definition reports  name occupied) */
+      if (llen(sigs_of(c, st->name)) > 1) class_err(scat(st->name, " is a free parameter, and a free parameter has one class"));
+      f->dom = check_domain(c, st->ty, FREE_OVER);
     }
     return NULL;
   }
   if (st->kind == S_FACT) { fact(c, st->body); return NULL; }
-  if (hhas(c->defined, st->name)) class_err(xfmt("%s is defined twice", st->name));
+  FreeP *fp = free_get(c, st->name);
+  if (hhas(c->defined, st->name))
+    class_err(fp ? xfmt("name occupied: %s is a free parameter of the project, or already defined, and is defined again", st->name) : xfmt("%s is defined twice", st->name));
   if (!hhas(c->sigs, st->name)) class_err(xfmt("%s is defined before it is declared:  write  %s ∶ <class>  first", st->name, st->name));
   hset(c->defined, st->name, c);
   if (trusted) return NULL;
+  Term *sym_arg = fp ? applied_to(st->body, "sym") : NULL;
+  if (sym_arg) {                           /* x ≔ (sym "x"): x is bound to the symbol σ(x, its class) */
+    if (st->params && fp->dom >= 0) class_err(scat(st->name, " is a free parameter, and a free parameter takes no parameters"));
+    char *l = str_literal(sym_arg);
+    if (!names_it(c, st->name, l)) mismatch(c, st->name, "sym");
+    return s_def(st->name, NULL, app_s("sym", l1(t_str(l))));
+  }
+  L *env = NULL;
+  for (L *p = st->params; p; p = p->t) env = env_add(env, (const char *)p->h, NULL);
+  Term *body = elaborate(c, env, st->body);
   Stmt *out = NULL;
   for (L *e = sigs_of(c, st->name); e; e = e->t) {
-    Term *nb = check_entry(c, st->name, st->params, st->body, (Ty *)e->h);
+    Term *nb = check_entry(c, st->name, st->params, body, (Ty *)e->h);
     if (!out) {
       Hash *bound = hnew();
       for (L *p = st->params; p; p = p->t) hset(bound, (const char *)p->h, bound);
       int *t = NEW(int); *t = mentions(c, nb, bound);
       hset(c->taint, st->name, t);
+      placeholders(c, st->name, nb);
       out = s_def(st->name, st->params, nb);
     }
   }

@@ -1,0 +1,1 @@
+error in param_undefined.hum.imo: x is declared and never defined; every declaration needs a definition:  sym "x"  makes it a free parameter, unknown "x" a placeholder

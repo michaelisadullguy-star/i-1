@@ -240,4 +240,4 @@ PASS  semidirect(1, 3, 0)
 PASS  semidirect(3, 2, 1) 
 PASS  semidirect(3, 2, 2) ≅ S₃ (python brute force) 
 
-240/240 passed  (2.9s)
+240/240 passed  (3.6s)

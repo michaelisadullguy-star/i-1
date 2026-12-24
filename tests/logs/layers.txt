@@ -1,7 +1,7 @@
-PASS  doc 1: a bijection spec symbol <-> bin symbol, codes are the ordinals 1..n in binary (2191 symbols)
+PASS  doc 1: a bijection spec symbol <-> bin symbol, codes are the ordinals 1..n in binary (3369 symbols)
 PASS  doc 1 covers every symbol of the prelude 
-PASS  bin files use only the characters  1 0 . space ( ) newline (prelude.bin.imo: 630848 bytes, target.bin.imo: 350 bytes, spaces.bin.imo: 201 bytes)
-PASS  spec -> bin -> spec reproduces every statement of the prelude and the examples (Char/String literals come back written out) (4112 statements)
+PASS  bin files use only the characters  1 0 . space ( ) newline (prelude.bin.imo: 2327610 bytes, target.bin.imo: 350 bytes, spaces.bin.imo: 201 bytes)
+PASS  spec -> bin -> spec reproduces every statement of the prelude and the examples (Char/String literals come back written out) (6314 statements)
 PASS  every bin token is a numeral, a marker (. .. ...), a symbol .B. or a parenthesis 
 PASS  spec notation:  π, 𝕖, 𝕫 are the exact Euler partial sums (N = 0..8) 
 PASS  hum notation:   the same three lines (pi, e, z) give the same streams 
@@ -21,4 +21,4 @@ PASS  human notation on the Cayley–Dickson class \D:  j * j, j * k + 1 (1 wide
 PASS     ... and j * j = -1 is still a depth-1 element (no reduction of dimension) 
 PASS  ⩾ on ℚ (sign by search in base i-1) agrees with exact comparison, 40 random pairs 
 
-22/22 passed  (12.9s)
+22/22 passed  (105.2s)

@@ -1,0 +1,91 @@
+⍝ lib/sets.imo — spec notation — trusted prelude: definition sets (docs/spec: Definitions 8.3, 8.4, 13.8; Axiom A31; docs/predicates.md §7)
+⍝ A set over a number class is given by a statement about its members.  A value of Cls α IS a code (𝔔), as a value of Ω is:
+⍝   (setb x φ)     { x in D | φ }     the x of D at which φ is true; x is a symbol, σ(x, D), and setb binds it: the code of φ is a λ-code
+⍝                                     𝔮ˡ φ′ with a bound variable for x, so x stands for the name and the domain only
+⍝   (enum xs) (enumᴿ xs)   { a, b, … }   the finite set of the elements of the list xs
+⍝   (∪ᶜ S T) (∩ᶜ S T) (∖ᶜ S T) (∁ᶜ S)   union, intersection, difference, and the complement in the class
+⍝ The compiler writes a set term S as (set′ ε⌜⌝ ⌜S⌝), as it writes a statement φ as (simplify′ ε⌜⌝ ⌜φ⌝); so the bodies here are never reached.
+⍝ The one rule that ties sets to statements is extensionality: a ∈ { x in D | φ } is φ with a for x (el_st, used by unfold in lib/prove.imo).
+Cls ∶ 𝒦 → 𝒦
+code_rd ∶ Cls α → 𝔔   ⍝ a set is its code, as a statement is (lib/prove.imo)
+setb ∶ α → Ω → Cls α
+setb ξ η ≔ ⍰
+enum ∶ 𝔏 α → Cls α
+enum ξ ≔ ⍰
+enumᴿ ∶ 𝔏 α → Cls α   ⍝ the same over ℝ or ℝ[i], where the elements are compared by ≐ᴿ
+enumᴿ ξ ≔ ⍰
+∈ᶜ ∶ α → Cls α → Ω
+∈ᶜ ξ η ≔ ⍰
+∪ᶜ ∶ Cls α → Cls α → Cls α
+∪ᶜ ξ η ≔ ⍰
+∩ᶜ ∶ Cls α → Cls α → Cls α
+∩ᶜ ξ η ≔ ⍰
+∖ᶜ ∶ Cls α → Cls α → Cls α
+∖ᶜ ξ η ≔ ⍰
+∁ᶜ ∶ Cls α → Cls α
+∁ᶜ ξ ≔ ⍰
+⍝ ---- binding: the body φ of (setb x φ) is a λ-code; op_st is its statement with α for the bound variable, cl_st the λ-code that binds the symbol κ in ξ
+op_st ∶ 𝔔 → 𝔔 → 𝔔
+op_st φ α ≔ (βs φ (∷ α ⊥))
+cl_st ∶ 𝔇 → 𝔔 → 𝔔
+cl_st κ ξ ≔ (𝔮ˡ (ab_st κ (◀ 1) ξ))
+⍝ the bound variable δ for the symbol κ, but not for the name in front of the body of a set-builder
+ab_st ∶ 𝔇 → 𝔇 → 𝔔 → 𝔔
+ab_st κ δ ξ ≔ (ξ (θ ↦ ξ) (σ ↦ ((=ᶻ σ κ) (𝔮ᵛ δ) ξ)) (φ ψ ↦ ((=ᶻ (symᶜ φ) ᶜsetb) ξ (𝔮ᵃ (ab_st κ δ φ) (ab_st κ δ ψ)))) (β ↦ (𝔮ˡ (ab_st κ (⊞ᶻ δ (◀ 1)) β))) (θ ↦ ((⩾ᶻ θ δ) (𝔮ᵛ (⊞ᶻ θ (◀ 1))) ξ)))
+⍝ does the symbol κ occur in ξ, or in the definitions it uses (ϕ levels deep), other than as the name of a set-builder?
+occ_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔇 → 𝔔 → 𝔹
+occ_st ε ϕ κ ξ ≔ (ξ (θ ↦ ⊥) (σ ↦ ((=ᶻ σ κ) ⊤ ((τ ↦ ((◀ τ) ((∅ᶻ ϕ) ⊥ (occ_st ε (⊟ᶻ ϕ (◀ 1)) κ (▶ τ))) ⊥)) (look ε σ)))) (φ ψ ↦ ((=ᶻ (symᶜ φ) ᶜsetb) ⊥ (∨ (occ_st ε ϕ κ φ) (occ_st ε ϕ κ ψ)))) (β ↦ (occ_st ε ϕ κ β)) (θ ↦ ⊥))
+⍝ ---- a set (or list) term with its definitions unfolded until its head is a symbol of this module (or has no definition), as (head, arguments)
+top_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔔 (𝔏 𝔔)
+top_st ε ξ ≔ ((τ ↦ ((◀ τ) (top_st ε (▶ τ)) (spine ξ))) (unfold ε ξ))
+⍝ ---- the statement "α is an element of ξ": (⊤, statement), or (⊥, _) when the set is not known (a set variable, say)
+two_st ∶ 𝔇 → 𝔓 𝔹 𝔔 → 𝔓 𝔹 𝔔 → 𝔓 𝔹 𝔔
+two_st κ ξ η ≔ (⊗ (∧ (◀ ξ) (◀ η)) (bi_sv κ (▶ ξ) (▶ η)))
+not_st ∶ 𝔓 𝔹 𝔔 → 𝔓 𝔹 𝔔
+not_st ξ ≔ (⊗ (◀ ξ) (un_sv ᶜ¬ (▶ ξ)))
+el_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔 → 𝔓 𝔹 𝔔
+el_st ε α ξ ≔ ((τ ↦ ((κ a b ↦ ((=ᶻ κ ᶜsetb) (⊗ ⊤ (op_st b α)) ((=ᶻ κ ᶜenum) (any_st ε (eq_st α) a) ((=ᶻ κ ᶜenumᴿ) (any_st ε (β ↦ (bi_sv ᶜ≐ᴿ (num_st α) (num_st β))) a) ((=ᶻ κ ᶜ∪ᶜ) (two_st ᶜ∨ (el_st ε α a) (el_st ε α b)) ((=ᶻ κ ᶜ∩ᶜ) (two_st ᶜ∧ (el_st ε α a) (el_st ε α b)) ((=ᶻ κ ᶜ∖ᶜ) (two_st ᶜ∧ (el_st ε α a) (not_st (el_st ε α b))) ((=ᶻ κ ᶜ∁ᶜ) (not_st (el_st ε α a)) (⊗ ⊥ ⊥))))))))) (symᶜ (◀ τ)) (hd (▶ τ)) (hd (⌄ (▶ τ))))) (top_st ε ξ))
+⍝ the statement ζ of one of the elements of the list ξ
+any_st ∶ 𝔏 (𝔓 𝔇 𝔔) → (𝔔 → 𝔔) → 𝔔 → 𝔓 𝔹 𝔔
+any_st ε ζ ξ ≔ ((λ ↦ (⊗ (◀ λ) (▶ λ (θ ι ↦ (foldl (a b ↦ (bi_sv ᶜ∨ a (ζ b))) (ζ θ) ι)) (𝔮ⁿ ⊥)))) (elts_st ε ξ))
+⍝ the elements of a list code: (⊤, [a, b, …]), or (⊥, _) when it does not end in ⊘
+elts_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 (𝔏 𝔔)
+elts_st ε ξ ≔ ((τ ↦ ((=ᶻ (symᶜ (◀ τ)) ᶜ⊘) (⊗ ⊤ ⊥) ((=ᶻ (symᶜ (◀ τ)) ᶜ∷) ((ρ ↦ (⊗ (◀ ρ) (∷ (hd (▶ τ)) (▶ ρ)))) (elts_st ε (hd (⌄ (▶ τ))))) (⊗ ⊥ ⊥)))) (top_st ε ξ))
+⍝ α == β in ℚ[i]: computed when both are known
+eq_st ∶ 𝔔 → 𝔔 → 𝔔
+eq_st ξ η ≔ ((σ ↦ (ξ (θ ↦ (η (ω ↦ (𝔮ⁿ (≐ θ ω))) (ω ↦ σ) (φ ψ ↦ σ) (ω ↦ σ) (ω ↦ σ))) (θ ↦ σ) (φ ψ ↦ σ) (θ ↦ σ) (θ ↦ σ))) (bi_sv ᶜ≐ ξ η))
+⍝ a number as an element of ℝ[i]
+num_st ∶ 𝔔 → 𝔔
+num_st ξ ≔ (ξ (θ ↦ (un_sv ᶜ⇡ ξ)) (θ ↦ ξ) (φ ψ ↦ ξ) (θ ↦ ξ) (θ ↦ ξ))
+⍝ ---- the first leaf of a set term, a set-builder when there is one: (⊤, (setb x φ)), (⊤, (enum xs)) or (⊥, _), as (head, arguments)
+leaf_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔔 (𝔏 𝔔)
+leaf_st ε ξ ≔ ((τ ↦ ((mem_sv (symᶜ (◀ τ)) (∷ ᶜ∪ᶜ (∷ ᶜ∩ᶜ (∷ ᶜ∖ᶜ (∷ ᶜ∁ᶜ ⊥))))) (foldr (a r ↦ ((ρ ↦ ((=ᶻ (symᶜ (◀ ρ)) ᶜsetb) ρ ((=ᶻ (symᶜ (◀ r)) ᶜsetb) r ((=ᶻ (symᶜ (◀ ρ)) ᶜenumᴿ) ρ r)))) (leaf_st ε a))) τ (▶ τ)) τ)) (top_st ε ξ))
+⍝ ---- the alternatives of a solved statement about κ, κ == t₁ or κ == t₂ …, no t mentions a free parameter: (⊤, [t₁, t₂, …]) or (⊥, _)
+alt_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔓 𝔹 (𝔏 𝔔)
+alt_st ε κ ξ ≔ ((τ ↦ ((σ a b ↦ ((=ᶻ σ ᶜ⊥) (⊗ ⊤ ⊥) ((mem_sv σ (∷ ᶜ∨ (∷ ᶜ∨Ω ⊥))) ((p q ↦ (⊗ (∧ (◀ p) (◀ q)) (⧺ (▶ p) (▶ q)))) (alt_st ε κ a) (alt_st ε κ b)) ((mem_sv σ lEq_sv) (⊗ (∧ (=ᶻ (symᶜ (emb_st a)) κ) (∅ (unk_sv ε b))) (∷ b ⊥)) (⊗ ⊥ ⊥))))) (symᶜ (◀ τ)) (hd (▶ τ)) (hd (⌄ (▶ τ))))) (spine ξ))
+⍝ a term without the embedding ⇡ in front of it
+emb_st ∶ 𝔔 → 𝔔
+emb_st ξ ≔ ((τ ↦ ((mem_sv (symᶜ (◀ τ)) lEmb_sv) (hd (▶ τ)) ξ)) (spine ξ))
+⍝ ---- the elements of a set term that is finite because its parts are: (⊤, elements) or (⊥, _); used when its statement is not solved as a whole
+fin_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 (𝔏 𝔔)
+fin_st ε ξ ≔ ((τ ↦ ((κ a b ↦ ((mem_sv κ (∷ ᶜenum (∷ ᶜenumᴿ ⊥))) (elts_st ε a) ((=ᶻ κ ᶜsetb) ((occ_st ε dep_sv (symᶜ a) b) (⊗ ⊥ ⊥) (alt_st ε (symᶜ a) (simplify′ ε (op_st b a)))) ((=ᶻ κ ᶜ∪ᶜ) ((p q ↦ (⊗ (∧ (◀ p) (◀ q)) (⧺ (▶ p) (▶ q)))) (fin_st ε a) (fin_st ε b)) ((=ᶻ κ ᶜ∩ᶜ) ((p ↦ ((◀ p) (sift_st ε ⊤ b (▶ p)) ((q ↦ ((◀ q) (sift_st ε ⊤ a (▶ q)) q)) (fin_st ε b)))) (fin_st ε a)) ((=ᶻ κ ᶜ∖ᶜ) ((p ↦ ((◀ p) (sift_st ε ⊥ b (▶ p)) p)) (fin_st ε a)) (⊗ ⊥ ⊥))))))) (symᶜ (◀ τ)) (hd (▶ τ)) (hd (⌄ (▶ τ))))) (top_st ε ξ))
+⍝ the elements of the list that are (ω = ⊤) or are not (ω = ⊥) in the set ξ; (⊥, _) when one of these memberships is not decided
+sift_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔹 → 𝔔 → 𝔏 𝔔 → 𝔓 𝔹 (𝔏 𝔔)
+sift_st ε ω ξ λ ≔ (foldr (θ r ↦ ((ρ ↦ ((◀ ρ) ((truth_rd (simplify′ ε (▶ ρ))) (ω r (⊗ (◀ r) (∷ θ (▶ r)))) (⊗ ⊥ ⊥) (ω (⊗ (◀ r) (∷ θ (▶ r))) r)) (⊗ ⊥ ⊥))) (el_st ε θ ξ))) (⊗ ⊤ ⊥) λ)
+⍝ the elements of the list without those that are equal to an earlier one
+nub_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔏 𝔔 → 𝔏 𝔔
+nub_st ε λ ≔ (foldl (r θ ↦ ((∃ₗ (same_st ε θ) r) r (⧺ r (∷ θ ⊥)))) ⊥ λ)
+same_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔 → 𝔹
+same_st ε ξ η ≔ ((σ ↦ (ξ (θ ↦ (η (ω ↦ (≐ θ ω)) (ω ↦ σ) (φ ψ ↦ σ) (ω ↦ σ) (ω ↦ σ))) (θ ↦ σ) (φ ψ ↦ σ) (θ ↦ σ) (θ ↦ σ))) ((fo ε fuel (bi_sv ᶜ≐ᴿ (num_st ξ) (num_st η))) ⊥ ⊥ ⊤))
+⍝ ---- the value of a set term: the finite set of its elements when its statement is solved, else the set-builder with the statement in simplest form.
+⍝ κ is the symbol that stands for an element meanwhile; the compiler gives every set-builder one that nothing else has (x‹∈D›), and a set in which κ occurs all the
+⍝ same (a program in the spec notation can write one) stays as it is
+⍝ elt is the parameter of a set that is built from enumerations alone; it ranges over ℂ or ℚ(i)
+elt ∶ α
+elt ≔ ⍰
+set′ ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → Cls α
+set′ ε ξ ≔ ((ρ ↦ ((=ᶻ (symᶜ (◀ ρ)) ᶜsetb) (val_st ε (symᶜ (hd (▶ ρ))) ξ) (val_st (∷ (⊗ ᶜelt (un_sv ᶜ𝔲 (𝔮ⁿ ((=ᶻ (symᶜ (◀ ρ)) ᶜenumᴿ) 0 1100)))) ε) ᶜelt ξ))) (leaf_st ε ξ))
+val_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔔
+val_st ε κ ξ ≔ ((ρ τ ↦ ((∧ (◀ ρ) (¬ (occ_st ε dep_sv κ ξ))) ((ψ ↦ ((λ ↦ ((◀ λ) (enum_st ε κ (▶ λ)) ((μ ↦ ((◀ μ) (enum_st ε κ (▶ μ)) ((=ᶻ κ ᶜelt) (apps (◀ τ) (▶ τ)) (bi_sv ᶜsetb (𝔮ˢ κ) (cl_st κ ψ))))) ((=ᶻ (symᶜ (◀ τ)) ᶜsetb) (⊗ ⊥ ⊥) (fin_st ε ξ))))) (alt_st ε κ ψ))) (simplify′ ε (▶ ρ))) (apps (◀ τ) (▶ τ)))) (el_st ε (𝔮ˢ κ) ξ) (top_st ε ξ))
+enum_st ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔏 𝔔 → 𝔔
+enum_st ε κ λ ≔ (un_sv ((⩽ (domU_sv (▶ (look ε κ))) 1) ᶜenumᴿ ᶜenum) (foldr (bi_sv ᶜ∷) (𝔮ˢ ᶜ⊘) (nub_st ε λ)))

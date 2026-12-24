@@ -18,7 +18,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import imo, output
 from imo import load, to_pair, to_list, stream_nth, run_big
-from imotypes import ImoTypeError, UnknownError
+from imotypes import ImoTypeError, DemandError, PlaceholderError
 from syntax import show_type
 from base_b import val
 from fractions import Fraction
@@ -74,7 +74,17 @@ def show(P, name, n):
     if 'Ω' in show_type(cls): return output.Printer(P, 'hum').show(v, cls)     # statements (Prop): in the human notation
     return qfmt(v)
 
+def demanded(e):
+    """a definition by `unknown` was demanded: the message  x unknown  goes to the standard error (it is not part of the result), status 1"""
+    sys.stdout.flush(); print(e, file=sys.stderr); return 1
+
 def main():
+    """the command line; a text that cannot be read, or a class error that is raised, is its message on the standard error, status 1"""
+    try: return command()
+    except (SyntaxError, AssertionError, ImoTypeError) as e:
+        sys.stdout.flush(); print(e, file=sys.stderr); return 1
+
+def command():
     args = sys.argv[1:]
     if not args or args[0] in ('-h', '--help'): print(__doc__); return 0
     cmd, rest = args[0], args[1:]
@@ -93,6 +103,7 @@ def main():
             return 1
         try:
             output.run_main(p, out, n)
+        except PlaceholderError as e: return demanded(e)
         except output.PrintError as e:
             print(f"error: {e}"); return 1
         return 0
@@ -121,7 +132,8 @@ def main():
             v = p.val(name)
             if cmd == 'text': print(sfmt(v)); return 0
             print(show(p, name, n)); return 0
-        except (UnknownError, output.PrintError) as e:
+        except PlaceholderError as e: return demanded(e)
+        except (DemandError, output.PrintError) as e:
             print(f"error: {e}"); return 1
     print(__doc__); return 2
 

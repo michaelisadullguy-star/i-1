@@ -7,7 +7,10 @@
 --
 -- human statements (one per logical line)
 --     name in Class := expr                      declaration + definition
---     name in Class                              declaration only: an UNKNOWN of a number class
+--     name in Class                              declaration only (an error unless the name is defined elsewhere)
+--     name in Class := sym "name"                a FREE PARAMETER of a number class;  := unknown "name"  a placeholder
+--     [{(sym "x") in Class, sym "y"}] phi         an embedded declaration in front of the statement phi
+--     {x in Class | phi}   {a, b, c}              a definition set: the x at which phi is true, or the elements written out
 --     name(x, y) in A -> B -> C := expr          parameters take their classes from the declaration
 --     A subseteq B                               fact (⊆ A B)
 -- human terms
@@ -122,7 +125,7 @@ lexHum line0 = go (reverse (dropWhile isSpace (reverse line0)))
     operator s = case [op | op <- [":=", "|->", "->", "==", "!=", "++"], op `isPrefixOf` s] of
       (op : _) -> Just (op, drop (length op) s)
       [] -> case s of
-        (x : r) | x `elem` "-+*/^(),[]" -> Just ([x], r)
+        (x : r) | x `elem` "-+*/^(),[]{}|" -> Just ([x], r)
         _ -> Nothing
     -- the body of a quoted literal: any character but the quote and the backslash, or a backslash and any character
     quoted q = body []
@@ -146,11 +149,11 @@ humLogicalLines text = go (splitOn "\n" text) "" (0 :: Int)
     go (ln0 : rest) cur depth =
       let ln = if "--" `isIn` ln0 && '"' `notElem` ln0 then head (splitOn "--" ln0) else ln0
           cur' = cur ++ " " ++ ln
-          depth' = depth + count '(' ln - count ')' ln + count '[' ln - count ']' ln
+          depth' = depth + count "([{" ln - count ")]}" ln
       in if depth' <= 0
            then [strip cur' | not (null (strip cur'))] ++ go rest "" 0
            else go rest cur' depth'
-    count c = length . filter (== c)
+    count cs = length . filter (`elem` (cs :: String))
     isIn pat s = any (pat `isPrefixOf`) (tails' s)
     tails' [] = [[]]
     tails' s@(_ : r) = s : tails' r
@@ -234,6 +237,7 @@ atom h ts scope = case ts of
          (HOp "]" : r2) -> (foldr (\a e -> TApp (TVar "hum:cons") [a, e]) (TVar "hum:nil") items, r2)
          [] -> oob
          _ -> throwParse "missing ] in list"
+  (HOp "{" : r0) -> braces h r0 scope
   (HOp "(" : r0) ->
     let (e, r1) = humExpr h r0 0 scope
     in case r1 of
@@ -253,6 +257,7 @@ atom h ts scope = case ts of
         | otherwise ->
             let hd = if S.member name scope || isNothing (doc2Find (hDoc h) name ["value"]) then TVar name else TVar ("hum:" ++ name)
             in case r of
+                 (HStr s : r1) -> (TApp hd [TStr s], r1)            -- sym "x", unknown "x": a name applied to the literal after it
                  (HOp "(" : r1) -> case r1 of
                    (HOp ")" : r2) -> (TApp hd [], r2)
                    _ -> let (args, r2) = callArgs r1 in (TApp hd args, r2)
@@ -261,11 +266,7 @@ atom h ts scope = case ts of
   where
     startsParen (HOp "(" : _) = True
     startsParen _ = False
-    listItems r0 =
-      let (a, r1) = humExpr h r0 0 scope
-      in case r1 of
-           (HOp "," : r2) -> let (as, rest) = listItems r2 in (a : as, rest)
-           _ -> ([a], r1)
+    listItems r0 = humItems h r0 scope
     callArgs r0 =
       let (a, r1) = humExpr h r0 0 scope
       in case r1 of
@@ -274,9 +275,64 @@ atom h ts scope = case ts of
            [] -> oob
            _ -> throwParse "missing ) in call"
 
+-- | expressions separated by commas
+humItems :: Hum -> [HTok] -> S.Set String -> ([Term], [HTok])
+humItems h r0 scope =
+  let (a, r1) = humExpr h r0 0 scope
+  in case r1 of
+       (HOp "," : r2) -> let (as, rest) = humItems h r2 scope in (a : as, rest)
+       _ -> ([a], r1)
+
+-- | { x in D | φ }, the x of D at which the statement φ is true, is  [{(sym "x") in D}] setb(x, φ);  { a, b, … }  is  enum([a, b, …])
+braces :: Hum -> [HTok] -> S.Set String -> (Term, [HTok])
+braces h ts scope = case ts of
+  (HId name : HId "in" : r0) ->
+    let (c, r1) = classExpr h r0
+    in case r1 of
+         (HOp "|" : r2) ->
+           let (body, r3) = humExpr h r2 0 (S.insert name scope)
+           in close r3 (TEmbed [(name, c)] (TApp (TVar "hum:setb") [TVar name, body]))
+         _ -> throwParse ("write  { " ++ name ++ " in <Class> | statement }  for a set,  [{(sym \"" ++ name
+                          ++ "\") in <Class>}] statement  for an embedded declaration")
+  _ ->
+    let (items, r) = case ts of
+          [] -> ([], ts)
+          (HOp "}" : _) -> ([], ts)
+          _ -> humItems h ts scope
+    in close r (TApp (TVar "hum:enum") [foldr (\a e -> TApp (TVar "hum:cons") [a, e]) (TVar "hum:nil") items])
+  where
+    close (HOp "}" : r) set = (set, r)
+    close _ _ = throwParse "missing } in a set"
+
+-- | [{(sym "x") in D, sym "y", …}] φ: a binder in front of a statement, as far to the right as a λ reaches.  Its operand is a syntactic
+-- list of names, each the expression of an independent declaration; a name without a class has the universal domain Code.
+embedded :: Hum -> [HTok] -> S.Set String -> (Term, [HTok])
+embedded h ts scope =
+  let (names, r) = list ts
+  in case r of
+       (HOp "}" : HOp "]" : r1)
+         | null r1 -> throwParse "an embedded declaration stands in front of a statement"
+         | otherwise -> let (body, r2) = humExpr h r1 0 (S.union scope (S.fromList (map fst names))) in (TEmbed names body, r2)
+       _ -> throwParse "missing }] in an embedded declaration"
+  where
+    list r0 =
+      let (e, r1) = element r0
+      in case r1 of
+           (HOp "," : r2) -> let (es, r3) = list r2 in (e : es, r3)
+           _ -> ([e], r1)
+    element (HOp "(" : r0) =
+      let (n, r1) = nameAt r0
+      in case r1 of
+           (HOp ")" : HId "in" : r2) -> let (c, r3) = classExpr h r2 in ((n, c), r3)
+           _ -> throwParse ("write  (sym \"" ++ n ++ "\") in <Class>  in an embedded declaration")
+    element r0 = let (n, r1) = nameAt r0 in ((n, K "Code" []), r1)
+    nameAt (HId "sym" : HStr n : r) = (n, r)
+    nameAt _ = throwParse "an embedded declaration lists names: [{(sym \"x\") in D, sym \"y\"}] statement"
+
 humExpr :: Hum -> [HTok] -> Int -> S.Set String -> (Term, [HTok])
 humExpr h ts minprec scope = case ts of
   [] -> oob
+  (HOp "[" : HOp "{" : r0) | named r0 -> embedded h r0 scope      -- a declaration when a name  sym "x"  follows, else a list of sets
   -- lambda:  x in Class |-> body
   (HId name : HId "in" : r0)
     | (c, r1) <- classExpr h r0, (HOp "|->" : r2) <- r1 ->
@@ -291,6 +347,10 @@ humExpr h ts minprec scope = case ts of
           _ -> atom h ts scope
     in loop left r
   where
+    named (HOp "(" : r) = symNext r
+    named r = symNext r
+    symNext (HId "sym" : HStr _ : _) = True
+    symNext _ = False
     opKey (HOp o) = Just o
     opKey (HId o) = Just o
     opKey _ = Nothing
@@ -335,7 +395,7 @@ humStatement h line =
                   let (cls, r3) = classExpr h r2
                   in case r3 of
                        [] -> if not (null params)
-                               then throwParse (name ++ ": a declaration without := takes no parameters (an unknown is a number)")
+                               then throwParse (name ++ ": a declaration without := takes no parameters")
                                else [Decl (specName h name) cls]
                        (HOp ":=" : r4) ->
                          let (body, r5) = humExpr h r4 0 (S.fromList params)

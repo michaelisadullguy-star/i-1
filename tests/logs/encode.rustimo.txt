@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  encodings and checksums: 1457/1457 tests (135.5s)
+
+1457/1457 passed  (135.5s)

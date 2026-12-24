@@ -1,2 +1,2 @@
-x in \QQ
+x in \QQ := sym "x"
 main in \QQ := x * x

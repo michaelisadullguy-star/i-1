@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  theories: 1945/1945 tests (368.8s)
+
+1945/1945 passed  (368.8s)

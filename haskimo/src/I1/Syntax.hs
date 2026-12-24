@@ -4,7 +4,7 @@
 --   Def name params body        name x y ≔ term
 --   Decl name type              name ∶ type
 --   Fact term                   (⊆ A B)   (≣ A B)   (↪ f)
--- Named term AST: TNum TChr TStr TVar TApp TLam (TAsc and TQuote are made by the human reader and the class checker).
+-- Named term AST: TNum TChr TStr TVar TApp TLam (TAsc, TEmbed and TQuote are made by the human reader and the class checker).
 -- Types:  K name args  class constructor application;  V name  class variable;  '→' is the constructor of functions.
 -- Comment: everything after the name ⍝ up to the end of the line.
 module I1.Syntax
@@ -12,6 +12,7 @@ module I1.Syntax
   , classVars, lexSpec, parseStatements, parseTypeSeq, parseTermLine
   , showType, ppType, ppTerm, ppStatement, reprTerm
   , numAst, erase, eraseDef, expandLiterals
+  , strLiteral, appliedTo, unknownG
   , locInsert, locLookup, locMember, locNames
   ) where
 
@@ -31,6 +32,7 @@ data Term
   | TApp Term [Term]
   | TLam [(String, Maybe Ty)] Term
   | TAsc Term Ty
+  | TEmbed [(String, Ty)] Term   -- ^ [{(sym "x") in D, …}] φ: an embedded declaration in front of a statement
   | TQuote Term Loc          -- ^ a statement (class Ω) with the classes of the variables bound outside it
   deriving (Eq, Show)
 
@@ -245,6 +247,30 @@ numAst s
 intAst :: String -> Core
 intAst = foldl (\r ch -> CA (CA (CG "∷") (CG (if ch == '1' then "⊤" else "⊥"))) r) (CG "⊥")
 
+-- | the text of a string literal — written "…", or as the binary notation writes it (∷ (𝕔 n) … ⊘) — and Nothing for any other term
+strLiteral :: Term -> Maybe String
+strLiteral t = case t of
+  TStr s -> Just s
+  TVar n | n `elem` ["⊘", "hum:nil"] -> Just ""
+  TApp (TVar f) [c, r] | f `elem` ["∷", "hum:cons"] -> (:) <$> char c <*> strLiteral r
+  _ -> Nothing
+  where
+    char c = case c of
+      TChr k -> Just (toEnum k)
+      TApp (TVar "𝕔") [TNum s]
+        | '.' `notElem` s, (re, 0) <- valDigits [if d == '1' then 1 else 0 | d <- reverse s], re >= 0, re <= 0x10FFFF -> Just (toEnum (fromInteger re))
+      _ -> Nothing
+
+-- | the argument of the term (f a), written with the spec or the human name of f; Nothing when t is not of that form
+appliedTo :: Term -> String -> Maybe Term
+appliedTo (TApp (TVar g) [a]) f | g == f || g == "hum:" ++ f = Just a
+appliedTo _ _ = Nothing
+
+-- | The primitive  unknown  (lib/param.imo; rule (unknown), docs/spec §10.1): the checker allows it only on the literal of a declared
+-- name, so every (unknown "x") is a global of its own, unknownG ++ x, whose value is the error  x unknown.
+unknownG :: String
+unknownG = "unknown "
+
 -- | scope: the binders in scope, innermost FIRST
 erase :: [String] -> Term -> Core
 erase scope t = case t of
@@ -254,12 +280,14 @@ erase scope t = case t of
   TVar nm -> case lookup nm (zip scope [1 ..]) of
     Just k -> CV k
     Nothing -> CG nm
+  TApp _ _ | Just x <- appliedTo t "unknown" >>= strLiteral, "unknown" `notElem` scope -> CG (unknownG ++ x)
   TApp f as -> foldl (\acc a -> CA acc (erase scope a)) (erase scope f) as
   TLam ps b ->
     let names = map fst ps
         body = erase (reverse names ++ scope) b
     in iterate CL body !! length names
   TAsc e _ -> erase scope e
+  TEmbed _ e -> erase scope e
   TQuote e _ -> erase scope e
 
 eraseDef :: String -> [String] -> Term -> (String, Core)
@@ -303,6 +331,7 @@ ppTerm t = case t of
         p (n, Just ty) = n ++ " ∶ " ++ ppType ty
     in "(" ++ unwords (map p ps) ++ " ↦ " ++ ppTerm b ++ ")"
   TAsc e _ -> ppTerm e
+  TEmbed _ e -> ppTerm e
   TQuote e _ -> ppTerm e
 
 ppStatement :: Stmt -> String
@@ -320,6 +349,7 @@ reprTerm t = case t of
   TApp f as -> tup ["'app'", reprTerm f, "[" ++ intercalate ", " (map reprTerm as) ++ "]"]
   TLam ps b -> tup ["'lam'", "[" ++ intercalate ", " [tup [pyRepr n, maybe "None" reprTy ty] | (n, ty) <- ps] ++ "]", reprTerm b]
   TAsc e ty -> tup ["'asc'", reprTerm e, reprTy ty]
+  TEmbed _ e -> tup ["'embed'", "[]", reprTerm e]
   TQuote e _ -> tup ["'quote'", reprTerm e]
   where
     tup xs = "(" ++ intercalate ", " xs ++ ")"

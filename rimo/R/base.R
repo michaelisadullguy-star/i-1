@@ -2,7 +2,8 @@
 # (port of schimo/src/base.rkt).  Big integers and rationals come from the CRAN package gmp (bigz, bigq).
 suppressMessages(library(gmp))
 
-# ---------------------------------------------------------------- errors of the host: kind is "parse", "print" or "eval"
+# ---------------------------------------------------------------- errors of the host: kind is "parse", "print" or "eval", "demand" (the value of a free parameter was demanded)
+# or "placeholder" (a definition by `unknown` was demanded: the message is the whole diagnostic, x unknown)
 host_err <- function(kind, msg) structure(class = c("host_err", "error", "condition"), list(message = msg, call = NULL, kind = kind, msg = msg))
 parse_err <- function(m) stop(host_err("parse", m))
 print_err <- function(m) stop(host_err("print", m))

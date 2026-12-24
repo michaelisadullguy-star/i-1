@@ -497,11 +497,17 @@ int rt_apply_whnf(uint32_t f, int n, const uint32_t *args, RtVal *out) {
   return 0;
 }
 
-/* a thunk that fails with this error when it is evaluated (kind 0: evaluation error, 1: an unknown) */
+/* a thunk that fails with this error when it is evaluated (kind 0: evaluation error, 1: a free parameter, 2: a placeholder) */
 V rt_failobj(int kind, const char *msg);
 uint32_t rt_fail_thunk(int kind, const char *msg) { return hnew(rt_failobj(kind, msg)); }
-/* install a handle as the value of a global (the unknowns of the program) */
-void rt_set_global(const char *name, uint32_t h) { V *s = lookup_slot(name); if (s) *s = HT[h]; }
+/* install a handle as the value of a global (the free parameters and placeholders of the program) */
+/* a global that fails is overwritten in place: the constants of the program hold it already */
+void rt_set_global(const char *name, uint32_t h) {
+  V *s = lookup_slot(name), n = HT[h];
+  if (!s) return;
+  if (*s && ((Hdr *)*s)->tag == T_FAIL && ((Hdr *)n)->tag == T_FAIL) ((Thk *)*s)->fv[0] = ((Thk *)n)->fv[0];
+  else *s = n;
+}
 /* a value that fails when it is evaluated */
 V rt_failobj(int kind, const char *msg) {
   ErrInfo *e = rt_alloc(sizeof(ErrInfo)); e->kind = kind; snprintf(e->msg, sizeof e->msg, "%s", msg);

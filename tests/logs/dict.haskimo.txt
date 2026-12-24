@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  containers: 1357/1357 tests (9.5s)
+
+1357/1357 passed  (9.5s)

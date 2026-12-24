@@ -165,7 +165,7 @@ L *lex_hum(const char *line0) {
     const char *found = NULL;
     for (int k = 0; ops[k]; k++) if (starts_with(rest, ops[k])) { found = ops[k]; break; }
     if (found) { out = cons(mkh(H_OP, found, 0), out); i += (int)strlen(found); continue; }
-    if (c < 128 && strchr("-+*/^(),[]", c)) { out = cons(mkh(H_OP, xfmt("%c", c), 0), out); i++; continue; }
+    if (c < 128 && strchr("-+*/^(),[]{}|", c)) { out = cons(mkh(H_OP, xfmt("%c", c), 0), out); i++; continue; }
     parse_err(xfmt("human notation: cannot read %s", py_repr(encode_range(cs, i, i + 12 < n ? i + 12 : n))));
   }
 }
@@ -180,7 +180,7 @@ static L *hum_logical_lines(const char *text) {
     const char *ln = ln0;
     if (contains_sub(ln0, "--") && !strchr(ln0, '"')) ln = ssub(ln0, 0, find_sub(ln0, "--", 0));
     baddc(cur, ' '); badd(cur, ln);
-    depth += count_ch(ln, '(') - count_ch(ln, ')') + count_ch(ln, '[') - count_ch(ln, ']');
+    depth += count_ch(ln, '(') - count_ch(ln, ')') + count_ch(ln, '[') - count_ch(ln, ']') + count_ch(ln, '{') - count_ch(ln, '}');
     if (depth <= 0) {
       char *s = strip(bstr(cur));
       if (*s) out = cons(s, out);
@@ -270,6 +270,39 @@ static L *call_args(Hum *h, L *ts, L *scope, L **rest) {
     else parse_err("missing ) in call");
   }
 }
+/* expressions separated by commas */
+static L *hum_items(Hum *h, L *r, L *scope, L **rest) {
+  L *items = NULL;
+  for (;;) {
+    L *rr; Term *a = hum_expr(h, r, 0, scope, &rr);
+    items = cons(a, items);
+    if (rr && is_op((HTok *)rr->h, ",")) r = rr->t; else { *rest = rr; return lrev(items); }
+  }
+}
+static Term *hum_list(L *items) {
+  Term *e = t_var("hum:nil");
+  for (L *a = lrev(items); a; a = a->t) e = app_s("hum:cons", l2(a->h, e));
+  return e;
+}
+/* { x in D | φ }, the x of D at which the statement φ is true, is  [{(sym "x") in D}] setb(x, φ);  { a, b, … }  is  enum([a, b, …]) */
+static Term *braces(Hum *h, L *ts, L *scope, L **rest) {
+  L *r; Term *set;
+  if (ts && ((HTok *)ts->h)->kind == H_ID && ts->t && is_id_s((HTok *)ts->t->h, "in")) {
+    const char *x = ((HTok *)ts->h)->s;
+    Param *p = NEW(Param); p->name = x; p->ty = class_expr(h, ts->t->t, &r);
+    if (!r || !is_op((HTok *)r->h, "|")) parse_err(xfmt("write  { %s in <Class> | statement }  for a set,  [{(sym \"%s\") in <Class>}] statement  for an embedded declaration", x, x));
+    Term *body = hum_expr(h, r->t, 0, cons((void *)x, scope), &r);
+    set = t_embed(l1(p), app_s("hum:setb", l2(t_var(x), body)));
+  } else {
+    L *items = NULL;
+    r = ts;
+    if (r && !is_op((HTok *)r->h, "}")) items = hum_items(h, ts, scope, &r);
+    set = app_s("hum:enum", l1(hum_list(items)));
+  }
+  if (!r || !is_op((HTok *)r->h, "}")) parse_err("missing } in a set");
+  *rest = r->t;
+  return set;
+}
 static Term *atom(Hum *h, L *ts, L *scope, L **rest) {
   if (!ts) oob();
   HTok *t = (HTok *)ts->h;
@@ -281,24 +314,12 @@ static Term *atom(Hum *h, L *ts, L *scope, L **rest) {
       if (!strcmp(t->s, "[")) {
         L *r0 = ts->t, *items = NULL, *r1;
         if (r0 && is_op((HTok *)r0->h, "]")) r1 = r0;
-        else {
-          L *r = r0;
-          for (;;) {
-            L *rr; Term *a = hum_expr(h, r, 0, scope, &rr);
-            items = cons(a, items);
-            if (rr && is_op((HTok *)rr->h, ",")) r = rr->t; else { r1 = rr; break; }
-          }
-          items = lrev(items);
-        }
+        else items = hum_items(h, r0, scope, &r1);
         if (!r1) oob();
-        if (is_op((HTok *)r1->h, "]")) {
-          Term *e = t_var("hum:nil");
-          for (L *a = lrev(items); a; a = a->t) e = app_s("hum:cons", l2(a->h, e));
-          *rest = r1->t;
-          return e;
-        }
+        if (is_op((HTok *)r1->h, "]")) { *rest = r1->t; return hum_list(items); }
         parse_err("missing ] in list");
       }
+      if (!strcmp(t->s, "{")) return braces(h, ts->t, scope, rest);
       if (!strcmp(t->s, "(")) {
         L *r1; Term *e = hum_expr(h, ts->t, 0, scope, &r1);
         if (!r1) oob();
@@ -322,6 +343,7 @@ static Term *atom(Hum *h, L *ts, L *scope, L **rest) {
         if (lit) { *rest = r; return t_num((const char *)lit->rhs->h); }
       }
       Term *hd = (lmem_str(name, scope) || !doc2_find(h->doc, name, VALUE_ROLE)) ? t_var(name) : t_var(scat("hum:", name));
+      if (r && ((HTok *)r->h)->kind == H_STR) { *rest = r->t; return t_app(hd, l1(t_str(((HTok *)r->h)->s))); }   /* sym "x", unknown "x" */
       if (r && is_op((HTok *)r->h, "(")) {
         if (r->t && is_op((HTok *)r->t->h, ")")) { *rest = r->t->t; return t_app(hd, NULL); }
         L *r2; L *args = call_args(h, r->t, scope, &r2);
@@ -333,8 +355,40 @@ static Term *atom(Hum *h, L *ts, L *scope, L **rest) {
     }
   }
 }
+/* [{(sym "x") in D, sym "y", …}] φ: a binder in front of a statement, as far to the right as a λ reaches.  Its operand is a syntactic list of
+   names, each the expression of an independent declaration; a name without a class has the universal domain Code. */
+static const char *embed_name(L **ts) {
+  L *r = *ts;
+  if (!(r && is_id_s((HTok *)r->h, "sym") && r->t && ((HTok *)r->t->h)->kind == H_STR)) parse_err("an embedded declaration lists names: [{(sym \"x\") in D, sym \"y\"}] statement");
+  *ts = r->t->t;
+  return ((HTok *)r->t->h)->s;
+}
+static Term *embedded(Hum *h, L *ts, L *scope, L **rest) {
+  L *names = NULL, *r = ts;
+  for (;;) {
+    Param *p = NEW(Param);
+    if (r && is_op((HTok *)r->h, "(")) {
+      r = r->t;
+      p->name = embed_name(&r);
+      if (!(r && is_op((HTok *)r->h, ")") && r->t && is_id_s((HTok *)r->t->h, "in"))) parse_err(xfmt("write  (sym \"%s\") in <Class>  in an embedded declaration", p->name));
+      L *r2; p->ty = class_expr(h, r->t->t, &r2); r = r2;
+    } else { p->name = embed_name(&r); p->ty = kk("Code"); }
+    names = cons(p, names);
+    if (r && is_op((HTok *)r->h, ",")) r = r->t; else break;
+  }
+  if (!(r && is_op((HTok *)r->h, "}") && r->t && is_op((HTok *)r->t->h, "]"))) parse_err("missing }] in an embedded declaration");
+  r = r->t->t;
+  if (!r) parse_err("an embedded declaration stands in front of a statement");
+  for (L *p = names; p; p = p->t) scope = cons((void *)((Param *)p->h)->name, scope);
+  return t_embed(lrev(names), hum_expr(h, r, 0, scope, rest));
+}
 static Term *hum_expr(Hum *h, L *ts, int minprec, L *scope, L **rest) {
   if (!ts) oob();
+  if (is_op((HTok *)ts->h, "[") && ts->t && is_op((HTok *)ts->t->h, "{")) {     /* a declaration when a name  sym "x"  follows, else a list of sets */
+    L *n = ts->t->t;
+    if (n && is_op((HTok *)n->h, "(")) n = n->t;
+    if (n && is_id_s((HTok *)n->h, "sym") && n->t && ((HTok *)n->t->h)->kind == H_STR) return embedded(h, ts->t->t, scope, rest);
+  }
   /* lambda:  x in Class |-> body */
   HTok *t0 = (HTok *)ts->h;
   if (t0->kind == H_ID && ts->t && is_id_s((HTok *)ts->t->h, "in")) {
@@ -364,7 +418,7 @@ static Term *hum_expr(Hum *h, L *ts, int minprec, L *scope, L **rest) {
     } else { *rest = r; return left; }
   }
 }
-Term *hum_expr_top(Hum *h, L *ts, L **rest) { return hum_expr(h, ts, 0, NULL, rest); }
+Term *hum_expr_top(Hum *h, L *ts, L *scope, L **rest) { return hum_expr(h, ts, 0, scope, rest); }
 
 /* statements */
 const char *spec_name(Hum *h, const char *name) {
@@ -409,7 +463,7 @@ static L *hum_statement(Hum *h, const char *line) {
     if (r1 && is_id_s((HTok *)r1->h, "in")) {
       L *r3; Ty *cls = class_expr(h, r1->t, &r3);
       if (!r3) {
-        if (params) parse_err(xfmt("%s: a declaration without := takes no parameters (an unknown is a number)", name));
+        if (params) parse_err(xfmt("%s: a declaration without := takes no parameters", name));
         return l1(s_decl(spec_name(h, name), cls));
       }
       if (is_op((HTok *)r3->h, ":=")) {

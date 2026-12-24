@@ -39,7 +39,7 @@
 | `*` | `⊠` \| `⊛` \| `⊠𝔻` \| `∧` \| `∩` \| `∧Ω` \| `mmul` \| `mvec` \| `mscale` \| `scalez2` | infixl | 7 |
 | `/` | `÷` \| `÷ᴿ` | infixl | 7 |
 | `-` | `⊖` \| `⊖ᴿ` \| `⊖𝔻` \| `mneg` \| `negz2` | prefix | 8 |
-| `==` | `≐` \| `≐ˢ` \| `≐ᴿ` \| `eqz2` | infix | 4 |
+| `==` | `≐` \| `≐ˢ` \| `≐ᴿ` \| `eqz2` \| `=param` | infix | 4 |
 | `!=` | `≠` \| `≠ᴿ` | infix | 4 |
 | `geq` | `⩾` \| `⩾ᴿ` | infix | 4 |
 | `leq` | `⩽` \| `⩽ᴿ` | infix | 4 |
@@ -151,13 +151,13 @@
 | `det` | `det` | value |  |
 | `solve` | `solve` | value |  |
 | `inverse` | `inverse` | value |  |
-| `member` | `∈` | value |  |
+| `member` | `∈` \| `∈ᶜ` | value |  |
 | `emptyset` | `∅ˢ` | value |  |
 | `univ` | `𝕌` | value |  |
-| `union` | `∪` | value |  |
-| `inter` | `∩` | value |  |
-| `setminus` | `∖` | value |  |
-| `compl` | `∁` | value |  |
+| `union` | `∪` \| `∪ᶜ` | value |  |
+| `inter` | `∩` \| `∩ᶜ` | value |  |
+| `setminus` | `∖` \| `∖ᶜ` | value |  |
+| `compl` | `∁` \| `∁ᶜ` | value |  |
 | `setof` | `setof` | value |  |
 | `members` | `members` | value |  |
 | `pair` | `⊗` | value |  |
@@ -175,6 +175,9 @@
 | `Prop` | `Ω` | class |  |
 | `prop` | `prop` | value |  |
 | `decide` | `decide` | value |  |
+| `Cls` | `Cls` | class |  |
+| `setb` | `setb` | value |  |
+| `enum` | `enum` | value |  |
 | `Poly` | `ℚ[i][x]` | class |  |
 | `poly` | `poly` | value |  |
 | `deg` | `deg` | value |  |
@@ -1010,3 +1013,7 @@
 | `descents` | `descents` | value |  |
 | `permsign` | `permsign` | value |  |
 | `setpartitions` | `setpartitions` | value |  |
+| `Param` | `Param` | class |  |
+| `Code` | `Code` | class |  |
+| `sym` | `sym` | value |  |
+| `unknown` | `unknown` | value |  |

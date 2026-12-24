@@ -20,4 +20,4 @@ PASS  lstsq: the residual b - A x is orthogonal to the columns of A (normal equa
 PASS  smith: the invariant factors of integer matrices agree with an independent row/column reduction [[2, 6, 12], [1, 6], [1, 3], [], [2, 8]] 
 PASS  matexp: element n of e^A is the exact partial sum A^0/0! + ... + A^n/n! (A = rotation generator) 
 
-21/21 passed  (332.3s)
+21/21 passed  (348.1s)

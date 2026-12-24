@@ -1,0 +1,4 @@
+core: Haskimo
+PASS  enumerative combinatorics: 575/575 tests (7.3s)
+
+575/575 passed  (7.3s)

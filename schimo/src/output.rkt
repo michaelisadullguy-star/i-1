@@ -10,9 +10,11 @@
 (define modes '("bin" "spec" "hum"))
 
 (define undetermined
-  "undetermined: this truth value is neither proved nor refuted — a statement that depends on its unknowns, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)")
+  "undetermined: this truth value is neither proved nor refuted — a statement that depends on its free parameters, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)")
 
-(struct printer (p mode n))
+;; aliases: (x‹D› . its name in a text that is read again); opened: the symbols of the set-builders around the code that is being spelled;
+;; renamed: (the symbol that the name of a set-builder in a text is read as . its symbol), the last first
+(struct printer (p mode n [aliases #:mutable] [opened #:mutable #:auto] [renamed #:mutable #:auto]) #:auto-value null)
 (define (mach pr) (program-machine (printer-p pr)))
 (define (chk pr) (program-checker (printer-p pr)))
 (define (is-hum? pr) (equal? (printer-mode pr) "hum"))
@@ -69,7 +71,7 @@
     [_ t]))
 
 ;; ------------------------------------------------------------ the Speller: the human spelling of the code of a statement
-;; nodes: (list 'N x) (list 'S x) (list 'A f a) 'L 'Var     pieces: (list text precedence kind)
+;; nodes: (list 'N x) (list 'S x) (list 'A f a) (list 'L b) (list 'Var k)     pieces: (list text precedence kind)
 (define formula-args '("∧" "∨" "¬" "⇒" "⇔" "∧Ω" "∨Ω" "¬Ω" "⇒Ω" "⇔Ω" "prop" "decide" "code_rd"))
 (define spell-transparent '("⇡" "prop" "decide" "code_rd"))
 (define tight '("*" "/" "^"))
@@ -78,17 +80,35 @@
 (define (par pc need avoid)
   (if (or (< (cadr pc) need) (member (caddr pc) avoid)) (string-append "(" (car pc) ")") (car pc)))
 
+;; stands for the bound name of the i-th open set-builder in a text that is not finished
+(define (hole i) (integer->char (+ #xE000 i)))
+;; is x one of the words of the text?
+(define (has-word? text x)
+  (define (word? ch)
+    (define c (char->integer ch))
+    (or (<= 48 c 57) (<= 65 c 90) (<= 97 c 122) (= c 95) (and (>= c #x80) (not (<= #xE000 c #xE0FF)))))
+  (let loop ([cs (string->list text)] [cur '()])
+    (define (hit?) (equal? (list->string (reverse cur)) x))
+    (cond [(null? cs) (hit?)] [(word? (car cs)) (loop (cdr cs) (cons (car cs) cur))] [else (or (hit?) (loop (cdr cs) '()))])))
+;; the term with the symbols b for the symbols a, for the pairs (a . b) of m
+(define (rename-term m t)
+  (match t
+    [(TVar n) (let ([e (assoc n m)]) (if e (var (cdr e)) t))]
+    [(TApp f args) (TApp (rename-term m f) (map (lambda (a) (rename-term m a)) args))]
+    [(TLam ps b) (TLam ps (rename-term m b))]
+    [_ t]))
+
 (define (node-of pr v)
   (define m (mach pr))
   (define (not-a-code) (print-err "a statement whose code is not a code (undetermined, or not built by the simplifier)"))
   (define r (with-handlers ([host-err? (lambda (e) e)]) (apply-whnf m v (machine-code-cbs m))))
   (cond
-    [(host-err? r) (if (eq? (host-err-kind r) 'unknown) (raise r) (not-a-code))]
+    [(host-err? r) (if (memq (host-err-kind r) '(demand placeholder)) (raise r) (not-a-code))]
     [(vcn? r) (list 'N (vcn-x r))]
     [(vcs? r) (list 'S (vcs-x r))]
     [(vca? r) (list 'A (vca-f r) (vca-a r))]
-    [(vcl? r) 'L]
-    [(vcv? r) 'Var]
+    [(vcl? r) (list 'L (vcl-x r))]
+    [(vcv? r) (list 'Var (vcv-x r))]
     [else (not-a-code)]))
 
 (define (symbol-name pr c)
@@ -102,6 +122,21 @@
   (for/first ([e (in-list (doc2-entries (program-doc2 (printer-p pr))))]
               #:when (and (member (entry-role e) '("value" "infixl" "infixr" "infix" "prefix")) (member spec (entry-rhs e))))
     e))
+
+;; the text of a symbol of the program: its name, or for x‹D› the name x — when the text is read again, a name that nothing else has
+(define (own pr name)
+  (define x (base-name name))
+  (define old (assoc name (printer-aliases pr)))
+  (cond
+    [(or (equal? x name) (is-hum? pr)) x]
+    [old (cdr old)]
+    [else
+     (define used (map cdr (printer-aliases pr)))
+     (define a (let loop ([k (length used)])
+                 (define a (format "~a_~a" x k))
+                 (if (or (hash-has-key? (checker-sigs (chk pr)) a) (member a used)) (loop (+ k 1)) a)))
+     (set-printer-aliases! pr (append (printer-aliases pr) (list (cons name a))))
+     a]))
 
 (define (number-piece pr q)
   (define t (with-handlers ([(host-err-of? 'eval) (lambda (e) (print-err "a statement holds a value that is not a number where a number is expected"))])
@@ -130,7 +165,47 @@
          [(and (pair? cur) (eq? (car cur) 'A)) (loop (cons (caddr cur) args) (node-of pr (cadr cur)))]
          [(and (pair? cur) (eq? (car cur) 'S)) (app-piece pr (symbol-name pr (cadr cur)) args formula)]
          [else (print-err "a statement applies something that is not a symbol (a λ): it has no human spelling")]))]
-    [else (print-err "a statement contains a λ or a bound variable: it has no human spelling yet")]))
+    [else
+     (define k (and (eq? (car n) 'Var) (car (val-digits (to-list (mach pr) (cadr n))))))
+     (define count (length (printer-opened pr)))
+     (if (and k (<= 1 k count))
+         (list (string (hole (- count k))) 10 "atom")       ; the name a set-builder binds: chosen by builder
+         (print-err "a statement contains a λ or a bound variable: it has no human spelling yet"))]))
+
+;; { x in D | φ }: the bound name is x, or x_2, x_3, … (a name that nothing else in φ has) when φ mentions another x
+(define (builder pr sym phi)
+  (define n (node-of pr sym))
+  (define b (node-of pr phi))
+  (unless (and (eq? (car n) 'S) (eq? (car b) 'L)) (print-err "a set-builder without a symbol"))
+  (define s (symbol-name pr (cadr n)))
+  (define base (base-name s))
+  (define sigs (checker-sigs (chk pr)))
+  (define d (let ([l (sigs-of (chk pr) s)]) (if (pair? l) (car l) 'F)))
+  (define around (printer-opened pr))
+  (set-printer-opened! pr (append around (list s)))
+  (define t (car (go pr (cadr b) #t)))
+  (set-printer-opened! pr around)
+  (when (and (not (is-hum? pr)) (for/or ([o (in-list around)] [i (in-naturals)]) (and (equal? o s) (contains-sub? t (string (hole i))))))
+    (print-err (format "a set-builder about ~a mentions the ~a of the one around it: it has no spec term" base base)))
+  (define x
+    (let loop ([x base] [k 2])
+      (define y (format "~a_~a" base k))
+      (cond [(not (has-word? t x)) x]
+            [(or (regexp-match? #rx"[01]" (number->string k)) (hash-has-key? sigs y)) (loop x (+ k 1))]
+            [else (loop y (+ k 1))])))
+  (set-printer-renamed! pr (cons (cons (binder-name x d) s) (printer-renamed pr)))
+  (format "{~a in ~a | ~a}" x (hum-class pr d) (apply string-append (for/list ([ch (in-string t)]) (if (char=? ch (hole (length around))) x (string ch))))))
+
+;; the human spelling of a class (reverse doc 2; the last name when there are several: \\CC, not \\R)
+(define (hum-class pr c)
+  (match c
+    [(K n as)
+     (define e (for/last ([e (in-list (doc2-entries (program-doc2 (printer-p pr))))]
+                          #:when (and (equal? (entry-role e) "class") (equal? (entry-rhs e) (list n))))
+                 e))
+     (define name (if e (entry-hum e) n))
+     (if (null? as) name (format "~a(~a)" name (string-join* (map (lambda (a) (hum-class pr a)) as) ", ")))]
+    [_ (show-type c)]))
 
 (define (app-piece pr name args formula)
   (define k (length args))
@@ -154,10 +229,13 @@
     [(and (or (equal? name "¬") (equal? name "¬Ω")) (= k 1))
      (define a (go pr (arg 0) #t))
      (list (string-append "not " (par a 4 '())) 4 "not")]
+    [(and (equal? name "setb") (= k 2)) (list (builder pr (arg 0) (arg 1)) 10 "atom")]
+    [(and (member name enums) (= k 1) (let ([t (car (go pr (arg 0) #f))]) (and (starts-with? t "[") t)))
+     => (lambda (t) (list (string-append "{" (substring t 1 (- (string-length t) 1)) "}") 10 "atom"))]
     [else
      (define sub (and (member name formula-args) #t))
      (define entry (rev-entry pr name))
-     (define h (if entry (entry-hum entry) name))
+     (define h (if entry (entry-hum entry) (own pr name)))
      (define role (if entry (entry-role entry) "value"))
      (define prec (or (and entry (entry-prec entry)) 0))
      (cond
@@ -205,28 +283,32 @@
 
 (define (spell pr v) (car (go pr v #t)))
 
-;; the spec term of a human statement, read in the program's context (unknowns declared): the checker chooses ≐ or ≐ᴿ, inserts ⇡ and prop, and
+;; the spec term of a human statement, read in the program's context (free parameters declared): the checker chooses ≐ or ≐ᴿ, inserts ⇡ and prop, and
 ;; marks statements — the marks are dropped, the term is what a reader of the output reads back
-(define (reread pr text)
+(define (reread pr text want)
   (define c (chk pr))
+  (define env (map (lambda (e) (cons (cdr e) (car e))) (printer-aliases pr)))     ; the names of the symbols x‹D› in the text stand for these symbols
   (define term
     (with-handlers ([(host-err-of? 'parse) (lambda (e) (print-err (format "the statement ~a cannot be read in the human notation (~a)" (py-repr text) (host-err-msg e))))])
       (let ([ts (lex-hum text)])
-        (let-values ([(term rest) (hum-expr (program-hum (printer-p pr)) ts 0 (set))])
+        (let-values ([(term rest) (hum-expr (program-hum (printer-p pr)) ts 0 (list->set (map car env)))])
           (when (pair? rest) (parse-err (string-append "unexpected " (show-tok (car rest)))))
           term))))
-  (define r (with-handlers ([class-err? (lambda (e) e)]) (synth c '() term)))
+  (define r (with-handlers ([class-err? (lambda (e) e)]) (synth c '() (elaborate c env term))))
   (cond
     [(class-err? r) (print-err (format "the statement ~a does not read back in this program: ~a" (py-repr text) (class-err-msg r)))]
     [else
-     (define fitted (fit c (cdr r) (car r) prop-ty))
+     (define fitted (fit c (cdr r) (car r) want))
      (if fitted
-         (pp-term (strip-quotes fitted))
-         (print-err (format "~a reads back as a ~a, not as a statement" (py-repr text) (show-type (car r)))))]))
+         (pp-term (rename-term (printer-renamed pr) (strip-quotes fitted)))
+         (print-err (format "~a reads back as a ~a, not as a ~a" (py-repr text) (show-type (car r)) (if (equal? want prop-ty) "statement" (show-type want)))))]))
 
-(define (statement-text pr v)
+(define (statement-text pr v cls)
+  (set-printer-aliases! pr '())
+  (set-printer-opened! pr '())
+  (set-printer-renamed! pr '())
   (define text (spell pr v))
-  (if (is-hum? pr) text (reread pr text)))
+  (if (is-hum? pr) text (reread pr text cls)))
 
 (define (number-text pr v cls)
   (define m (mach pr))
@@ -250,7 +332,10 @@
   (define hd (K-name cls))
   (define args (K-args cls))
   (cond
-    [(equal? cls prop-ty) (statement-text pr v)]
+    [(or (equal? cls prop-ty) (equal? hd "Cls")) (statement-text pr v cls)]       ; a set is the code of its set term
+    [(equal? cls (kk "Param"))              ; a formal name prints as the identifier it spells (bin has only the term)
+     (define s (text-of pr v))
+     (if (equal? (printer-mode pr) "bin") (format "(sym \"~a\")" (esc #\" s)) s)]
     [(or (is-class? pr raw "𝕊") (and (equal? hd "𝔏") (pair? args) (equal? (norm c (car args)) (kk "𝕮"))))
      (string-append "\"" (esc #\" (text-of pr v)) "\"")]
     [(leq c raw (kk "𝕮")) (string-append "'" (esc #\' (cp->string (char-of pr v))) "'")]
@@ -342,7 +427,7 @@
                 (if (pair? l) (car l) (print-err "this program has no main:  define  main ∶ <class>  (spec),  main in <Class> := …  (hum)"))))
   (define mode (output-mode p mode0 "main"))
   (define v (val p "main"))
-  (define pr (printer p mode (or n 10)))
+  (define pr (printer p mode (or n 10) '()))
   (define c0 (norm c cls))
   (cond
     [(leq c cls (kk "𝕊"))
@@ -362,8 +447,8 @@
      (write (string-append (show-value pr v cls) "\n"))
      mode]))
 
-;; evaluate `main` and write its output; returns the output notation used.  An unknown whose value is needed is reported (kind print), as an
-;; undetermined truth value is.
+;; evaluate `main` and write its output; returns the output notation used.  A free parameter whose value is demanded is reported (kind print),
+;; as an undetermined truth value is; a placeholder ends the run ('placeholder).
 (define (run-main p mode0 n write)
-  (with-handlers ([(host-err-of? 'unknown) (lambda (e) (raise (host-err 'print (host-err-msg e))))])
+  (with-handlers ([(host-err-of? 'demand) (lambda (e) (raise (host-err 'print (host-err-msg e))))])
     (run-main-inner p mode0 n write)))

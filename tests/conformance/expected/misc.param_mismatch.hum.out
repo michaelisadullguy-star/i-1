@@ -1,0 +1,2 @@
+error in param_mismatch.hum.imo: x: name mismatch: sym takes the literal of the name that is declared:  sym "x"
+error in param_mismatch.hum.imo: z: name mismatch: unknown takes the literal of the name that is declared:  unknown "z"

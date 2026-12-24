@@ -238,7 +238,7 @@ fn build_prelude(dir: &std::path::Path, h: u64, pflags: &str, defs: Vec<(String,
 }
 
 impl Machine {
-    /// translate, compile and load.  `defs`: every definition of the prelude and of the program; `extra`: globals that fail when they are used (unknowns).
+    /// translate, compile and load.  `defs`: every definition of the prelude and of the program; `extra`: globals that fail when they are used (the free parameters and the placeholders).
     /// The prelude is compiled once into a library (cached); the program is compiled on its own.
     pub fn build(defs: Vec<(String, Source)>, extra: Vec<(String, Err)>, roots: &[String]) -> R<Machine> {
         let dir = cache_dir();
@@ -308,14 +308,15 @@ impl Machine {
             init();
             reg();
         }
-        // ---- 3. the program: what is reachable from its own definitions (and the roots), against the prelude's names
+        // ---- 3. the program: what is reachable from the roots (main, the names the printer calls, the name to evaluate), against the prelude's names;
+        // a program can define the whole library itself (lib/prelude.bin.imo), and a definition that nothing uses is not compiled
         let pre = crate::gen::Table::from_sidecar(&sidecar);
         let mut table: HashMap<String, Core> = user_defs.into_iter().collect();
         let mut order: Vec<String> = table.keys().cloned().collect();
         order.sort();
         let mut seen: HashSet<String> = HashSet::new();
         let mut work: Vec<String> = vec![];
-        let want: Vec<String> = order.iter().cloned().chain(roots.iter().cloned()).collect();
+        let want: Vec<String> = ROOTS.iter().map(|n| n.to_string()).chain(roots.iter().cloned()).collect();
         for r in want {
             if seen.insert(r.clone()) {
                 work.push(r);
@@ -381,7 +382,8 @@ impl Machine {
         unsafe { uinit() };
         for (name, e) in &extra {
             let (kind, msg) = match e {
-                Err::Unknown(m) => (1, m.clone()),
+                Err::Demand(m) => (1, m.clone()),
+                Err::Placeholder(m) => (2, m.clone()),
                 other => (0, other.text().to_string()),
             };
             let c = CString::new(msg).unwrap_or_default();
@@ -426,7 +428,11 @@ impl Machine {
         let rc = unsafe { (rt().apply_whnf)(f.0, hs.len() as c_int, hs.as_ptr(), &mut out) };
         if rc != 0 {
             let msg = unsafe { CStr::from_ptr((rt().error_msg)()) }.to_string_lossy().to_string();
-            return Err(if unsafe { (rt().error_kind)() } == 1 { Err::Unknown(msg) } else { Err::Eval(msg) });
+            return Err(match unsafe { (rt().error_kind)() } {
+                1 => Err::Demand(msg),
+                2 => Err::Placeholder(msg),
+                _ => Err::Eval(msg),
+            });
         }
         Ok(val_of(out))
     }

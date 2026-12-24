@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  plane geometry: 977/977 tests (4.8s)
+
+977/977 passed  (4.8s)

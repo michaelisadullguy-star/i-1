@@ -3,9 +3,10 @@
 # walks the value as its declared class describes it, reads digit strings and turns code points into characters.  main ∶ 𝕊: its text is the output; main ∶ 𝔏 𝕊 / 𝔖 𝕊: one line per element;
 # any other class: the value as a term.
 modes <- c("bin", "spec", "hum")
-undetermined <- "undetermined: this truth value is neither proved nor refuted — a statement that depends on its unknowns, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)"
+undetermined <- "undetermined: this truth value is neither proved nor refuted — a statement that depends on its free parameters, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)"
 
-new_printer <- function(p, mode, n) { pr <- new.env(hash = FALSE, parent = emptyenv()); pr$p <- p; pr$mode <- mode; pr$n <- n; pr }
+# opened: the symbols of the set-builders around the code that is being spelled; renamed: the symbol that the name of a set-builder in a text is read as -> its symbol
+new_printer <- function(p, mode, n) { pr <- new.env(hash = FALSE, parent = emptyenv()); pr$p <- p; pr$mode <- mode; pr$n <- n; pr$aliases <- character(0); pr$opened <- character(0); pr$renamed <- character(0); pr }      # aliases: x‹D› -> its name in a text that is read again
 mach <- function(pr) pr$p$machine
 chk <- function(pr) pr$p$checker
 is_hum <- function(pr) pr$mode == "hum"
@@ -47,7 +48,7 @@ is_class <- function(pr, cls, name) leq(chk(pr), cls, K_(name)) && leq(chk(pr), 
 strip_quotes <- function(t) switch(t[[1L]], TQuote = strip_quotes(t[[2L]]), TApp = list("TApp", strip_quotes(t[[2L]]), lapply(t[[3L]], strip_quotes)), TLam = list("TLam", t[[2L]], strip_quotes(t[[3L]])), t)
 
 # ---------------------------------------------------------------- the Speller: the human spelling of the code of a statement
-# nodes: list("N", x) list("S", x) list("A", f, a) list("L") list("Var")     pieces: list(text, precedence, kind)
+# nodes: list("N", x) list("S", x) list("A", f, a) list("L", b) list("Var", k)     pieces: list(text, precedence, kind)
 formula_args <- c("∧", "∨", "¬", "⇒", "⇔", "∧Ω", "∨Ω", "¬Ω", "⇒Ω", "⇔Ω", "prop", "decide", "code_rd")
 spell_transparent <- c("⇡", "prop", "decide", "code_rd")
 tight <- c("*", "/", "^")
@@ -58,9 +59,9 @@ node_of <- function(pr, v) {
   m <- mach(pr)
   not_a_code <- function() print_err("a statement whose code is not a code (undetermined, or not built by the simplifier)")
   r <- tryCatch(apply_whnf(m, v, m$code_cbs), host_err = function(e) e)
-  if (inherits(r, "host_err")) { if (r$kind == "unknown") stop(r) else not_a_code() }
+  if (inherits(r, "host_err")) { if (r$kind %in% c("demand", "placeholder")) stop(r) else not_a_code() }
   tg <- r[[1L]]
-  if (tg == 8L) list("N", r[[2L]]) else if (tg == 9L) list("S", r[[2L]]) else if (tg == 10L) list("A", r[[2L]], r[[3L]]) else if (tg == 11L) list("L") else if (tg == 12L) list("Var") else not_a_code()
+  if (tg == 8L) list("N", r[[2L]]) else if (tg == 9L) list("S", r[[2L]]) else if (tg == 10L) list("A", r[[2L]], r[[3L]]) else if (tg == 11L) list("L", r[[2L]]) else if (tg == 12L) list("Var", r[[2L]]) else not_a_code()
 }
 symbol_name <- function(pr, c) {
   ds <- trim_digits(to_list(mach(pr), c)); b <- paste0(".", numeral(ds), ".")
@@ -73,11 +74,36 @@ rev_entry <- function(pr, spec) {
   for (e in pr$p$doc2[[1L]]) if (e[[3L]] %in% c("value", "infixl", "infixr", "infix", "prefix") && spec %in% e[[2L]]) return(e)
   NULL
 }
+# the text of a symbol of the program: its name, or for x‹D› the name x — when the text is read again, a name that nothing else has
+own_name <- function(pr, name) {
+  x <- base_name(name); al <- pr$aliases
+  if (x == name || is_hum(pr)) return(x)
+  if (name %in% names(al)) return(al[[name]])
+  k <- length(al)
+  repeat { a <- sprintf("%s_%d", x, k); if (!has_key(chk(pr)$sigs, a) && !(a %in% al)) break; k <- k + 1L }
+  al[[name]] <- a; pr$aliases <- al
+  a
+}
 number_piece <- function(pr, q) {
   t <- tryCatch(text_of(pr, call_th(pr, "showc", list(q))), host_err = function(e) if (e$kind == "eval") print_err("a statement holds a value that is not a number where a number is expected") else stop(e))
   p <- if (contains_sub(t, " + ") || contains_sub(t, " - ")) 6L else if (ends_with(t, "i") || contains_sub(t, "/")) 7L else if (starts_with(t, "-")) 8L else 10L
   list(t, p, "num")
 }
+# stands for the bound name of the i-th open set-builder in a text that is not finished
+hole <- function(i) intToUtf8(0xE000L + i)
+# is x one of the words of the text?
+has_word <- function(text, x) {
+  cp <- utf8ToInt(text)
+  w <- (cp >= 48L & cp <= 57L) | (cp >= 65L & cp <= 90L) | (cp >= 97L & cp <= 122L) | cp == 95L | (cp >= 0x80L & !(cp >= 0xE000L & cp < 0xE100L))
+  cp[!w] <- 32L
+  x %in% strsplit(intToUtf8(cp), " ", fixed = TRUE)[[1L]]
+}
+# the term with the symbols m[[n]] for the symbols n
+rename_term <- function(m, t) switch(t[[1L]],
+  TVar = if (t[[2L]] %in% names(m)) var_(m[[t[[2L]]]]) else t,
+  TApp = list("TApp", rename_term(m, t[[2L]]), lapply(t[[3L]], function(a) rename_term(m, a))),
+  TLam = list("TLam", t[[2L]], rename_term(m, t[[3L]])),
+  t)
 go <- function(pr, v, formula) {
   n <- node_of(pr, v); k <- n[[1L]]
   if (k == "N") {
@@ -93,7 +119,39 @@ go <- function(pr, v, formula) {
       else if (cur[[1L]] == "S") return(app_piece(pr, symbol_name(pr, cur[[2L]]), args, formula))
       else print_err("a statement applies something that is not a symbol (a λ): it has no human spelling")
     }
-  } else print_err("a statement contains a λ or a bound variable: it has no human spelling yet")
+  } else {
+    i <- if (k == "Var") val_digits_small(to_list(mach(pr), n[[2L]])) else NULL
+    i <- if (is.null(i)) 0L else as.integer(as.character(i[[1L]])); count <- length(pr$opened)
+    if (i >= 1L && i <= count) list(hole(count - i), 10L, "atom")           # the name a set-builder binds: chosen by builder
+    else print_err("a statement contains a λ or a bound variable: it has no human spelling yet")
+  }
+}
+# { x in D | φ }: the bound name is x, or x_2, x_3, … (a name that nothing else in φ has) when φ mentions another x
+builder <- function(pr, sym, phi) {
+  n <- node_of(pr, sym); b <- node_of(pr, phi)
+  if (n[[1L]] != "S" || b[[1L]] != "L") print_err("a set-builder without a symbol")
+  s <- symbol_name(pr, n[[2L]]); base <- base_name(s); around <- pr$opened; sigs <- chk(pr)$sigs
+  d <- sigs_of(chk(pr), s); d <- if (length(d) > 0L) d[[1L]] else list("F")
+  pr$opened <- c(around, s)
+  t <- go(pr, b[[2L]], TRUE)[[1L]]
+  pr$opened <- around
+  if (!is_hum(pr)) for (i in seq_along(around)) if (around[[i]] == s && contains_sub(t, hole(i - 1L)))
+    print_err(sprintf("a set-builder about %s mentions the %s of the one around it: it has no spec term", base, base))
+  x <- base; k <- 1L
+  while (has_word(t, x)) {
+    k <- k + 1L
+    while (grepl("[01]", k) || has_key(sigs, sprintf("%s_%d", base, k))) k <- k + 1L
+    x <- sprintf("%s_%d", base, k)
+  }
+  re <- pr$renamed; re[[binder_name(x, d)]] <- s; pr$renamed <- re
+  sprintf("{%s in %s | %s}", x, hum_class(pr, d), gsub(hole(length(around)), x, t, fixed = TRUE))
+}
+# the human spelling of a class (reverse doc 2; the last name when there are several: \\CC, not \\R)
+hum_class <- function(pr, c) {
+  if (c[[1L]] != "K") return(show_type(c))
+  name <- c[[2L]]
+  for (e in pr$p$doc2[[1L]]) if (e[[3L]] == "class" && length(e[[2L]]) == 1L && e[[2L]][1L] == c[[2L]]) name <- e[[1L]]
+  if (length(c[[3L]]) == 0L) name else paste0(name, "(", paste(vapply(c[[3L]], function(a) hum_class(pr, a), ""), collapse = ", "), ")")
 }
 app_piece <- function(pr, name, args, formula) {
   k <- length(args)
@@ -104,9 +162,14 @@ app_piece <- function(pr, name, args, formula) {
   if ((name == "∨" || name == "∨Ω") && k == 2L) { a <- go(pr, args[[1L]], TRUE); b <- go(pr, args[[2L]], TRUE); return(list(paste0(par_(a, 3L, "and"), " or ", par_(b, 2L, "and")), 2L, "or")) }
   if ((name == "∧" || name == "∧Ω") && k == 2L) { a <- go(pr, args[[1L]], TRUE); b <- go(pr, args[[2L]], TRUE); return(list(paste0(par_(a, 4L, character(0)), " and ", par_(b, 3L, character(0))), 3L, "and")) }
   if ((name == "¬" || name == "¬Ω") && k == 1L) { a <- go(pr, args[[1L]], TRUE); return(list(paste0("not ", par_(a, 4L, character(0))), 4L, "not")) }
+  if (name == "setb" && k == 2L) return(list(builder(pr, args[[1L]], args[[2L]]), 10L, "atom"))
+  if (name %in% enums && k == 1L) {
+    t <- go(pr, args[[1L]], FALSE)[[1L]]
+    if (starts_with(t, "[")) return(list(paste0("{", substr(t, 2L, nchar(t) - 1L), "}"), 10L, "atom"))
+  }
   sub <- name %in% formula_args
   entry <- rev_entry(pr, name)
-  h <- if (!is.null(entry)) entry[[1L]] else name
+  h <- if (!is.null(entry)) entry[[1L]] else own_name(pr, name)
   role <- if (!is.null(entry)) entry[[3L]] else "value"
   prec <- if (!is.null(entry) && !is.null(entry[[4L]])) entry[[4L]] else 0L
   if (role %in% c("infixl", "infixr", "infix") && k == 2L) {
@@ -147,20 +210,21 @@ list_loop <- function(pr, rest, first) {
 }
 spell <- function(pr, v) go(pr, v, TRUE)[[1L]]
 
-# the spec term of a human statement, read in the program's context (unknowns declared): the checker chooses ≐ or ≐ᴿ, inserts ⇡ and prop, and marks statements — the marks are dropped
-reread <- function(pr, text) {
-  c <- chk(pr)
+# the spec term of a human statement, read in the program's context (free parameters declared): the checker chooses ≐ or ≐ᴿ, inserts ⇡ and prop, and marks statements — the marks are dropped
+reread <- function(pr, text, want) {
+  c <- chk(pr); al <- pr$aliases
+  env <- structure(as.character(names(al)), names = as.character(al))      # the names of the symbols x‹D› in the text stand for these symbols
   term <- tryCatch({
-    ts <- lex_hum(text); r <- hum_expr(pr$p$hum, ts, 1L, 0L, character(0))
+    ts <- lex_hum(text); r <- hum_expr(pr$p$hum, ts, 1L, 0L, names(env))
     if (r[[2L]] <= length(ts)) parse_err(paste0("unexpected ", show_tok(ts[[r[[2L]]]])))
     r[[1L]]
   }, host_err = function(e) if (e$kind == "parse") print_err(sprintf("the statement %s cannot be read in the human notation (%s)", py_repr(text), e$msg)) else stop(e))
-  r <- tryCatch(synth(c, list(), term), class_err = function(e) e)
+  r <- tryCatch(synth(c, list(), elaborate(c, env, term)), class_err = function(e) e)
   if (inherits(r, "class_err")) print_err(sprintf("the statement %s does not read back in this program: %s", py_repr(text), r$msg))
-  fitted <- fit(c, r[[2L]], r[[1L]], prop_ty)
-  if (!is.null(fitted)) pp_term(strip_quotes(fitted)) else print_err(sprintf("%s reads back as a %s, not as a statement", py_repr(text), show_type(r[[1L]])))
+  fitted <- fit(c, r[[2L]], r[[1L]], want)
+  if (!is.null(fitted)) pp_term(rename_term(pr$renamed, strip_quotes(fitted))) else print_err(sprintf("%s reads back as a %s, not as a %s", py_repr(text), show_type(r[[1L]]), if (identical(want, prop_ty)) "statement" else show_type(want)))
 }
-statement_text <- function(pr, v) { text <- spell(pr, v); if (is_hum(pr)) text else reread(pr, text) }
+statement_text <- function(pr, v, cls) { pr$aliases <- character(0); pr$opened <- character(0); pr$renamed <- character(0); text <- spell(pr, v); if (is_hum(pr)) text else reread(pr, text, cls) }
 number_text <- function(pr, v, cls) {
   m <- mach(pr)
   if (is_hum(pr)) text_of(pr, call_th(pr, if (leq(chk(pr), cls, K_("ℚ"))) "showq" else "showc", list(v)))
@@ -175,7 +239,8 @@ term_of <- function(pr, v, raw) {
   c <- chk(pr); m <- mach(pr); hum <- is_hum(pr); cls <- norm(c, raw)
   if (cls[[1L]] != "K") print_err(sprintf("cannot print a value whose class is not known (%s)", show_type(raw)))
   hd <- cls[[2L]]; args <- cls[[3L]]
-  if (identical(cls, prop_ty)) return(statement_text(pr, v))
+  if (identical(cls, prop_ty) || hd == "Cls") return(statement_text(pr, v, cls))      # a set is the code of its set term
+  if (identical(cls, K_("Param"))) { s <- text_of(pr, v); return(if (pr$mode == "bin") sprintf("(sym \"%s\")", esc(34L, s)) else s) }      # a formal name prints as the identifier it spells (bin has only the term)
   if (is_class(pr, raw, "𝕊") || (hd == "𝔏" && length(args) > 0L && identical(norm(c, args[[1L]]), K_("𝕮")))) return(paste0("\"", esc(34L, text_of(pr, v)), "\""))
   if (leq(c, raw, K_("𝕮"))) return(paste0("'", esc(39L, cp_string(char_of(pr, v))), "'"))
   if (leq(c, raw, num_ty)) return(number_text(pr, v, raw))
@@ -251,5 +316,6 @@ run_main_inner <- function(p, mode0, n, write) {
     mode
   } else { write(paste0(show_value(pr, v, cls), "\n")); mode }
 }
-# evaluate `main` and write its output; returns the output notation used.  An unknown whose value is needed is reported (kind print), as an undetermined truth value is.
-run_main <- function(p, mode0, n, write) tryCatch(run_main_inner(p, mode0, n, write), host_err = function(e) if (e$kind == "unknown") stop(host_err("print", e$msg)) else stop(e))
+# evaluate `main` and write its output; returns the output notation used.  A free parameter whose value is demanded is reported (kind print), as an
+# undetermined truth value is; a placeholder ends the run (kind placeholder).
+run_main <- function(p, mode0, n, write) tryCatch(run_main_inner(p, mode0, n, write), host_err = function(e) if (e$kind == "demand") stop(host_err("print", e$msg)) else stop(e))
