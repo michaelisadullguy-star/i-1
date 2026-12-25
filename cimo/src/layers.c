@@ -1,4 +1,4 @@
-/* layers.c -- doc 1 and the bin notation, and the translators between the notations (port of ocamimo/src/layers.ml). */
+/* layers.c -- doc 1 and the bin notation, and the translators between the notations (counterpart of pymo/layers.py). */
 #include "cimo.h"
 
 int is_bin_sym(const char *s) {
@@ -8,7 +8,7 @@ int is_bin_sym(const char *s) {
   return 1;
 }
 static Doc1 *doc1_empty(void) { Doc1 *d = NEW(Doc1); d->s2b = hnew(); d->b2s = hnew(); d->local = NULL; return d; }
-Doc1 *doc1_copy(Doc1 *d) { Doc1 *c = NEW(Doc1); c->s2b = hcopy(d->s2b); c->b2s = hcopy(d->b2s); c->local = d->local; return c; }
+Doc1 *doc1_copy(Doc1 *d) { Doc1 *c = NEW(Doc1); c->s2b = hcopy(d->s2b); c->b2s = hcopy(d->b2s); c->local = d->local; c->top = d->top; c->size = d->size; return c; }
 Doc1 *doc1_parse(const char *text) {
   Doc1 *d = doc1_empty();
   for (L *l = split_on(text, "\n"); l; l = l->t) {
@@ -39,13 +39,33 @@ static char *bin_succ(const char *s) {
   return scat("1", b);
 }
 static char *next_code(Doc1 *d) {
-  const char *m = "";
-  for (int i = 0; i < d->b2s->n; i++) {
-    const char *k = d->b2s->keys[i];
-    char *bits = ssub(k, 1, (int)strlen(k) - 2);
-    if (bin_less(m, bits)) m = bits;
+  if (!d->top || d->size != d->b2s->n) {
+    d->top = "";
+    for (int i = 0; i < d->b2s->n; i++) {
+      const char *k = d->b2s->keys[i];
+      char *bits = ssub(k, 1, (int)strlen(k) - 2);
+      if (bin_less(d->top, bits)) d->top = bits;
+    }
   }
-  return xfmt(".%s.", bin_succ(m));
+  d->top = bin_succ(d->top); d->size = d->b2s->n + 1;
+  return xfmt(".%s.", d->top);
+}
+void doc1_rename(Doc1 *d, Hash *m) {
+  Hash *s2b = hnew();
+  L *local = NULL;
+  int any = 0;
+  for (L *l = d->local; l; l = l->t) {
+    L *e = (L *)l->h;
+    const char *nw = (const char *)hget(m, (const char *)e->h);
+    if (nw) { any = 1; hset(d->b2s, (const char *)e->t->h, (void *)nw); }
+    local = cons(nw ? l2((void *)nw, e->t->h) : e, local);
+  }
+  if (!any) return;
+  for (int i = 0; i < d->s2b->n; i++) {
+    const char *k = d->s2b->keys[i], *nw = (const char *)hget(m, k);
+    hset(s2b, nw && (const char *)hget(d->b2s, (const char *)d->s2b->vals[i]) == nw ? nw : k, d->s2b->vals[i]);
+  }
+  d->s2b = s2b; d->local = lrev(local);
 }
 const char *doc1_code(Doc1 *d, const char *name, int allow_new) {
   const char *b = (const char *)hget(d->s2b, name);
@@ -56,6 +76,16 @@ const char *doc1_code(Doc1 *d, const char *name, int allow_new) {
   hset(d->b2s, nb, (void *)name);
   d->local = cons(l2((void *)name, nb), d->local);
   return nb;
+}
+/* the name of the local code with these digits: the one that it has, or a new one for the function f */
+const char *doc1_name_code(Doc1 *d, const char *digits, const char *f) {
+  char *b = xfmt(".%s.", digits);
+  const char *have = (const char *)hget(d->b2s, b);
+  if (have) return have;
+  char *name = xfmt("%s‹%d›", f, llen(d->local));
+  hset(d->s2b, name, b); hset(d->b2s, b, name);
+  d->local = cons(l2(name, b), d->local);
+  return name;
 }
 void doc1_add_local(Doc1 *d, const char *a, const char *b) { hset(d->s2b, a, (void *)b); hset(d->b2s, b, (void *)a); }
 char *doc1_render(Doc1 *d, L *header) {
@@ -141,7 +171,7 @@ static L *bin_of_spec_toks(L *toks, Doc1 *d, int allow_new, int strings_in_order
       case K_NAME: { const char *r = reserved_bin(t->s); if (r) PUSH(r); else PUSH(doc1_code(d, t->s, allow_new)); break; }
       case K_CHR: { const char *bc = doc1_code(d, "𝕔", allow_new); PUSH("("); PUSH(bc); PUSH(int_numeral_text(t->c)); PUSH(")"); break; }
       case K_STR: {
-        int n; int *cs = decode(t->s, &n);
+        int n = t->n, *cs = t->cs;
         if (strings_in_order) {
           const char *bcons = doc1_code(d, "∷", allow_new), *bchr = doc1_code(d, "𝕔", allow_new), *bnil = doc1_code(d, "⊘", allow_new);
           for (int i = 0; i < n; i++) { PUSH("("); PUSH(bcons); PUSH("("); PUSH(bchr); PUSH(int_numeral_text(cs[i])); PUSH(")"); }

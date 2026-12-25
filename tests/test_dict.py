@@ -1,5 +1,5 @@
 """test_dict.py -- lib/dict.imo (binary tries: dictionaries, finite sets, multisets, heaps, queues) against Python's dict, set, Counter,
-heapq and deque, on random sequences of operations.   python3 tests/test_dict.py [--core pymo|haskimo|rustimo]"""
+heapq and deque, on random sequences of operations.   python3 tests/test_dict.py [--core pymo|rustimo]"""
 import collections, heapq, random, sys
 from langtest import *
 

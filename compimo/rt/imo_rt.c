@@ -1,4 +1,5 @@
 /* imo_rt.c -- the run-time system of Compimo (see imo_rt.h): objects, laziness, application, errors, and the interface to the host. */
+#define _GNU_SOURCE
 #include "imo_rt.h"
 #include <stdio.h>
 #include <stdarg.h>
@@ -35,17 +36,21 @@ static V VT, VF, VNIL, VINT[3];
 static const Desc D_T = {0, 2, 0}, D_F = {0, 2, 1};
 
 /* ------------------------------------------------------------------------------------------------- errors */
-typedef struct { int kind; char msg[512]; } ErrInfo;
+/* kinds: 0 an evaluation error, 1 a free parameter has no value, 2 a placeholder, 3 a refused value (err), 4 the undefined value, 5 halted */
+typedef struct { int kind; char *msg; } ErrInfo;
+uint64_t rt_unsure = 0, rt_fuel = UINT64_MAX; int rt_dominate = 0;
 static jmp_buf *cur_jmp;
 static ErrInfo cur_err;
 static V *bh; static size_t bh_top, bh_cap;                    /* the thunks under evaluation (to be marked failed when an error unwinds) */
 
 void rt_error(int kind, const char *fmt, ...) {
-  va_list ap; va_start(ap, fmt); vsnprintf(cur_err.msg, sizeof cur_err.msg, fmt, ap); va_end(ap);
-  cur_err.kind = kind;
+  char *msg = NULL;
+  va_list ap; va_start(ap, fmt); if (vasprintf(&msg, fmt, ap) < 0) msg = ""; va_end(ap);
+  cur_err.msg = msg; cur_err.kind = kind;
   if (!cur_jmp) { fprintf(stderr, "%s\n", cur_err.msg); exit(1); }
   longjmp(*cur_jmp, 1);
 }
+void rt_halt(void) { rt_fuel = 0; rt_error(5, "the step bound was reached; the run has no result"); }
 
 /* ------------------------------------------------------------------------------------------------- objects */
 V rt_mkclo(Fn fn, uint32_t arity, uint32_t nfv, V *fv) {
@@ -87,16 +92,17 @@ static V mkprim(uint32_t kind, uint32_t arity) {
 V rt_force(V t) {
   for (;;) {
     switch (t->h.tag) {
+      case T_INDU: rt_unsure++;   /* fall through */
       case T_IND: t = ((Thk *)t)->fv[0]; continue;
       case T_THUNK: {
-        Thk *k = (Thk *)t; Th fn = k->fn;
+        Thk *k = (Thk *)t; Th fn = k->fn; uint64_t before = rt_unsure;
         k->h.tag = T_BLACK;
         if (bh_top == bh_cap) { bh_cap = bh_cap ? bh_cap * 2 : 1024; V *nb = rt_alloc(bh_cap * sizeof(V)); if (bh_top) memcpy(nb, bh, bh_top * sizeof(V)); bh = nb; }
         bh[bh_top++] = t;
         V r = fn(k->fv);
         bh_top--;
         for (uint32_t i = 1; i < k->h.n; i++) k->fv[i] = NULL;       /* the captured variables are no longer needed */
-        k->fv[0] = r; k->h.tag = T_IND;
+        k->fv[0] = r; k->h.tag = rt_unsure != before ? T_INDU : T_IND;
         return r;
       }
       case T_BLACK: rt_error(0, "i-1: a value that depends on itself (<<loop>>)");
@@ -470,6 +476,34 @@ uint32_t rt_app(uint32_t f, int n, const uint32_t *args) {
   return hnew(rt_mkthunk(fn, (uint32_t)n + 1, fv));
 }
 
+/* the primitives of the results of an evaluation (rustimo/src/results.rs): the host computes them; its answer is a handle, or the kind of an
+   error, whose message is in *msg */
+typedef int (*HostFn)(int prim, int n, const uint32_t *args, uint32_t *out, char **msg);
+static HostFn host_fn;
+static V host_call(int prim, int n, V *a) {
+  uint32_t h[3], r = 0; char *msg = NULL;
+  for (int i = 0; i < n; i++) h[i] = hnew(a[i]);
+  int kind = host_fn(prim, n, h, &r, &msg);
+  for (int i = 0; i < n; i++) rt_drop(h[i]);
+  if (kind >= 0) rt_error(kind, "%s", msg ? msg : "");
+  if (!r) return NULL;
+  V v = HT[r]; rt_drop(r); return EVAL(v);
+}
+static V h_raise(V *fv, V *a) { (void)fv; return host_call(0, 1, a); }
+static V h_unsure(V *fv, V *a) { (void)fv; return host_call(1, 1, a); }
+static V h_reset(V *fv, V *a) { (void)fv; return host_call(2, 1, a); }
+static V h_assert(V *fv, V *a) { (void)fv; return host_call(3, 1, a); }
+static V h_both(V *fv, V *a) { (void)fv; return host_call(4, 3, a); }
+void rt_both(V x, V y) { host_call(5, 2, (V[]){x, y}); }
+uint32_t rt_host_prim(int prim) {
+  static const Fn fns[] = {h_raise, h_unsure, h_reset, h_assert, h_both};
+  return hnew(rt_mkclo(fns[prim], prim == 4 ? 3 : 1, 0, NULL));
+}
+void rt_set_host(HostFn f) { host_fn = f; }
+uint64_t rt_get_unsure(void) { return rt_unsure; }
+void rt_set_unsure(uint64_t n) { rt_unsure = n; }
+void rt_settings(uint64_t fuel, int dominate) { rt_fuel = fuel; rt_dominate = dominate; }
+
 const char *rt_error_msg(void) { return cur_err.msg; }
 int rt_error_kind(void) { return cur_err.kind; }
 
@@ -497,14 +531,24 @@ int rt_apply_whnf(uint32_t f, int n, const uint32_t *args, RtVal *out) {
   return 0;
 }
 
-/* a thunk that fails with this error when it is evaluated (kind 0: evaluation error, 1: an unknown) */
+/* a thunk that fails with this error when it is evaluated (kind 0: evaluation error, 1: a free parameter, 2: a placeholder) */
 V rt_failobj(int kind, const char *msg);
 uint32_t rt_fail_thunk(int kind, const char *msg) { return hnew(rt_failobj(kind, msg)); }
-/* install a handle as the value of a global (the unknowns of the program) */
-void rt_set_global(const char *name, uint32_t h) { V *s = lookup_slot(name); if (s) *s = HT[h]; }
+/* install a handle as the value of a global (the free parameters and placeholders of the program, the primitives of the results, a setting
+   of the library): a global that is a thunk, evaluated or not, is overwritten in place, because the constants of the program hold it already */
+void rt_set_global(const char *name, uint32_t h) {
+  V *s = lookup_slot(name), n = HT[h];
+  if (!s) return;
+  uint32_t tag = *s ? (*s)->h.tag : 0;
+  if (tag == T_FAIL || tag == T_THUNK || tag == T_IND || tag == T_INDU) {
+    Thk *t = (Thk *)*s;
+    if (n->h.tag == T_FAIL) { t->fv[0] = ((Thk *)n)->fv[0]; t->h.tag = T_FAIL; }
+    else { t->fv[0] = n; t->h.tag = T_IND; }
+  } else *s = n;
+}
 /* a value that fails when it is evaluated */
 V rt_failobj(int kind, const char *msg) {
-  ErrInfo *e = rt_alloc(sizeof(ErrInfo)); e->kind = kind; snprintf(e->msg, sizeof e->msg, "%s", msg);
+  ErrInfo *e = rt_alloc(sizeof(ErrInfo)); e->kind = kind; e->msg = rt_alloc_atomic(strlen(msg) + 1); strcpy(e->msg, msg);
   Thk *t = rt_alloc(sizeof(Thk) + sizeof(V)); t->h.tag = T_FAIL; t->h.n = 1; t->fn = NULL; t->fv[0] = (V)e;
   return (V)t;
 }

@@ -1,0 +1,3 @@
+PASS  the Gregorian calendar: 238/238 tests (172.2s)
+
+238/238 passed  (172.2s)

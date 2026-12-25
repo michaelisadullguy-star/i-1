@@ -1,0 +1,1 @@
+pair([v == 5, x < 3, false, x == 3], pair([{x_2 in \RR | x_2 - x > 0}, {x in \RR | x - v > 0}, {x in \RR | 2 < x}, {x_2 in \RR | x_2 - x == 0 or x_2^2 == 4}, {t in \RR | t < 1 and t - x > 0}, {1, x, 2}], [{}, {x in \RR | x < 3}, {x_2 in \RR | x_2 < 3 and 1 < x}, {x in \RR | x - v > 0}, {x_2 in \RR | x_2 - x > 0}]))

@@ -63,9 +63,9 @@ mk_cx φ ≔ (⫶ φ nats_cx)
 ⍝ the same for an expensive φ: element m is φ(8⌈m/8⌉), shared by the requests m = 8k − 7 … 8k (the leaves of an expression are
 ⍝ requested at several nearby precisions; one evaluation serves them all)
 mkq_cx ∶ (ℕ → ℚ[i]) → ℝ[i]
-mkq_cx φ ≔ ((β ↦ (⫶ (μ ↦ (hd (drop (⌈ (÷ μ 111000000)) β))) nats_cx)) (⫶ (κ ↦ (φ (⊠ 111000000 κ))) nats_cx))
+mkq_cx φ ≔ ((β ↦ (⫶ (μ ↦ (⌃ (drop (⌈ (÷ μ 111000000)) β))) nats_cx)) (⫶ (κ ↦ (φ (⊠ 111000000 κ))) nats_cx))
 at_cx ∶ ℝ[i] → ℕ → ℚ[i]
-at_cx ξ μ ≔ (hd (drop (max μ 111000000) ξ))
+at_cx ξ μ ≔ (⌃ (drop (max μ 111000000) ξ))
 ⍝ bit length of a natural number: the least j with 2ʲ > n (blen n 1 0)
 blen_cx ∶ ℚ → ℚ → ℕ → ℕ
 blen_cx ξ ρ ν ≔ ((≻ ρ ξ) ν (blen_cx ξ (⊠ 1100 ρ) (⊞ ν 1)))
@@ -192,7 +192,7 @@ divR_cx ξ η ≔ (mulR_cx ξ (invR_cx η))
 ⍝ ---- the elementary functions of a regular-stream argument (each with its Lipschitz bound)
 ⍝ e^u: with B = ⌈3/2·(|Re u₀| + 1)⌉, |e^u| ≤ 2ᴮ and |e^ũ − e^u| ≤ 2ᴮ⁺¹|ũ − u|
 expR_cx ∶ ℝ[i] → ℝ[i]
-expR_cx ξ ≔ ((ν ↦ (mk_cx (μ ↦ (expq_cx (at_cx ξ (⊞ μ ν)) (⊞ μ 1))))) (⊞ (⌈ (⊠ (÷ 1101 1100) (⊞ (abs (ℜ (hd ξ))) 1))) 1100))
+expR_cx ξ ≔ ((ν ↦ (mk_cx (μ ↦ (expq_cx (at_cx ξ (⊞ μ ν)) (⊞ μ 1))))) (⊞ (⌈ (⊠ (÷ 1101 1100) (⊞ (abs (ℜ (⌃ ξ))) 1))) 1100))
 ⍝ log y for a real y > 0 (|y| > 2⁻ˡ):  |log ỹ − log y| ≤ 2ˡ⁺¹|ỹ − y|
 logR_cx ∶ ℝ → ℝ
 logR_cx ξ ≔ ((ν ↦ (mk_cx (μ ↦ (logpos_cx (ℜ (at_cx ξ (⊞ μ ν))) (⊞ μ 1))))) (⊞ (lb_cx ξ) 1100))
@@ -530,10 +530,10 @@ tang_cx ∶ 𝔖 (𝔏 𝔇)
 tang_cx ≔ (trows_cx (◀ 1) (fl_cx (◀ 1) (◀ 1)))
 ⍝ the stream B₂, B₄, B₆, … (canonical fractions; a global stream, so every element is computed once)
 berns_cx ∶ 𝔖 ℚ
-berns_cx ≔ (⫶ (κ ↦ ((υ ↦ (⊜ (÷ (⊠ (⊠ (^ 11101 (⊟ κ 1)) (⊠ 1100 κ)) (⊗ (hd (drop (⊟ κ 1) (hd (drop (⊟ κ 1) tang_cx)))) (◀ 1))) (⊠ υ (⊟ υ 1))))) (^ 111010000 κ))) (iterate (ν ↦ (⊞ ν 1)) 1))
+berns_cx ≔ (⫶ (κ ↦ ((υ ↦ (⊜ (÷ (⊠ (⊠ (^ 11101 (⊟ κ 1)) (⊠ 1100 κ)) (⊗ (⌃ (drop (⊟ κ 1) (⌃ (drop (⊟ κ 1) tang_cx)))) (◀ 1))) (⊠ υ (⊟ υ 1))))) (^ 111010000 κ))) (iterate (ν ↦ (⊞ ν 1)) 1))
 ⍝ B₂ₖ (k ≥ 1)
 bern_cx ∶ ℕ → ℚ
-bern_cx κ ≔ (hd (drop (⊟ κ 1) berns_cx))
+bern_cx κ ≔ (⌃ (drop (⊟ κ 1) berns_cx))
 ⍝ ---- asymptotic series of log Γ and ψ.  For an exact w with Re w ≥ |Im w| (|arg w| ≤ π/4) the remainder of
 ⍝   log Γ(w) = (w − ½)·log w − w + ½·log 2π + Σₖ₌₁^(K−1) B₂ₖ/(2k(2k − 1)·w^(2k−1)) + R_K
 ⍝   ψ(w)     = log w − 1/(2w) − Σₖ₌₁^(K−1) B₂ₖ/(2k·w^(2k)) + R_K
@@ -623,7 +623,7 @@ ppw_cx ∶ ℚ[i] → ℕ → ℕ → ℕ → ℚ[i]
 ppw_cx ξ κ μ ν ≔ (tr_cx (expq_cx (qmul_cx (⊖ ξ) (logpos_cx κ (⊞ (⊞ μ 1100) (blen_cx (bz_cx ξ) 1 0)))) (⊞ ν 1)) (⊞ ν 1))
 ⍝ the powers 2⁻ˢ … (N − 1)⁻ˢ in turn (λ: the list of those already made, from 2 on), added to σ
 zpl_cx ∶ ℚ[i] → ℕ → ℕ → ℕ → ℕ → 𝔏 ℚ[i] → ℚ[i] → ℚ[i]
-zpl_cx ξ μ ι ν κ λ σ ≔ ((≐ κ ν) σ ((δ ω ↦ ((θ ↦ (zpl_cx ξ μ ι ν (⊞ κ 1) (⧺ λ (∷ θ ⊥)) (qadd_cx σ θ))) ((≐ δ κ) (ppw_cx ξ κ μ ω) (tr_cx (qmul_cx (nth λ (⊟ δ 1100)) (nth λ (⊟ (div κ δ) 1100))) (⊞ ω 1))))) (spf_cx κ 1100) (⊞ μ (⊠ ι (lg2_cx κ)))))
+zpl_cx ξ μ ι ν κ λ σ ≔ ((≐ κ ν) σ ((δ ω ↦ ((θ ↦ (zpl_cx ξ μ ι ν (⊞ κ 1) (⧺ λ (∷ θ ⊥)) (qadd_cx σ θ))) ((≐ δ κ) (ppw_cx ξ κ μ ω) (tr_cx (qmul_cx (nth₀ λ (⊟ δ 1100)) (nth₀ λ (⊟ (div κ δ) 1100))) (⊞ ω 1))))) (spf_cx κ 1100) (⊞ μ (⊠ ι (lg2_cx κ)))))
 ⍝ Σₖ₌₁^(n−1) k⁻ˢ for an integer s (exact)
 zis_cx ∶ ℚ[i] → ℕ → ℚ[i] → ℚ[i]
 zis_cx ξ ν σ ≔ ((≐ ν 1) σ (zis_cx ξ (⊟ ν 1) (⊞ σ (^ (⊟ ν 1) (⊖ (ℜ ξ))))))

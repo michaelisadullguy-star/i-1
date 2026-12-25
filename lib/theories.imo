@@ -8,7 +8,7 @@ registry ≔ (∷ thcore (∷ thclassical (∷ thintuitionistic (∷ tharith (�
 mkhooks ∶ 𝔏 (𝔓 𝕊 α) → Dict (𝔏 α)
 mkhooks ξ ≔ (foldl (η ζ ↦ (dkwith (θ ι ↦ (⧺ ι θ)) (◀ (symid (◀ ζ))) (∷ (▶ ζ) ⊘) η)) ⊘ ξ)
 compilesig ∶ 𝕊 → Sig      ⍝ the operators of a theory and of its requirements, the theory itself last (it wins on a clash)
-compilesig ξ ≔ (foldl (η ζ ↦ (sigmerge (mksig (thsig (hd (thlookup ζ)))) η)) (⊗ ⊘ ⊘) (thclosure ξ))
+compilesig ξ ≔ (foldl (η ζ ↦ (sigmerge (mksig (thsig (⌃ (thlookup ζ)))) η)) (⊗ ⊘ ⊘) (thclosure ξ))
 compile ∶ Theory → α
 compile ξ ≔ (⊗ (mksig (thsig ξ)) (⊗ (mkrules (compilesig (thname ξ)) (thrules ξ)) (mkhooks (thhooks ξ))))
 compiledtable ∶ Dict α
@@ -19,7 +19,7 @@ envof ∶ 𝔏 𝕊 → Env      ⍝ the environment of a list of theory names (
 envof ξ ≔ (mkenv (foldl (η ζ ↦ (sigmerge (◀ (compiledof ζ)) η)) (⊗ ⊘ ⊘) ξ) (foldl (η ζ ↦ (dunionwith (θ ι ↦ (⧺ θ ι)) η (◀ (▶ (compiledof ζ))))) ⊘ ξ) (foldl (η ζ ↦ (dunionwith (θ ι ↦ (⧺ θ ι)) η (▶ (▶ (compiledof ζ))))) ⊘ ξ) ξ 110000000000)
 ⍝ ---- core: propositional logic (the connectives and, or, not, imp, iff, xor, ite are decided by diagrams, lib/boolalg.imo) and equality
 corehook ∶ Env → Term → 𝔏 Term
-corehook ξ η ≔ ((a ↦ ((b ↦ ((teq a b) (∷ ttrue ⊘) ((∧ (tisnum a) (tisnum b)) (∷ tfalse ⊘) ⊘))) (hd (⌄ (targs η))))) (hd (targs η)))
+corehook ξ η ≔ ((a ↦ ((b ↦ ((teq a b) (∷ ttrue ⊘) ((∧ (tisnum a) (tisnum b)) (∷ tfalse ⊘) ⊘))) (⌃ (⌄ (targs η))))) (⌃ (targs η)))
 thcore ∶ Theory
 thcoresig ∶ 𝔏 𝕊
 thcoresig ≔ (lines "infixr 3 ∧ and ACI\ninfixr 3 && and ACI\ninfixr 3 and and ACI\ninfixr 2 ∨ or ACI\ninfixr 2 || or ACI\ninfixr 2 or or ACI\nprefix 4 ¬ not\nprefix 4 ~ not\nprefix 4 not not\ninfixr 1 ⇒ imp\ninfixr 1 => imp\ninfixr 1 implies imp\ninfix 1 ⇔ iff\ninfix 1 <=> iff\ninfix 1 iff iff\ninfixr 3 ⊻ xor AC\ninfixr 3 xor xor AC\nconst 0 ⊤ true\nconst 0 true true\nconst 0 ⊥ false\nconst 0 false false\nfn 0 ite ite\ninfix 5 = eq C\ninfix 5 ≠ neq\ninfix 5 != neq")

@@ -65,11 +65,11 @@ tground ∶ Term → 𝔹      ⍝ without variables
 tground ξ ≔ (∅ (tvars′ ξ))
 ⍝ ---- substitution and matching.  A substitution is a Dict Term from variable to term
 tsubst ∶ Dict Term → Term → Term      ⍝ replace the variables that the substitution binds
-tsubst ξ η ≔ (η (ζ ↦ ((ω ↦ ((∅ ω) η (hd ω))) (dkget (◀ ζ) ξ))) (ζ ω ↦ (tapp ζ (⫶ (tsubst ξ) ω))) (ζ ↦ η))
+tsubst ξ η ≔ (η (ζ ↦ ((ω ↦ ((∅ ω) η (⌃ ω))) (dkget (◀ ζ) ξ))) (ζ ω ↦ (tapp ζ (⫶ (tsubst ξ) ω))) (ζ ↦ η))
 tmatch ∶ Term → Term → Dict Term → 𝔏 (Dict Term)      ⍝ match the pattern against the term, extending the substitution: [σ] or []
-tmatch ξ η ζ ≔ (ξ (ω ↦ ((ν ↦ ((∅ ν) (∷ (dkput (◀ ω) η ζ) ⊘) ((teq (hd ν) η) (∷ ζ ⊘) ⊘))) (dkget (◀ ω) ζ))) (ω ν ↦ (η (ο ↦ ⊘) (ο ρ ↦ ((∧ (≐ ω ο) (≐ (ℓ ν) (ℓ ρ))) (tmatchl ν ρ ζ) ⊘)) (ο ↦ ⊘))) (ω ↦ (η (ν ↦ ⊘) (ν ο ↦ ⊘) (ν ↦ ((≐ ω ν) (∷ ζ ⊘) ⊘)))))
+tmatch ξ η ζ ≔ (ξ (ω ↦ ((ν ↦ ((∅ ν) (∷ (dkput (◀ ω) η ζ) ⊘) ((teq (⌃ ν) η) (∷ ζ ⊘) ⊘))) (dkget (◀ ω) ζ))) (ω ν ↦ (η (ο ↦ ⊘) (ο ρ ↦ ((∧ (≐ ω ο) (≐ (ℓ ν) (ℓ ρ))) (tmatchl ν ρ ζ) ⊘)) (ο ↦ ⊘))) (ω ↦ (η (ν ↦ ⊘) (ν ο ↦ ⊘) (ν ↦ ((≐ ω ν) (∷ ζ ⊘) ⊘)))))
 tmatchl ∶ 𝔏 Term → 𝔏 Term → Dict Term → 𝔏 (Dict Term)
-tmatchl ξ η ζ ≔ (ξ (θ ι ↦ (η (κ′ μ ↦ ((ν ↦ ((∅ ν) ⊘ (tmatchl ι μ (hd ν)))) (tmatch θ κ′ ζ))) ⊘)) (∷ ζ ⊘))
+tmatchl ξ η ζ ≔ (ξ (θ ι ↦ (η (κ′ μ ↦ ((ν ↦ ((∅ ν) ⊘ (tmatchl ι μ (⌃ ν)))) (tmatch θ κ′ ζ))) ⊘)) (∷ ζ ⊘))
 ⍝ the term with a function applied to each argument (and the head and numbers kept)
 tmapargs ∶ (Term → Term) → Term → Term
 tmapargs ξ η ≔ (η (ζ ↦ η) (ζ ω ↦ (tapp ζ (⫶ ξ ω))) (ζ ↦ η))

@@ -1,0 +1,17 @@
+⍝ lib/cauchy.imo — spec notation — trusted prelude: Cauchy names (docs/spec Definition 11.10, Proposition 11.11)
+⍝ A real or complex number is a stream of rationals r.  It is a Cauchy name when |r(m) − r(m′)| ≤ 2⁻ᵐ for all m ≤ m′ (the modulus guard); then |x − r(m)| ≤ 2⁻ᵐ.
+⍝ The verdicts below are those of the names, each with a budget β: the elements 0, 1, …, β are compared
+far_cy ∶ ℝ[i] → ℝ[i] → ℚ → ℕ → 𝔹      ⍝ |r(m) − s(m)| > κ · 2⁻ᵐ, on the squares
+far_cy ξ η κ μ ≔ ((δ ε ↦ (≻ (⊞ (⊠ (ℜ δ) (ℜ δ)) (⊠ (ℑ δ) (ℑ δ))) (⊠ ε ε))) (⊟ (nth₀ ξ μ) (nth₀ η μ)) (÷ κ (^ 1100 μ)))
+any_cy ∶ (ℕ → 𝔹) → ℕ → 𝔹      ⍝ does it hold for some m ≤ β?
+any_cy φ β ≔ (∃ₗ φ (upto 0 β))
+cauchy_modulus ∶ ℝ[i] → ℕ → Verdict      ⍝ the modulus guard: false when two of the elements up to β break it, else undetermined
+cauchy_modulus ξ β ≔ ((any_cy (μ ↦ (∃ₗ (ν ↦ ((δ ε ↦ (≻ (⊞ (⊠ (ℜ δ) (ℜ δ)) (⊠ (ℑ δ) (ℑ δ))) (⊠ ε ε))) (⊟ (nth₀ ξ μ) (nth₀ ξ ν)) (÷ 1 (^ 1100 μ)))) (upto μ β))) β) 𝐅 𝐔)
+cauchy_name ∶ ℝ[i] → ℕ → ℝ[i]      ⍝ a stream registered as a Cauchy name: a failure when the modulus guard is refuted, else the stream, uncertified
+cauchy_name ξ β ≔ ((cauchy_modulus ξ β) ξ (errᴷ "this stream is not a Cauchy name: two of its elements are too far apart") (unsureᴷ ξ))
+cauchy_equal ∶ ℝ[i] → ℝ[i] → ℕ → Verdict      ⍝ F when |r(m) − s(m)| > 2¹⁻ᵐ for some m ≤ β: the numbers differ; else undetermined, never T
+cauchy_equal ξ η β ≔ ((any_cy (far_cy ξ η 1100) β) 𝐅 𝐔)
+cauchy_less ∶ ℝ → ℝ → ℕ → Verdict      ⍝ T when s(m) − r(m) > 2¹⁻ᵐ for some m ≤ β: x < y; else undetermined
+cauchy_less ξ η β ≔ ((any_cy (μ ↦ (≻ (⊟ (nth₀ η μ) (nth₀ ξ μ)) (÷ 1100 (^ 1100 μ)))) β) 𝐓 𝐔)
+cauchy_at_most ∶ ℝ → ℝ → ℕ → Verdict      ⍝ F when y < x is seen, else undetermined
+cauchy_at_most ξ η β ≔ (¬ⱽ (cauchy_less η ξ β))

@@ -1,6 +1,6 @@
 """test_combin.py -- lib/combin.imo (libsrc/combin.hum.imo): enumerative combinatorics against independent oracles: math.comb and math.perm, inclusion-exclusion for the derangements, the explicit formula for the
 Eulerian numbers, brute force over itertools.permutations (descents, fixed points, ranks), brute force over words (Dyck and Lyndon words, compositions, partitions), and the recurrences of Motzkin and Schroeder numbers.
-python3 tests/test_combin.py [--core pymo|haskimo|rustimo|compimo|ocamimo|schimo|cimo]"""
+python3 tests/test_combin.py [--core pymo|rustimo|cimo|compimo]"""
 import itertools, math, random, sys
 from langtest import *
 

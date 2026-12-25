@@ -148,7 +148,7 @@ checkvalues in List(Bool) := [((binshl(8889748024250, 19)) == (46607882121379840
   eqlist((euh in \NN |-> (evh in \NN |-> ((euh) == (evh)))), utf8bytes("中0"), [228, 184, 173, 48]),
   eqlist((eui in String |-> (evi in String |-> ((eui) == (evi)))), utf8string(utf8bytes("中0")), ["中0"]),
   eqlist((euj in \NN |-> (evj in \NN |-> ((euj) == (evj)))), utf8bytes("b9\t+\n𐀀c"), [98, 57, 9, 43, 10, 240, 144, 128, 128, 99]),
-  eqlist((euaa in String |-> (evaa in String |-> ((euaa) == (evaa)))), utf8string(utf8bytes("b9\t+\n𐀀c")), ["b9\t+\n𐀀c"]),
+  eqlist((euak in String |-> (evak in String |-> ((euak) == (evak)))), utf8string(utf8bytes("b9\t+\n𐀀c")), ["b9\t+\n𐀀c"]),
   eqlist((euaa in \NN |-> (evaa in \NN |-> ((euaa) == (evaa)))), utf8bytes("\n€_0"), [10, 226, 130, 172, 95, 48])]
 checklabels in List(String) := ["binshl 8889748024250 19",
   "binshr 8889748024250 19",

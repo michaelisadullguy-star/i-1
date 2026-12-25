@@ -4,7 +4,7 @@ from fractions import Fraction as Fr
 from math import lcm
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from harness import *                                 # the core under test: --core pymo (default) or --core haskimo
+from harness import *                                 # the core under test: --core pymo (default) or --core rustimo
 from base_b import gadd, gmul
 from refmath import Q, ZERO, ONE, I
 

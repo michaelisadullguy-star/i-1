@@ -1,0 +1,2 @@
+loopz(n) in \NN -> \NN := loopz(n + 1)
+main in List(\NN) := [1, loopz(1)]

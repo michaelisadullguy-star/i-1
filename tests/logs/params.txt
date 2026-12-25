@@ -1,0 +1,80 @@
+PASS  static error: a declaration with no definition 
+PASS  static error: ... in the spec notation 
+PASS  static error: ... of any class 
+PASS  static error: a name that nothing declares is no free parameter 
+PASS  static error: sym with the name of something else 
+PASS  static error: sym with a computed argument 
+PASS  static error: a formal name bound to a number class by its value 
+PASS  static error: unknown with the name of something else 
+PASS  static error: unknown with a computed argument 
+PASS  static error: unknown without an argument 
+PASS  static error: a second definition after sym 
+PASS  static error: a second definition before sym 
+PASS  static error: two independent declarations of one name, two classes 
+PASS  static error: an embedded declaration over a registered name, a larger domain 
+PASS  static error: ... when the registration stands after it 
+PASS  static error: ... without a domain (the universal one is not contained in ℕ) 
+PASS  static error: an embedded declaration over a constant of a smaller class 
+PASS  static error: an independent declaration of a library name is its second definition 
+PASS  no error: an embedded declaration of a library name hides it 
+PASS  static error: one name twice in one embedded declaration 
+PASS  static error: an embedded declaration in front of a number 
+PASS  no error: a name ascribed to a class that is not one of numbers: a free parameter ranges over any class 
+PASS  static error: a free parameter with parameters 
+PASS  static error: a free parameter of a function class 
+PASS  static error: a formal name where a string is wanted (Param is not String) 
+PASS  static error: a string where a formal name is wanted 
+PASS  static error: the embedded name does not leave its statement 
+PASS  static error: a main whose value needs a free parameter 
+PASS  static error: ... through a definition 
+PASS  static error: ... through an ascribed name 
+PASS  syntax error:  [{x in \RR}] x == 1 
+PASS  syntax error:  [{(sym "x")}] x == 1 
+PASS  syntax error:  [{sym "x" x == 1 
+PASS  syntax error:  [{sym "x"}] 
+PASS  the test program passes the class checker (a λ over an occupied name is no error) [] 
+PASS  s1:  s1 in Prop := x^2 == 6   ⟶   x == -sqrt(6) or x == sqrt(6) 
+PASS  s2:  s2 in Prop := r^2 == 6   ⟶   false 
+PASS  e1:  e1 in Prop := [{(sym "x") in \RR}] x^2 == 6   ⟶   x == -sqrt(6) or x == sqrt(6) 
+PASS  e2:  e2 in Prop := [{(sym "x") in \QQ}] x^2 == 6   ⟶   false 
+PASS  e3:  e3 in Prop := [{(sym "y") in \CC}] y^2 == -6   ⟶   y == -sqrt(-6) or y == sqrt(-6) 
+PASS  e4:  e4 in Prop := [{(sym "b") in \RR, (sym "a") in \RR}] a + b == 3 and a - b == 1   ⟶   b == 1 and a == 2 
+PASS  e5:  e5 in Prop := [{sym "k"}] k^2 == -1   ⟶   k == -i or k == i 
+PASS  e6:  e6 in Prop := [{sym "k"}] k^2 == 6   ⟶   false 
+PASS  e7:  e7 in Prop := [{(sym "c") in \NN}] c < 3   ⟶   c <= 2 
+PASS  e8:  e8 in Prop := [{(sym "m") in \NN}] m < 3 and m >= 0   ⟶   m <= 2 
+PASS  e9:  e9 in Prop := [{(sym "x") in \RR}] x == 1   ⟶   x == 1 
+PASS  e13:  e13 in List(Prop) := [[{(sym "x") in \ZZ}] x^2 == 4, x > 2, [{(sym "x") in \NN}] x^2 == 4]   ⟶   [x == -2 or x == 2, 2 < x, x == 2] 
+PASS  e14:  e14 in Prop := [{(sym "e") in \QQ, (sym "i") in \QQ}] e == 1 and i == 2   ⟶   e == 1 and i == 2 
+PASS  e15:  e15 in Prop := [{(sym "x") in \RR}] true or x == 1   ⟶   true 
+PASS  e16:  e16 in Prop := ((sym "x") in \QQ)^2 == 4   ⟶   x == -2 or x == 2 
+PASS  e17:  e17 in Prop := [{(sym "x") in \QQ}] forall(x in \QQ |-> x == 1, [1, 1])   ⟶   true 
+PASS  p4:  p4 in Prop := true or later == 1   ⟶   true 
+PASS  g:  g in Param := sym "anything at all"   ⟶   anything at all 
+PASS  h:  h in Param := sym("a" ++ "b")   ⟶   ab 
+PASS  q1:  q1 in Bool := g == h   ⟶   false 
+PASS  q2:  q2 in Bool := h == sym "ab"   ⟶   true 
+PASS  l1:  l1 in List(\NN) := [1, exit(2)]   ⟶   [1, 2] 
+PASS  the free parameters, in declaration order: the registered ones and x‹D› for each embedded name and class; the registered x and the embedded x over ℝ are one symbol ['x', 'r', 'x‹ℚ›', 'y‹ℝ[i]›', 'b‹ℝ›', 'a‹ℝ›', 'k‹Code›', 'c‹ℕ›', 'm‹ℕ›', 't‹ℤ›', 'u‹ℤ›', 'x‹ℤ›', 'x‹ℕ›', 'e‹ℚ›', 'i‹ℚ›'] 
+PASS  the domain of an element without one is Code, whose values are the Gaussian integers (domain 4) {'x': 1, 'r': 3, 'x‹ℚ›': 3, 'y‹ℝ[i]›': 0, 'b‹ℝ›': 1, 'a‹ℝ›': 1, 'k‹Code›': 4, 'c‹ℕ›': 6, 'm‹ℕ›': 6, 't‹ℤ›': 5, 'u‹ℤ›': 5, 'x‹ℤ›': 5, 'x‹ℕ›': 6, 'e‹ℚ›': 3, 'i‹ℚ›': 3} 
+PASS  an embedded name hides a parameter of the function it stands in: e11(9) is about the symbol t 
+PASS  ... and other parameters are still seen: e12(c) is  u == 5 
+PASS  sym is the identity on codes: sym(h) has the characters of h 
+PASS  a placeholder that is demanded (later): later unknown PlaceholderError('later unknown') 
+PASS  a placeholder that is demanded (usesl): later unknown PlaceholderError('later unknown') 
+PASS  a placeholder that is demanded (lreal): lreal unknown PlaceholderError('lreal unknown') 
+PASS  a placeholder that is demanded (lfun): lfun unknown PlaceholderError('lfun unknown') 
+PASS  a placeholder that is demanded (lstr): lstr unknown PlaceholderError('lstr unknown') 
+PASS  a placeholder that is demanded (l2): exit unknown PlaceholderError('exit unknown') 
+PASS  ... inside a statement (p1): later unknown PlaceholderError('later unknown') 
+PASS  ... inside a statement (p2): lreal unknown Refused('lreal unknown') 
+PASS  ... inside a statement (p3): lfun unknown PlaceholderError('lfun unknown') 
+PASS  the value of a free parameter cannot be demanded, and it is not a placeholder DemandError('r is a free parameter, so it has no value; use it in a statement — a relation such as r == 1 — which is simplified, not evaluated') 
+PASS  the spec text of the free parameters (x‹D› ≔ (sym "x")) and the printed statements pass the checker [] 
+PASS  15 printed statements, spec and bin, read back as the same statement [] 
+PASS  printing a printed statement again returns it (hum) [] 
+PASS  i1.py run prints both statements (0, '[x == -sqrt(6) or x == sqrt(6), x == -2 or x == 2]\n', '') 
+PASS  ... and the same program in pure binary prints the same (0, '[x == -sqrt(6) or x == sqrt(6), x == -2 or x == 2]\n', '') 
+PASS  i1.py run: a demanded placeholder writes  x unknown  to the standard error, nothing to the output, and exits with status 1 (1, '', 'x unknown\n') 
+
+78/78 passed  (74.9s)

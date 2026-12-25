@@ -1,0 +1,5 @@
+error in param_occupied.hum.imo: x: name occupied: x is a free parameter of the project, or already defined, and is defined again
+error in param_occupied.hum.imo: p: name occupied: x is a free parameter in ℝ, which does not contain ℝ[i]
+error in param_occupied.hum.imo: q: name occupied: c is defined in ℚ, which does not contain ℝ
+error in param_occupied.hum.imo: r: name occupied: the embedded declaration names t twice
+error in param_occupied.hum.imo: exp: name occupied: exp is a free parameter of the project, or already defined, and is defined again

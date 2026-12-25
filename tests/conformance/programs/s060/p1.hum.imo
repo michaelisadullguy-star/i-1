@@ -1,2 +1,2 @@
-p in Prop
+p in Prop := sym "p"
 main in Prop := true

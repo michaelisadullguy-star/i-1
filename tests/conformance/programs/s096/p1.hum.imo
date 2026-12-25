@@ -24,7 +24,7 @@ num2 in Bool := pi gt 3
 num3 in Bool := pi lt 22 / 7
 num4 in Bool := sqrt(2) lt 1.414
 num5 in Bool := pi * pi == 10
-log1 in Bool := (pi != e) and (e lt pi)
+log1 in Bool := (pi /= e) and (e lt pi)
 log2 in Bool := pi + 0 == pi or 1 gt 2
 log3 in Bool := not (pi == e) implies (e lt 3)
 var1 in Bool := twice(pi)

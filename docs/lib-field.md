@@ -14,6 +14,18 @@ checks classes and spells digits.  Arithmetic of the number field ℚ(α) = ℚ[
   other irreducible modulus can be given as `pair(p, m)`.  The elements are the polynomials of degree < n (the zero element is `[]`).
 * A number field element is a polynomial of degree < deg f over ℚ; f is given as a coefficient list (`List(\QQ)`).
 
+## Bounds
+
+The arithmetic of this module is that of **fields**, so every function first makes sure that there is one, and fails with the exact reason otherwise:
+
+* a function with the argument p needs a **prime** (`12 is no prime number, so the integers modulo 12 are no field`; the rings ℤ/n are in `lib/ring.imo`);
+* a function with the argument F = (p, m) needs a prime p and a polynomial m that is monic, with coefficients in [0, p), and **irreducible** modulo p
+  (`the polynomial [1, 0, 1] is not irreducible modulo 2, so the pair is no field`);
+* a function on ℚ(α) needs a polynomial f that is **irreducible over ℚ** (ℚ[x]/(f) for any f is in `lib/ring.imo`: `qradd`, `qrmul`, …);
+* `irreduciblepoly`, `primitivepoly` and `gf` need a degree n ≥ 1.
+
+The check of F costs about as much as an inverse.  The functions of the library call each other without it.
+
 ## Polynomials over GF(p)
 
 | name | class | meaning |

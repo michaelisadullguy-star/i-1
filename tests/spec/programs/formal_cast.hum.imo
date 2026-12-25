@@ -1,0 +1,6 @@
+p in Bool := sym "p"
+q in Bool := sym "q"
+arrow in Package := rule_package("implication", [], [rewrite(p implies q, not p or q)])
+Phi in FormalSystem := formal_system("formal", [arrow])
+@system Phi
+main in Prop := p implies (q implies p)

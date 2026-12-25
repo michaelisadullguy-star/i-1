@@ -1,2 +1,2 @@
-s in String
+s in String := sym "s"
 main in Prop := true

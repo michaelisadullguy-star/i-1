@@ -1,0 +1,61 @@
+# truth values, verdicts and statements as values and as parameters (Definitions 13.2–13.5): == of verdicts is the identity of the three codes
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)
+Verdict ## undetermined == undetermined ## true
+Verdict ## undetermined /= true ## true
+Set(Verdict) ## {true, undetermined} ## {undetermined, true}
+Prop ## b ## b ##  ## b in Bool := sym "b"
+Prop ## v ## v == true ##  ## v in Verdict := sym "v"
+Verdict ## v ## v == true ##  ## v in Verdict := sym "v"
+Prop ## not v ## v /= true ##  ## v in Verdict := sym "v"
+Prop ## v or not v ## true ##  ## v in Verdict := sym "v"
+List(Prop) ## [v == true, v == undetermined, v == v, v /= false, v == true or v == false, v == true and v == false, v] ## [v == true, v == undetermined, true, v /= false, v == true or v == false, false, v == true] ##  ## v in Verdict := sym "v"
+List(Prop) ## [b, not b, b == true, 1 == 1] ## [b, not b, b, true] ##  ## b in Bool := sym "b"
+Prop ## f(true) ## true ##  ## b in Bool := sym "b";;f(b) in Bool -> Prop := b
+Prop ## forall v in Verdict . v or v == false or v == undetermined ## true
+Prop ## forall v in Verdict . v ## false
+Prop ## exists v in Verdict . v == undetermined ## true
+Cls(Verdict) ## {v in Verdict | v /= true} ## {v in Verdict | v /= true}
+Cls(Verdict) ## {v in Verdict | v} ## {true}
+Prop ## v and w == false ## v == true and w == false ##  ## v in Verdict := sym "v";;w in Verdict := sym "w"
+Prop ## if(v == undetermined, 1 == 1, v) ## v == undetermined or v == true ##  ## v in Verdict := sym "v"
+Prop ## if(b, 1 == 2, 2 == 2) ## not b ##  ## b in Bool := sym "b"
+Prop ## p ## p ##  ## p in Prop := sym "p"
+Prop ## v iff v ## true ##  ## v in Verdict := sym "v"
+Bool ## x > 1 ## !error: undetermined: this truth value is neither proved nor refuted — a statement that depends on its free parameters, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool) [1] ##  ## x in \RR := sym "x"
+Bool ## b ## main: its value needs the free parameter b, which has no value: a main about a free parameter is a statement (class Prop), not a 𝔹 [1] ##  ## b in Bool := sym "b"
+Verdict ## b ## b ##  ## b in Bool := sym "b"
+List(Prop) ## [p, p and q, p implies p] ## [p, p and q, true] ##  ## p in Prop := sym "p";;q in Prop := sym "q"
+Set(Verdict) ## {undetermined, true, false, 1 == 1} ## {undetermined, true, false}
+Bool ## member(undetermined, {true, undetermined}) ## true
+Prop ## f(true) ## true ##  ## v in Verdict := sym "v";;f(v) in Verdict -> Prop := v
+Prop ## forall p in Prop . p or not p ## forall x in Prop . x or not x
+Cls(Prop) ## {p in Prop | p or not p} ## {p in Prop | p or not p}
+Pair(Prop, Prop) ## pair(p, not p) ## pair(p, not p) ##  ## p in Prop := sym "p"
+Prop ## f(p) ## p ##  ## p in Prop := sym "p";;f(phi) in Prop -> Prop := phi and phi
+Verdict ## p ## p ##  ## p in Prop := sym "p"
+Prop ## [{(sym "v") in Verdict}] v ## v == true
+Prop ## [{(sym "v") in Verdict}] v or v == undetermined ## v == undetermined or v == true
+Prop ## [{(sym "p") in Prop, (sym "q") in Prop}] (p implies q) or (q implies p) ## true
+Prop ## p and x > 1 and x > 2 ## p and 2 < x ##  ## p in Prop := sym "p";;x in \RR := sym "x"
+Prop ## showb(v) == "true" ## main: v is a verdict, which may be undetermined, and here a truth value is needed:  v == true  is one [1] ##  ## v in Verdict := sym "v"
+Prop ## showb(v == true) == "true" ## v == true ##  ## v in Verdict := sym "v"
+Prop ## exists v in Verdict . showb(v) == "a" ## main: v is a verdict, which may be undetermined, and here a truth value is needed:  v == true  is one [1]
+List(Prop) ## [verdict_leq(v, true), verdict_true(v), if(v, true, false)] ## [true, v == true, v == true] ##  ## v in Verdict := sym "v"
+Prop ## v and q ## q: the body has class Verdict but 𝔹 was declared [1] ##  ## v in Verdict := sym "v";;q in Bool := v
+List(Prop) ## [f(b), f(v), f(b == true), f(v /= true)] ## [b, v == true, b, v /= true] ##  ## b in Bool := sym "b";;v in Verdict := sym "v";;f(phi) in Prop -> Prop := phi or phi
+List(Prop) ## [f(b), f(v), f(b == true), f(v /= true)] ## [b, v == true, b, v /= true] ##  ## b in Bool := sym "b";;v in Verdict := sym "v";;f(phi) in Verdict -> Verdict := phi or phi
+List(Prop) ## [eqv(v, b), eqv(x > 1, v), eqv(x > 1, true), eqv(x > 1, false), eqv(x > 1, undetermined), eqv(b, b), eqv(v, v), eqv(b, x > 1)] ## [(v == true and b) or (v == false and not b), (v == true and x > 1) or (v == false and x <= 1), 1 < x, x <= 1, false, true, true, (not b or 1 < x) and (b or x <= 1)] ##  ## b in Bool := sym "b";;v in Verdict := sym "v";;x in \RR := sym "x";;eqv(p, q) in Verdict -> Verdict -> Prop := p == q
+List(Prop) ## [f(v), f(true), f(1 == 2), f(undetermined)] ## [v == true, true, false, false] ##  ## v in Verdict := sym "v";;f(p) in Verdict -> Prop := if(p == undetermined, false, p)
+List(Prop) ## [f(x > 1), f(sqrt(2) == 1)] ## [true, true] ##  ## x in \RR := sym "x";;f(p) in Prop -> Prop := (p == true) or (p == false)
+Prop ## cauchy_equal(sqrt(n), sqrt(2), 5) == undetermined ## cauchy_equal(sqrt(n), sqrt(2), 5) == undetermined ##  ## n in \NN := sym "n"
+List(Prop) ## [eqv(x > 1, true), eqv(x > 1, x > 1), eqv(x > 1, x > 2), eqv(b and x > 1, true), eqv(x > 1, 2 > 1)] ## [1 < x, true, x <= 1 or 2 < x, b and 1 < x, 1 < x] ##  ## b in Bool := sym "b";;x in \RR := sym "x";;eqv(p, q) in Verdict -> Verdict -> Prop := p == q
+List(Prop) ## [g(x > 1), g(x > 1 and x < 0), h(x > 1), showb(x > 1) == "true"] ## [true, true, 2 < x, str(x > 1) == "true"] ##  ## x in \RR := sym "x";;g(p) in Bool -> Prop := p or not p;;h(p) in Bool -> Bool := p and x > 2
+Prop ## u(x > 1) == 1 ## 1 < x ##  ## x in \RR := sym "x";;u(p) in Verdict -> \NN := if(p, 1, 2)
+Prop ## undetermined or x > 1 ## 1 < x or undetermined ##  ## x in \RR := sym "x"
+Prop ## undetermined or x^2 >= 0 ## true ##  ## x in \RR := sym "x"
+Prop ## (undetermined and x > 1) or x > 2 ## (undetermined and 1 < x) or 2 < x ##  ## x in \RR := sym "x"
+List(Prop) ## [(x > 1) == v, (x > 1) == undetermined, (x > 1) /= undetermined, (x > 1) /= v, (x > 1) == true] ## [(v == false and x <= 1) or (v == true and x > 1), false, true, (x <= 1 or v /= true) and (x > 1 or v /= false), 1 < x] ##  ## x in \RR := sym "x";;v in Verdict := sym "v"
+List(Prop) ## [(sqrt(2) == 1) == undetermined, (log(2) + log(3) == log(6)) == undetermined, (sqrt(2)^2 == 2) == (true in Verdict)] ## [false, false, true]
+List(Prop) ## [member(n, {1, 2}) == true, member(n, {1, 2}) == undetermined, member(n, {1, 2}) == false] ## [1 <= n and n <= 2, false, n == 0 or 3 <= n] ##  ## n in \NN := sym "n"
+List(Verdict) ## [if(1 == 2, true, undetermined), if(1 == 1, true, undetermined), if(1 == 1, undetermined, 2 == 2)] ## [undetermined, true, undetermined]
+Verdict ## if(undetermined, true, false) ## !if: the condition is undetermined [1]

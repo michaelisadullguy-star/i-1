@@ -1,1 +1,1 @@
-error: x is an unknown (it is declared and never defined, so it has no value); use it in a statement — a relation such as x == 1 — which is simplified, not evaluated
+error in p1.hum.imo: main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℚ

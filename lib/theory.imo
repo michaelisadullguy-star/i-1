@@ -36,9 +36,9 @@ theorynames ≔ (⫶ thname registry)
 thclosure ∶ 𝕊 → 𝔏 𝕊
 thclosure ξ ≔ (nubby ≐ˢ (thclosure′ ξ))
 thclosure′ ∶ 𝕊 → 𝔏 𝕊
-thclosure′ ξ ≔ ((t ↦ ((∅ t) (∷ ξ ⊘) (⧺ (concatmap thclosure′ (threquires (hd t))) (∷ ξ ⊘)))) (thlookup ξ))
+thclosure′ ξ ≔ ((t ↦ ((∅ t) (∷ ξ ⊘) (⧺ (concatmap thclosure′ (threquires (⌃ t))) (∷ ξ ⊘)))) (thlookup ξ))
 thconflict ∶ 𝕊 → 𝕊 → 𝔹      ⍝ do two theories exclude each other (either one says so)
-thconflict ξ η ≔ ((s ↦ ((t ↦ (∨ (∧ (¬ (∅ s)) (elem′ η (thconflicts (hd s)))) (∧ (¬ (∅ t)) (elem′ ξ (thconflicts (hd t)))))) (thlookup η))) (thlookup ξ))
+thconflict ξ η ≔ ((s ↦ ((t ↦ (∨ (∧ (¬ (∅ s)) (elem′ η (thconflicts (⌃ s)))) (∧ (¬ (∅ t)) (elem′ ξ (thconflicts (⌃ t)))))) (thlookup η))) (thlookup ξ))
 elem′ ∶ 𝕊 → 𝔏 𝕊 → 𝔹
 elem′ ξ η ≔ (elemby ≐ˢ ξ η)
 ⍝ the active theories that remain after removing those in a list and every theory that requires one of them
@@ -66,21 +66,21 @@ simplifyl ξ η ζ ≔ ((t ↦ (≐ η 0) t ((u ↦ ((teq t u) t (simplifyl ξ (
 simplifyt ∶ Env → Term → Term      ⍝ the simplest form of a term under the active theories (rewriting, then Boolean canonical forms, until nothing changes)
 simplifyt ξ η ≔ (simplifyl ξ 111010000 η)
 simpe ∶ Env → 𝕊 → 𝕊      ⍝ simpe env "text": the simplest form of a statement or an expression, as text (the text itself if it does not parse)
-simpe ξ η ≔ ((t ↦ ((∅ t) η (tprint (esig ξ) (simplifyt ξ (hd t))))) (parseterm (esig ξ) η))
+simpe ξ η ≔ ((t ↦ ((∅ t) η (tprint (esig ξ) (simplifyt ξ (⌃ t))))) (parseterm (esig ξ) η))
 simp ∶ 𝕊 → 𝕊      ⍝ the simplest form under the default theories
 simp ξ ≔ (simpe defaultenv ξ)
 holdsv ∶ Env → 𝕊 → ℕ      ⍝ the verdict as a number: 1 true for all values, 0 false for all, 2 undetermined
-holdsv ξ η ≔ ((t ↦ ((∅ t) 1100 ((u ↦ ((teq u ttrue) 1 ((teq u tfalse) 0 1100))) (simplifyt ξ (hd t))))) (parseterm (esig ξ) η))
+holdsv ξ η ≔ ((t ↦ ((∅ t) 1100 ((u ↦ ((teq u ttrue) 1 ((teq u tfalse) 0 1100))) (simplifyt ξ (⌃ t))))) (parseterm (esig ξ) η))
 holdse ∶ Env → 𝕊 → 𝔹      ⍝ holdse env "statement": ⊤ if it is true for all values of its variables, ⊥ if for none, ⍰ if the theories cannot tell
 holdse ξ η ≔ ((v ↦ ((≐ v 1) ⊤ ((≐ v 0) ⊥ ⍰))) (holdsv ξ η))
 holds ∶ 𝕊 → 𝔹      ⍝ holds "statement": under the default theories
 holds ξ ≔ (holdse defaultenv ξ)
 ⍝ ---- the embedded axioms and theorems
 axiomsof ∶ 𝕊 → 𝔏 𝕊      ⍝ the axioms of a theory, as text
-axiomsof ξ ≔ ((t ↦ ((∅ t) ⊘ (thaxioms (hd t)))) (thlookup ξ))
+axiomsof ξ ≔ ((t ↦ ((∅ t) ⊘ (thaxioms (⌃ t)))) (thlookup ξ))
 theoremsof ∶ 𝕊 → 𝔏 𝕊      ⍝ the theorems of a theory (each is checked by checktheory)
-theoremsof ξ ≔ ((t ↦ ((∅ t) ⊘ (ththeorems (hd t)))) (thlookup ξ))
+theoremsof ξ ≔ ((t ↦ ((∅ t) ⊘ (ththeorems (⌃ t)))) (thlookup ξ))
 describe ∶ 𝕊 → 𝕊      ⍝ a line about a theory
-describe ξ ≔ ((t ↦ ((∅ t) "unknown theory" (thdoc (hd t)))) (thlookup ξ))
+describe ξ ≔ ((t ↦ ((∅ t) "unknown theory" (thdoc (⌃ t)))) (thlookup ξ))
 checktheory ∶ 𝕊 → 𝔏 𝕊      ⍝ the theorems of a theory that do not hold in an environment with the theory on (an empty list: all hold)
 checktheory ξ ≔ (filter (η ↦ (¬ (≐ (holdsv (use ξ (envof ⊘)) η) 1))) (theoremsof ξ))

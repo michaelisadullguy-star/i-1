@@ -1,0 +1,106 @@
+# structured classes: Zmod, GF, polynomials, matrices, data declarations; lazy lists; the numeric tower (T17, T18, T19, T20)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+Zmod(5) ## zmod(7) ## zmod(2)
+Zmod(2+3) ## zmod(3) * zmod(4) + zmod(1) ## zmod(3)
+Zmod(5) ## zmod(3) / zmod(2) ## zmod(4)
+Zmod(6) ## zmod(3) / zmod(2) ## !zmod(2) has no inverse in Zmod(6) [1]
+Zmod(7) ## zmod(3) ^ (0-1) ## zmod(5)
+Zmod(5) ## ((? 6) in Zmod(5)) ## !the code 111011100 is not the code of an element of Zmod(5) [1]
+Set(Zmod(3)) ## {zmod(1), zmod(4), zmod(2)} ## {zmod(1), zmod(2)}
+Verdict ## (zmod(7) in Zmod(5)) == (zmod(2) in Zmod(5)) ## true
+Poly(Zmod(2)) ## polynomial([of_int(1), of_int(1)]) ^ 2 ## polynomial([zmod(1), zmod(0), zmod(1)])
+Poly(\QQ) ## polynomial([1, 2]) * polynomial([1, 0-2]) ## polynomial([1, 0, -4])
+GF(2, 3) ## gf_element([0, 1]) ^ 7 ## gf_element([1])
+GF(2, [1, 1, 0, 1]) ## gf_element([0, 1]) ^ 3 ## gf_element([1, 1])
+GF(2, 2) ## of_int(1) / gf_element([0, 1]) ## gf_element([1, 1])
+GF(2, [1, 0, 1]) ## of_int(1) / gf_element([1, 1]) ## !gf_element([1, 1]) has no inverse in GF(2, [1, 0, 1]) [1]
+GF(4, [1, 1]) ## of_int(1) ## !GF(p, m): 4 is not a prime [1]
+Mat(2, 2, \QQ) ## matrix([[1, 2], [3, 4]]) * matrix([[1, 0], [0, 1]]) ## matrix([[1, 2], [3, 4]])
+Mat(2, 2, \QQ) ## matrix([[1, 2], [3, 4]]) ^ (0-1) ## matrix([[-2, 1], [3/2, -1/2]])
+Mat(2, 1, \NN) ## matrix([[1, 2]]) ## !these rows are not those of a matrix of Mat(2, 1, \NN) [1]
+PolyMod(\QQ, [-2, 0, 1]) ## polymod([0, 1]) * polymod([1, 1]) ## polymod([2, 1])
+PolyMod(\QQ, [-2, 0, 1]) ## of_int(1) / polymod([1, 1]) ## polymod([-1, 1])
+List(\NN) ## force(lazy([1, 2, 3])) ## [1, 2, 3]
+Ordering ## compare(1, 2) ## less
+Tree(\NN) ## tree(1, [tree(2, []), tree(3, [])]) ## tree(1, [tree(2, []), tree(3, [])])
+\NN ## tree_size(tree(1, [tree(2, []), tree(3, [])])) ## 3
+Bin(\NN) ## Node(Leaf, 3, Leaf) ## Node(Leaf, 3, Leaf) ## ## data Bin(a) = Leaf | Node(Bin(a), a, Bin(a))
+Code ## code_of_value(Node((Leaf in Bin(\NN)), 3, Leaf)) ## 1001110011000110011101110011000 ## --out spec ## data Bin(a) = Leaf | Node(Bin(a), a, Bin(a))
+\NN ## Node_2(Node(Leaf, 3, Leaf)) ## 3 ## ## data Bin(a) = Leaf | Node(Bin(a), a, Bin(a))
+Colour ## Green ## Green ## ## data Colour = Red | Green | Blue
+Set(Colour) ## {Blue, Red, Blue} ## {Red, Blue} ## ## data Colour = Red | Green | Blue
+Bool ## is_Red(Blue) ## false ## ## data Colour = Red | Green | Blue
+Colour ## Green ## 1001 ## --out bin ## data Colour = Red | Green | Blue
+A ## K(L(1), [K(L(2), [])]) ## K(L(1), [K(L(2), [])]) ## ## data A = K(B, List(A)) and B = L(\NN)
+Bad ## 1 ## !rustimo: the class Bad has no value: every constructor needs a value of the class itself [1] ## ## data Bad = More(Bad)
+Even ## to_Even(4) ## to_Even(4) ## ## class Even from \NN := subclass(n in \NN |-> n mod 2 == 0)
+Poly(Zmod(2)) ## polynomial([of_int(1), of_int(1)]) ## polynomial([zmod(1), zmod(1)])
+Poly(Zmod(3)) ## polynomial([of_int(1), of_int(1)]) * polynomial([of_int(1), of_int(1)]) ## polynomial([zmod(1), zmod(2), zmod(1)])
+Poly(Zmod(3)) ## polynomial([of_int(1), of_int(1)]) ^ 2 ## polynomial([zmod(1), zmod(2), zmod(1)])
+Poly(\QQ) ## polynomial([1, 2]) ## polynomial([1, 2])
+Poly(\QQ) ## polynomial([1, 2]) + polynomial([1, 2]) ## polynomial([2, 4])
+\QQ ## of_int(3) ## 3
+Mat(1, 1, \QQ) ## matrix([[2]]) ^ 0 ## matrix([[1]])
+List(Mat(1, 1, \QQ)) ## inverse_of((matrix([[2]]) in Mat(1, 1, \QQ))) ## [matrix([[1/2]])]
+Poly(\QQ) ## polynomial([1, 0-2]) ## polynomial([1, -2])
+Poly(\QQ) ## polynomial([1, 2]) * polynomial([1, 2]) ## polynomial([1, 4, 4])
+Poly(\QQ) ## polynomial([1, 2]) * polynomial([1/1, 2]) ## polynomial([1, 4, 4])
+Poly(\ZZ) ## polynomial([1, 2]) * polynomial([1, 0-2]) ## polynomial([1, 0, -4])
+Poly(Zmod(2)) ## polynomial([of_int(1), of_int(1)]) ## polynomial([zmod(1), zmod(1)])
+Poly(Zmod(3)) ## polynomial([of_int(1), of_int(1)]) * polynomial([of_int(1), of_int(1)]) ## polynomial([zmod(1), zmod(2), zmod(1)])
+Poly(Zmod(3)) ## polynomial([of_int(1), of_int(1)]) ^ 2 ## polynomial([zmod(1), zmod(2), zmod(1)])
+Poly(\QQ) ## polynomial([1, 2]) ## polynomial([1, 2])
+Poly(\QQ) ## polynomial([1, 2]) + polynomial([1, 2]) ## polynomial([2, 4])
+\QQ ## of_int(3) ## 3
+Mat(1, 1, \QQ) ## matrix([[2]]) ^ 0 ## matrix([[1]])
+List(Mat(1, 1, \QQ)) ## inverse_of((matrix([[2]]) in Mat(1, 1, \QQ))) ## [matrix([[1/2]])]
+Poly(\QQ) ## polynomial([1, 0-2]) ## polynomial([1, -2])
+Poly(\QQ) ## polynomial([1, 2]) * polynomial([1, 2]) ## polynomial([1, 4, 4])
+Poly(\QQ) ## polynomial([1, 2]) * polynomial([1/1, 2]) ## polynomial([1, 4, 4])
+Poly(\ZZ) ## polynomial([1, 2]) * polynomial([1, 0-2]) ## polynomial([1, 0, -4])
+List(Verdict) ## [models(ring_structure(zmod_elements in Set(Zmod(2))), ring_axioms), models(ring_structure(zmod_elements in Set(Zmod(12))), ring_axioms)] ## [true, true]
+List(\NN) ## lazy_take(3, lazy([1, 2, 3, 4])) ## [1, 2, 3]
+LList(\NN) ## lazy([1, 2, 3]) ## [1, 2, 3]
+List(\NN) ## force(lazy([1, 2, 3])) ## [1, 2, 3]
+Verdict ## lazy([1, 2]) == lazy([1, 3]) ## false
+Verdict ## lazy([1, 2]) == lazy([1, 2]) ## true
+Verdict ## lazy([1, 2]) == lazy([1]) ## false
+\NN ## cardinality(set_power(set_power(set_power({{}} in Set(Set(\NN)))))) ## 16
+Verdict ## naive_member(naive([x in Code |-> f in (Code -> Code -> Verdict) |-> (true in Verdict)]), 3, naive_code(0), naive_code(0)) ## true
+Verdict ## naive_member(naive([x in Code |-> f in (Code -> Code -> Verdict) |-> not f(x, x)]), 0, naive_code(0), naive_code(0)) ## undetermined
+Verdict ## naive_member(naive([x in Code |-> f in (Code -> Code -> Verdict) |-> not f(x, x)]), 9, naive_code(0), naive_code(0)) ## undetermined
+Verdict ## member(naive_code(0), {x in Code | x == x}) ## true
+List(Verdict) ## [models(ring_structure(zmod_elements in Set(Zmod(2))), field_axioms), models(ring_structure(zmod_elements in Set(Zmod(3))), field_axioms), models(ring_structure(zmod_elements in Set(Zmod(4))), field_axioms), models(ring_structure(zmod_elements in Set(Zmod(5))), field_axioms), models(ring_structure(zmod_elements in Set(Zmod(9))), field_axioms)] ## [true, true, false, true, false]
+String ## "a\u{D800}b" ## a !error: the code point U+D800 is a surrogate: it has no UTF-8 encoding, so this text cannot be written [1]
+Char ## '\u{D800}' ## !error: the code point U+D800 is a surrogate: it has no UTF-8 encoding, so this text cannot be written [1]
+List(String) ## ["a\\b\"c", "x\ny", ""] ## ["a\\b\"c", "x\ny", ""]
+Zmod(5) ## zmod(0-3) ## zmod(2)
+Zmod(5) ## zmod(3) / zmod(4) ## zmod(2)
+Zmod(6) ## zmod(1) / zmod(4) ## !zmod(4) has no inverse in Zmod(6) [1]
+Bool ## (zmod(12) in Zmod(5)) != zmod(2) ## true
+GF(2, 4) ## gf_element([0, 1]) ^ 15 ## gf_element([1])
+GF(2, 4) ## gf_element([0, 0, 0, 0, 1]) ## gf_element([1, 1])
+GF(2, 5) ## gf_element([0, 0, 0, 0, 0, 1]) ## gf_element([1, 0, 1])
+GF(2, 3) ## gf_element([0, 0, 0, 1]) ## gf_element([1, 1])
+GF(3, 2) ## gf_element([0, 0, 1]) ## gf_element([1, 2])
+GF(2, 2) ## gf_element([0, 0, 1]) ## gf_element([1, 1])
+Bool ## (2 in \Q) != (2 in \QQ) ## true
+List(Code) ## [code_of_value(2/3), code_of_value((2/3 in \Q)), code_of_value((2/3 in \QQ))] ## [code("11110010"), code("11110010"), code("11110010")]
+List(Code) ## [code_of_value(3), code_of_value((3 in \ZZ)), code_of_value((3 in \Z))] ## [code("1101"), code("1101"), code("1101")]
+List(\Q) ## [(3 in \ZZ), (3 in \QQ), 1/2] ## [3, 3, 1/2]
+Set(\QQ) ## ({3, 1} in Set(\NN)) ## {1, 3}
+Map(\NN, \QQ) ## ({1 |-> 3} in Map(\NN, \NN)) ## {1 |-> 3}
+List(\QQ) ## ([3, 1] in List(\NN)) ## [3, 1]
+\RR ## ((3 in \NN) in \RR) ## 3   -- element 10 of the stream, ≈ 3.000000000000
+\NN ## y + 1 ## main: undeclared symbol y [1]
+Rel(\NN) ## relative(1, 2) ## main: no declaration of relative accepts (ℕ, ℕ);  candidates: relative ∶ α → (Rel α) [1]
+Param ## "x" ## main: the body has class 𝕊 but Param was declared [1]
+Param ## ((? "x") in Param) ## x
+String ## ((? "x") in String) ## x
+\NN ## (0-3) ## main: the body has class ℤ but ℕ was declared [1]
+\NN ## ((0-3) in \NN) ## main: ascription: a term of class ℤ is not in ℕ [1]
+\RR ## limit_with(n in \NN |-> ((1 + 1/(n+1)) in \RR), n in \NN |-> 2^n) ## 4098/4097   -- element 10 of the stream, ≈ 1.000244081035
+Prop ## z == zmod(3) ## z == zmod(3) ## ## z in Zmod(5) := sym "z"
+Prop ## zmod(3) /= z ## z /= zmod(3) ## ## z in Zmod(5) := sym "z"
+Bool ## z == zmod(3) ## false ## ## z in Zmod(5) := zmod(4)
+Prop ## z == gf_element([0, 1]) ## false ## ## z in GF(2, 3) := gf_element([1])

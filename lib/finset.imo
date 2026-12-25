@@ -1,0 +1,405 @@
+⍝ lib/finset.imo — spec notation — trusted prelude: finite sets, hereditarily finite sets, definition sets, universal and naive sets, mappings
+⍝ (docs/spec §8, §9; Definitions 6.11, 6.13, 8.3–8.12, 9.1–9.11, 16.1; Axioms A7, A8)
+⍝ ---- finite sets (Definition 6.11 (4)).  A value of Set α is the list of the codes of its elements in increasing position, without repetition;
+⍝ its code is the concatenation of their blocks.  On a faithful class two sets are equal exactly when their codes are
+Set ∶ 𝒦 → 𝒦
+inˢ ∶ 𝔇 → 𝔏 𝔇 → 𝔏 𝔇      ⍝ a code into a sorted list of codes
+inˢ ζ ξ ≔ (ξ (θ ι ↦ ((cmpᵏ ζ θ) (∷ ζ ξ) ξ (∷ θ (inˢ ζ ι)))) (∷ ζ ⊥))
+mgˢ ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇      ⍝ the merge of two sorted lists
+mgˢ ξ η ≔ (ξ (θ ι ↦ (η (κ λ ↦ ((cmpᵏ θ κ) (∷ θ (mgˢ ι η)) (∷ θ (mgˢ ι λ)) (∷ κ (mgˢ ξ λ)))) ξ)) η)
+soˢ ∶ 𝔏 𝔇 → 𝔏 𝔇      ⍝ sorted, without repetition (merge sort)
+soˢ ξ ≔ (s₂ˢ (⫶ (ζ ↦ (∷ ζ ⊥)) ξ))
+s₂ˢ ∶ 𝔏 (𝔏 𝔇) → 𝔏 𝔇
+s₂ˢ ξ ≔ (ξ (θ ι ↦ ((∅ ι) θ (s₂ˢ (s₃ˢ ξ)))) ⊥)
+s₃ˢ ∶ 𝔏 (𝔏 𝔇) → 𝔏 (𝔏 𝔇)
+s₃ˢ ξ ≔ (ξ (θ ι ↦ (ι (κ λ ↦ (∷ (mgˢ θ κ) (s₃ˢ λ))) ξ)) ⊥)
+siˢ ∶ (𝔇 → 𝔹) → 𝔏 𝔇 → 𝔏 𝔇      ⍝ the codes that pass a test
+siˢ φ ξ ≔ (ξ (θ ι ↦ ((φ θ) (∷ θ (siˢ φ ι)) (siˢ φ ι))) ⊥)
+meˢ ∶ 𝔇 → 𝔏 𝔇 → 𝔹      ⍝ is the code in the sorted list?
+meˢ ζ ξ ≔ (ξ (θ ι ↦ ((cmpᵏ ζ θ) ⊥ ⊤ (meˢ ζ ι))) ⊥)
+isˢ ∶ (𝔇 → 𝔹) → 𝔏 𝔇 → 𝔹      ⍝ all codes pass the test and are strictly increasing
+isˢ φ ξ ≔ (ξ (θ ι ↦ (∧ (φ θ) (ι (κ λ ↦ (∧ ((cmpᵏ θ κ) ⊤ ⊥ ⊥) (isˢ φ ι))) ⊤))) ⊤)
+to_set ∶ 𝔎 α → 𝔏 α → Set α      ⍝ the finite set of the elements of a list
+to_set λ ξ ≔ (soˢ (⫶ (enᴷ λ) ξ))
+elements ∶ 𝔎 α → Set α → 𝔏 α      ⍝ the elements of a finite set, in the order of the positions of their codes
+elements λ ξ ≔ (⫶ (deᴷ λ) ξ)
+cardinality ∶ Set α → ℕ      ⍝ the number of elements of the code of a finite set
+cardinality ξ ≔ (ℓ ξ)
+eqˢ ∶ 𝔎 α → 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → Verdict      ⍝ equal sets: each element of the one has an equal one in the other (Definition 6.11 (4))
+eqˢ λ β ξ η ≔ ((faᴷ λ) (vd (eqᵏ (jnᵏ ξ) (jnᵏ η))) (∧ⱽ (suˢ λ β ξ η) (suˢ λ β η ξ)))
+suˢ ∶ 𝔎 α → 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → Verdict
+suˢ λ β ξ η ≔ (ξ (θ ι ↦ (∧ⱽ (mvˢ λ β θ η) (suˢ λ β ι η))) 𝐓)
+mvˢ ∶ 𝔎 α → 𝔇 → 𝔇 → 𝔏 𝔇 → Verdict      ⍝ membership (Definition 8.4): strict on a faithful class, else the disjunction of the equalities
+mvˢ λ β ζ ξ ≔ ((faᴷ λ) (vd (meˢ ζ ξ)) (ξ (θ ι ↦ (∨ⱽ (∨ⱽ (vd (eqᵏ ζ θ)) (eqᴷ λ β (deᴷ λ ζ) (deᴷ λ θ))) (mvˢ λ β ζ ι))) 𝐅))
+braceᴷ ∶ 𝔹 → 𝔏 𝕊 → 𝕊
+braceᴷ μ ξ ≔ (μ (⧺ "{" (⧺ (juᴷ ", " ξ) "}")) (⧺ "(to_set " (⧺ (lsᴷ ⊥ ξ) ")")))
+setᴷ ∶ 𝔎 α → 𝔎 (Set α)
+setᴷ λ ≔ (cl (nm₃ᴷ "Set" λ) (ζ ↦ ((ρ ↦ (∧ (◀ ρ) (isˢ (rgᴷ λ) (▶ ρ)))) (paᵏ ζ))) jnᵏ psᵏ (eqˢ λ) (μ ξ ↦ (braceᴷ μ (⫶ (ζ ↦ (prᴷ λ μ (deᴷ λ ζ))) ξ))) (faᴷ λ) (ctᴷ λ))
+(⊩ setᴷ)
+∈ˢ ∶ 𝔎 α → α → Set α → Verdict      ⍝ is it an element of the finite set?
+∈ˢ λ ξ η ≔ (mvˢ λ ⊥ (enᴷ λ ξ) η)
+⊆ˢ ∶ 𝔎 α → Set α → Set α → Verdict      ⍝ is the first set a subset of the second?
+⊆ˢ λ ξ η ≔ (suˢ λ ⊥ ξ η)
+∪ˢ ∶ Set α → Set α → Set α
+∪ˢ ξ η ≔ (mgˢ ξ η)
+∩ˢ ∶ 𝔎 α → Set α → Set α → Set α
+∩ˢ λ ξ η ≔ (siˢ (ζ ↦ (⋔ⱽ (mvˢ λ ⊥ ζ η) ⊤ ⊥)) ξ)
+∖ˢ ∶ 𝔎 α → Set α → Set α → Set α
+∖ˢ λ ξ η ≔ (siˢ (ζ ↦ (⋔ⱽ (mvˢ λ ⊥ ζ η) ⊥ ⊤)) ξ)
+set_union ∶ Set (Set α) → Set α      ⍝ the union of a set of sets
+set_union ξ ≔ (foldr mgˢ ⊥ (⫶ psᵏ ξ))
+set_image ∶ 𝔎 α → 𝔎 β → (α → β) → Set α → Set β      ⍝ the image of a finite set under a function (replacement)
+set_image λ κ φ ξ ≔ (soˢ (⫶ (ζ ↦ (enᴷ κ (φ (deᴷ λ ζ)))) ξ))
+set_filter ∶ 𝔎 α → (α → 𝔹) → Set α → Set α      ⍝ the elements that pass a test (separation)
+set_filter λ φ ξ ≔ (siˢ (ζ ↦ (φ (deᴷ λ ζ))) ξ)
+set_product ∶ Set α → Set β → Set (𝔓 α β)      ⍝ the set of the pairs
+set_product ξ η ≔ (soˢ (concat (⫶ (ζ ↦ (⫶ (prᵏ ζ) η)) ξ)))
+sbˢ ∶ 𝔏 𝔇 → 𝔏 (𝔏 𝔇)      ⍝ the sublists
+sbˢ ξ ≔ (ξ (θ ι ↦ ((ρ ↦ (⧺ ρ (⫶ (σ ↦ (∷ θ σ)) ρ))) (sbˢ ι))) (∷ ⊥ ⊥))
+set_power ∶ Set α → Set (Set α)      ⍝ the set of all subsets
+set_power ξ ≔ (soˢ (⫶ jnᵏ (sbˢ ξ)))
+set_least ∶ 𝔎 α → Set α → α      ⍝ the element whose code has the least position (Theorem 8.7): the choice of an element of a nonempty set
+set_least λ ξ ≔ (ξ (θ ι ↦ (deᴷ λ θ)) undefᴷ)
+convˢ ∶ 𝔎 α → 𝔎 β → Set α → Set β      ⍝ the same set in a larger class (a registered embedding, element by element)
+convˢ λ κ ξ ≔ (soˢ (⫶ (ζ ↦ (enᴷ κ (deᴷ λ ζ))) ξ))
+⍝ ---- hereditarily finite sets (Definition 6.13, Theorem 8.1): a value is its code
+HF ∶ 𝒦
+isH ∶ 𝔇 → 𝔹      ⍝ the representation set: blocks of such codes in increasing position; the blocks are shorter, so the recursion ends
+isH ζ ≔ ((ρ ↦ (∧ (◀ ρ) (isˢ isH (▶ ρ)))) (paᵏ ζ))
+hfᴷ′ ∶ 𝔹 → 𝔇 → 𝕊
+hfᴷ′ μ ζ ≔ (μ (⧺ "{" (⧺ (juᴷ ", " (⫶ (hfᴷ′ ⊤) (psᵏ ζ))) "}")) (⧺ "(hf_set " (⧺ (lsᴷ ⊥ (⫶ (hfᴷ′ ⊥) (psᵏ ζ))) ")")))
+hfᴷ ∶ 𝔎 HF
+hfᴷ ≔ (fcᴷ "HF" isH (ξ ↦ ξ) (ζ ↦ ζ) hfᴷ′)
+(⊩ hfᴷ)
+hf_set ∶ 𝔏 HF → HF      ⍝ the set of the given sets; the empty set is hf_set([])
+hf_set ξ ≔ (jnᵏ (soˢ ξ))
+hf_members ∶ HF → 𝔏 HF      ⍝ the elements of a set
+hf_members ξ ≔ (psᵏ ξ)
+hf_union ∶ HF → HF      ⍝ the union of the elements of a set
+hf_union ξ ≔ (jnᵏ (foldr mgˢ ⊥ (⫶ psᵏ (psᵏ ξ))))
+hf_power ∶ HF → HF      ⍝ the power set
+hf_power ξ ≔ (jnᵏ (set_power (psᵏ ξ)))
+hf_pair ∶ HF → HF → HF      ⍝ the ordered pair of set theory {{x}, {x, y}}
+hf_pair ξ η ≔ (hf_set (∷ (hf_set (∷ ξ ⊥)) (∷ (hf_set (∷ ξ (∷ η ⊥))) ⊥)))
+hf_rank ∶ HF → ℕ      ⍝ the rank: one more than the greatest rank of an element
+hf_rank ξ ≔ (foldr (θ ρ ↦ (max (⊞ 1 (hf_rank θ)) ρ)) 0 (psᵏ ξ))
+hf_ordinal ∶ ℕ → HF      ⍝ the von Neumann numeral ν(n) = {ν(0), …, ν(n − 1)} (Example 8.2)
+hf_ordinal ν ≔ (jnᵏ (orˢ (↓ᶻ ν) ⊥))
+orˢ ∶ 𝔇 → 𝔏 𝔇 → 𝔏 𝔇      ⍝ the numerals ν(0), ν(1), … as long as there are fewer than ν of them; ν(k) is greater than those before it
+orˢ ν ξ ≔ ((∅ᶻ ν) ξ (orˢ (⊟ᶻ ν (◀ 1)) (⧺ ξ (∷ (jnᵏ ξ) ⊥))))
+hf_is_ordinal ∶ HF → 𝔹      ⍝ the infinite set ω: is it a von Neumann numeral?  (Theorem 8.8, infinity)
+hf_is_ordinal ξ ≔ (eqᵏ ξ (hf_ordinal (ℓ (psᵏ ξ))))
+∈ᴴ ∶ HF → HF → 𝔹
+∈ᴴ ξ η ≔ (meˢ ξ (psᵏ η))
+⊆ᴴ ∶ HF → HF → 𝔹
+⊆ᴴ ξ η ≔ (∀ₗ (ζ ↦ (meˢ ζ (psᵏ η))) (psᵏ ξ))
+hf_of ∶ 𝔎 α → α → HF      ⍝ a finite set of finite sets … is a pure set with the same code; anything else is refused
+hf_of λ ξ ≔ (castᴷ hfᴷ (enᴷ λ ξ))
+⍝ ---- the dense class of finite sets of natural numbers (Definition 6.11 (6), not standard): k is an element when the digit of weight 2ᵏ of the position is 1
+Bits ∶ 𝒦
+bits_of ∶ Set ℕ → Bits      ⍝ a set of natural numbers as one code, with one digit for each number up to the greatest
+bits_of ξ ≔ (nfᵏ (foldr (ζ ρ ↦ (orᴮ (biᴮ (⊗ ζ (◀ 1))) ρ)) ⊥ ξ))
+biᴮ ∶ ℕ → 𝔇      ⍝ 2ᵏ in binary
+biᴮ ν ≔ (sfᴮ (↓ᶻ ν) (∷ ⊤ ⊥))
+sfᴮ ∶ 𝔇 → 𝔇 → 𝔇
+sfᴮ ν ξ ≔ ((∅ᶻ ν) ξ (sfᴮ (⊟ᶻ ν (◀ 1)) (∷ ⊥ ξ)))
+orᴮ ∶ 𝔇 → 𝔇 → 𝔇
+orᴮ ξ η ≔ (ξ (θ ι ↦ (η (κ λ ↦ (∷ (∨ θ κ) (orᴮ ι λ))) ξ)) η)
+bits_set ∶ Bits → Set ℕ      ⍝ the set of natural numbers of a dense code
+bits_set ξ ≔ (bsᴮ ξ ⊥)
+bsᴮ ∶ 𝔇 → 𝔇 → 𝔏 𝔇      ⍝ the codes of the places of the digits 1, the first place being κ (binary)
+bsᴮ ξ κ ≔ (ξ (θ ι ↦ ((ρ ↦ (θ (inˢ (nfᵏ (↓ᶻ (vaᴮ κ))) ρ) ρ)) (bsᴮ ι (sucᵏ κ)))) ⊥)
+vaᴮ ∶ 𝔇 → ℕ
+vaᴮ κ ≔ (⊗ (fbᵏ κ) (◀ 1))
+bitsᴷ ∶ 𝔎 Bits
+bitsᴷ ≔ (fcᴷ "Bits" (ζ ↦ ⊤) (ξ ↦ ξ) (ζ ↦ ζ) (μ ξ ↦ (prᴷ (setᴷ natᴷ) μ (bits_set ξ))))
+(⊩ bitsᴷ)
+⍝ ---- definition sets (Definition 8.3): a guard on a class, with its stored budget and a modulus; the class is Cls(C) of the human notation.
+⍝ A value is (name of the binder, text of the guard, family of verdicts, budget, modulus, the elements when they are known: ⊥ or [codes with values]); a set over a number class is a statement (lib/sets.imo)
+Dset ∶ 𝒦 → 𝒦
+dsᴰ ∶ 𝕊 → 𝕊 → (𝔇 → α → Verdict) → 𝔇 → Modulus → Dset α
+dsᴰ ν τ χ β μ ≔ (dsᴱ ν τ χ β μ ⊥)
+dsᴱ ∶ 𝕊 → 𝕊 → (𝔇 → α → Verdict) → 𝔇 → Modulus → 𝔏 (𝔏 (𝔓 𝔇 α)) → Dset α
+dsᴱ ν τ χ β μ ω σ ≔ (σ ν τ χ β μ ω)
+elᴰ ∶ Dset α → 𝔏 (𝔏 (𝔓 𝔇 α))
+elᴰ ξ ≔ (ξ (ν τ χ β μ ω ↦ ω))
+chᴰ ∶ Dset α → 𝔇 → α → Verdict
+chᴰ ξ ≔ (ξ (ν τ χ β μ ω ↦ χ))
+buᴰ ∶ Dset α → 𝔇
+buᴰ ξ ≔ (ξ (ν τ χ β μ ω ↦ β))
+moᴰ ∶ Dset α → Modulus
+moᴰ ξ ≔ (ξ (ν τ χ β μ ω ↦ μ))
+txᴰ ∶ Dset α → 𝕊
+txᴰ ξ ≔ (ξ (ν τ χ β μ ω ↦ τ))
+nmᴰ ∶ Dset α → 𝕊
+nmᴰ ξ ≔ (ξ (ν τ χ β μ ω ↦ ν))
+built_setᴰ ∶ 𝕊 → 𝕊 → (α → Verdict) → Dset α      ⍝ { x in C | φ } over a class of codes: the checker writes the binder, the text of φ and the function
+built_setᴰ ν τ φ ≔ (dsᴰ ν τ (β ↦ φ) ⊥ ⊥)
+setbᴰ ∶ 𝔎 α → 𝕊 → 𝕊 → (α → Verdict) → α → Ω → Dset α      ⍝ … with φ as a statement about a symbol too; the compiler writes solved_setᴰ for it
+setbᴰ λ ν τ φ ξ η ≔ (built_setᴰ ν τ φ)
+solved_setᴰ ∶ 𝔎 α → 𝕊 → 𝕊 → (α → Verdict) → 𝔓 𝔹 (𝔏 𝔇) → Dset α      ⍝ the finite set of the solutions, when the statement is solved (Definition 13.8 (1)), else the guard
+solved_setᴰ λ ν τ φ ρ ≔ ((◀ ρ) (set_enum λ (soˢ (▶ ρ))) (built_setᴰ ν τ φ))
+dset_of ∶ 𝕊 → Guard α → Dset α      ⍝ the definition set of a guard; the text says how it is printed
+dset_of τ χ ≔ (dsᴰ "x" τ (β ξ ↦ (guard_at χ (vaᴮ β) ξ)) (bnⱽ (guard_budget χ)) ⊥)
+set_within ∶ Dset α → ℕ → Dset α      ⍝ the same set with another stored budget
+set_within ξ β ≔ (dsᴱ (nmᴰ ξ) (txᴰ ξ) (chᴰ ξ) (bnⱽ β) (moᴰ ξ) (elᴰ ξ))
+set_modulus ∶ Dset α → ℕ → Dset α      ⍝ the same set with a modulus: its members have positions at most this number (an obligation of the author)
+set_modulus ξ μ ≔ (dsᴱ (nmᴰ ξ) (txᴰ ξ) (chᴰ ξ) (buᴰ ξ) (modulus μ) (elᴰ ξ))
+everyᴷ ∶ Dset α      ⍝ all elements of a class
+everyᴷ ≔ (dsᴰ "x" "true" (β ξ ↦ 𝐓) ⊥ ⊥)
+∈ᴰ ∶ α → Dset α → Verdict      ⍝ the verdict of the guard at the stored budget
+∈ᴰ ξ η ≔ (chᴰ η (buᴰ η) ξ)
+⍝ the binder of two sets, and a text with one name for another: words are read as in the human notation, literals are left alone
+nbᴰ ∶ Dset α → Dset α → 𝕊      ⍝ the name of one of them that the text of the other does not use for anything else, else a new one
+nbᴰ ξ η ≔ ((≐ˢ (nmᴰ ξ) (nmᴰ η)) (nmᴰ ξ) ((¬ (hwᴰ (nmᴰ ξ) (txᴰ η))) ((∧ (¬ (∅ (elᴰ ξ))) (¬ (hwᴰ (nmᴰ η) (txᴰ ξ)))) (nmᴰ η) (nmᴰ ξ)) ((¬ (hwᴰ (nmᴰ η) (txᴰ ξ))) (nmᴰ η) (nwᴰ (nmᴰ ξ) (⧺ (txᴰ ξ) (⧺ " " (txᴰ η)))))))
+nwᴰ ∶ 𝕊 → 𝕊 → 𝕊
+nwᴰ ν τ ≔ ((hwᴰ ν τ) (nwᴰ (⧺ ν "_") τ) ν)
+hwᴰ ∶ 𝕊 → 𝕊 → 𝔹
+hwᴰ ν τ ≔ (∃ₗ (≐ˢ ν) (wdᴰ τ))
+rwᴰ ∶ 𝕊 → 𝕊 → 𝕊 → 𝕊
+rwᴰ ν κ τ ≔ ((≐ˢ ν κ) τ (concatmap (ω ↦ ((≐ˢ ν ω) κ ω)) (wdᴰ τ)))
+wdᴰ ∶ 𝕊 → 𝔏 𝕊
+wdᴰ τ ≔ (τ (θ ι ↦ ((lcᴰ θ) (∷ (takewhile cwᴰ τ) (wdᴰ (dropwhile cwᴰ τ))) ((∨ (≐ θ (ord '"')) (≐ θ (ord '\''))) ((σ ↦ (∷ (∷ θ (◀ σ)) (wdᴰ (▶ σ)))) (qwᴰ θ ι)) (∷ (∷ θ ⊥) (wdᴰ ι))))) ⊥)
+lcᴰ ∶ 𝕮 → 𝔹
+lcᴰ θ ≔ (∨ (isalnum θ) (∨ (≐ θ (ord '_')) (≐ θ (ord '\\'))))
+cwᴰ ∶ 𝕮 → 𝔹
+cwᴰ θ ≔ (∨ (lcᴰ θ) (≐ θ (ord '\'')))
+qwᴰ ∶ 𝕮 → 𝕊 → 𝔓 𝕊 𝕊      ⍝ the rest of a literal that θ opened, with its end, and what follows
+qwᴰ θ τ ≔ (τ (κ ι ↦ ((≐ κ θ) (⊗ (∷ κ ⊥) ι) ((≐ κ (ord '\\')) (ι (μ ρ ↦ ((σ ↦ (⊗ (∷ κ (∷ μ (◀ σ))) (▶ σ))) (qwᴰ θ ρ))) (⊗ τ ⊥)) ((σ ↦ (⊗ (∷ κ (◀ σ)) (▶ σ))) (qwᴰ θ ι))))) (⊗ ⊥ ⊥))
+btᴰ ∶ (Verdict → Verdict → Verdict) → 𝕊 → (Modulus → Modulus → Modulus) → (Dset α → Dset α → 𝔏 (𝔏 (𝔓 𝔇 α))) → Dset α → Dset α → Dset α
+btᴰ φ ω μ ε ξ η ≔ (dsᴱ (nbᴰ ξ η) (⧺ "(" (⧺ (rwᴰ (nmᴰ ξ) (nbᴰ ξ η) (txᴰ ξ)) (⧺ ω (⧺ (rwᴰ (nmᴰ η) (nbᴰ ξ η) (txᴰ η)) ")")))) (β ζ ↦ (φ (chᴰ ξ β ζ) (chᴰ η β ζ))) (mxᴰ (buᴰ ξ) (buᴰ η)) (μ (moᴰ ξ) (moᴰ η)) (ε ξ η))
+euᴰ ∶ Dset α → Dset α → 𝔏 (𝔏 (𝔓 𝔇 α))      ⍝ the elements of a union and of an intersection, when they are known
+euᴰ ξ η ≔ ((elᴰ ξ) (θ ι ↦ ((elᴰ η) (κ λ ↦ (∷ (mgᴰ θ κ) ⊥)) ⊥)) ⊥)
+mgᴰ ∶ 𝔏 (𝔓 𝔇 α) → 𝔏 (𝔓 𝔇 α) → 𝔏 (𝔓 𝔇 α)
+mgᴰ ξ η ≔ (ξ (θ ι ↦ (η (κ ω ↦ ((cmpᵏ (◀ θ) (◀ κ)) (∷ θ (mgᴰ ι η)) (∷ θ (mgᴰ ι ω)) (∷ κ (mgᴰ ξ ω)))) ξ)) η)
+eiᴰ ∶ Dset α → Dset α → 𝔏 (𝔏 (𝔓 𝔇 α))
+eiᴰ ξ η ≔ ((elᴰ ξ) (θ ι ↦ (fiᴰ η θ)) ((elᴰ η) (θ ι ↦ (fiᴰ ξ θ)) ⊥))
+fiᴰ ∶ Dset α → 𝔏 (𝔓 𝔇 α) → 𝔏 (𝔏 (𝔓 𝔇 α))      ⍝ the elements that are in a set; not known when one of these verdicts is 𝐔
+fiᴰ ξ λ ≔ (foldr (θ ι ↦ (ι (κ ω ↦ ((∈ᴰ (▶ θ) ξ) (∷ (∷ θ κ) ⊥) ι ⊥)) ⊥)) (∷ ⊥ ⊥) λ)
+mxᴰ ∶ 𝔇 → 𝔇 → 𝔇
+mxᴰ ξ η ≔ ((cmpᵏ ξ η) η ξ ξ)
+∪ᴰ ∶ Dset α → Dset α → Dset α
+∪ᴰ ≔ (btᴰ ∨ⱽ " or " (μ ν ↦ (μ (θ ι ↦ (ν (κ λ ↦ (modulus (max θ κ))) ⊥)) ⊥)) euᴰ)
+∩ᴰ ∶ Dset α → Dset α → Dset α
+∩ᴰ ≔ (btᴰ ∧ⱽ " and " (μ ν ↦ (μ (θ ι ↦ (ν (κ λ ↦ (modulus (min θ κ))) μ)) ν)) eiᴰ)
+∖ᴰ ∶ Dset α → Dset α → Dset α
+∖ᴰ ξ η ≔ (∩ᴰ ξ (∁ᴰ η))
+∁ᴰ ∶ Dset α → Dset α
+∁ᴰ ξ ≔ (dsᴰ (nmᴰ ξ) (⧺ "not (" (⧺ (txᴰ ξ) ")")) (β ζ ↦ (¬ⱽ (chᴰ ξ β ζ))) (buᴰ ξ) ⊥)
+⍝ the bridge between the two forms (Proposition 8.5)
+set_enum ∶ 𝔎 α → Set α → Dset α      ⍝ a finite set as a definition set: one case for each member, else false; its modulus is the greatest position
+set_enum λ ξ ≔ (dsᴱ "x" (⧺ "member(x, " (⧺ (prᴷ (setᴷ λ) ⊤ ξ) ")")) (β ζ ↦ (mvˢ λ β (enᴷ λ ζ) ξ)) ⊥ (modulus (vaᴮ (foldr (θ ρ ↦ (mxᴰ (nfᵏ θ) ρ)) ⊥ ξ))) (∷ (⫶ (ζ ↦ (⊗ ζ (deᴷ λ ζ))) ξ) ⊥))
+dset_finite ∶ 𝔎 α → Dset α → Set α      ⍝ the conversion of Proposition 8.5 (ii): the elements when they are known, else the scan up to the modulus
+dset_finite λ ξ ≔ ((elᴰ ξ) (θ ι ↦ (⫶ ◀ θ)) (set_finite λ ξ))
+set_finite ∶ 𝔎 α → Dset α → Set α      ⍝ the finite set of a strict definition set with a modulus, by the scan of all codes up to it; else a failure
+set_finite λ ξ ≔ ((moᴰ ξ) (ν τ ↦ (scᴰ λ (chᴰ ξ (buᴰ ξ)) (sucᵏ (bnⱽ ν)) ⊥)) (errᴷ "a definition set without a modulus is not known to be finite"))
+scᴰ ∶ 𝔎 α → (α → Verdict) → 𝔇 → 𝔇 → 𝔏 𝔇
+scᴰ λ φ ν κ ≔ ((eqᵏ ν κ) ⊥ ((ζ ↦ ((rgᴷ λ ζ) ((φ (deᴷ λ ζ)) (∷ ζ (scᴰ λ φ ν (sucᵏ κ))) (scᴰ λ φ ν (sucᵏ κ)) (errᴷ "a definition set with an undetermined member is not known to be finite")) (scᴰ λ φ ν (sucᵏ κ)))) κ))
+set_choose ∶ 𝔎 α → Dset α → α      ⍝ the member whose code has the least position up to the stored budget; undefined when none is found (Theorem 8.7)
+set_choose λ ξ ≔ (coᴰ λ (chᴰ ξ (buᴰ ξ)) (sucᵏ (buᴰ ξ)) ⊥)
+coᴰ ∶ 𝔎 α → (α → Verdict) → 𝔇 → 𝔇 → α
+coᴰ λ φ ν κ ≔ ((eqᵏ ν κ) undefᴷ ((ζ ↦ ((rgᴷ λ ζ) ((φ (deᴷ λ ζ)) (deᴷ λ ζ) (coᴰ λ φ ν (sucᵏ κ)) (coᴰ λ φ ν (sucᵏ κ))) (coᴰ λ φ ν (sucᵏ κ)))) κ))
+⍝ ---- the quantifiers (Definition 16.1).  Over a list and over a finite set they are finite conjunctions and disjunctions; over a definition set or a
+⍝ class they are the search guards of Definition 5.13, at the stored budget or at the one given
+∀ⱽ ∶ (α → Verdict) → 𝔏 α → Verdict
+∀ⱽ φ ξ ≔ (all_verdicts (⫶ φ ξ))
+∃ⱽ ∶ (α → Verdict) → 𝔏 α → Verdict
+∃ⱽ φ ξ ≔ (any_verdicts (⫶ φ ξ))
+∀ₛ ∶ 𝔎 α → (α → Verdict) → Set α → Verdict
+∀ₛ λ φ ξ ≔ (all_verdicts (⫶ (ζ ↦ (φ (deᴷ λ ζ))) ξ))
+∃ₛ ∶ 𝔎 α → (α → Verdict) → Set α → Verdict
+∃ₛ λ φ ξ ≔ (any_verdicts (⫶ (ζ ↦ (φ (deᴷ λ ζ))) ξ))
+∃ᵦ ∶ 𝔎 α → (α → Verdict) → Dset α → ℕ → Verdict
+∃ᵦ λ φ ξ β ≔ (exᴰ λ φ ξ (bnⱽ β))
+exᴰ ∶ 𝔎 α → (α → Verdict) → Dset α → 𝔇 → Verdict
+exᴰ λ φ ξ β ≔ (srⱽ (ζ ↦ ((rgᴷ λ ζ) ((ω ↦ (∧ⱽ (chᴰ ξ (mxᴰ β (buᴰ ξ)) ω) (φ ω))) (deᴷ λ ζ)) 𝐅)) β (moᴰ ξ))
+∀ᵦ ∶ 𝔎 α → (α → Verdict) → Dset α → ℕ → Verdict
+∀ᵦ λ φ ξ β ≔ (¬ⱽ (∃ᵦ λ (ω ↦ (¬ⱽ (φ ω))) ξ β))
+∃ₘ ∶ 𝔎 α → (α → Verdict) → Dset α → Verdict      ⍝ without  within : up to the modulus of the set, or else to its stored budget
+∃ₘ λ φ ξ ≔ ((elᴰ ξ) (θ ι ↦ (foldr (π ρ ↦ (∨ⱽ (φ (▶ π)) ρ)) 𝐅 θ)) (exᴰ λ φ ξ ((moᴰ ξ) (ν τ ↦ (mxᴰ (bnⱽ ν) (buᴰ ξ))) (buᴰ ξ))))
+∀ₘ ∶ 𝔎 α → (α → Verdict) → Dset α → Verdict
+∀ₘ λ φ ξ ≔ (¬ⱽ (∃ₘ λ (ω ↦ (¬ⱽ (φ ω))) ξ))
+set_equal ∶ 𝔎 α → Dset α → Dset α → ℕ → Verdict      ⍝ the extensional equality of two definition sets at a budget (Definition 12.3)
+set_equal λ ξ η β ≔ (∀ᵦ λ (ζ ↦ (⇔ⱽ (∈ᴰ ζ ξ) (∈ᴰ ζ η))) (set_modulus_of ξ η) β)
+set_includes ∶ 𝔎 α → Dset α → Dset α → ℕ → Verdict      ⍝ is the first definition set a subset of the second one, at a budget?
+set_includes λ ξ η β ≔ (∀ᵦ λ (ζ ↦ (⇒ⱽ (∈ᴰ ζ ξ) (∈ᴰ ζ η))) (set_modulus_of ξ η) β)
+set_modulus_of ∶ Dset α → Dset α → Dset α      ⍝ all elements, with the greater of the two moduli when both have one
+set_modulus_of ξ η ≔ ((μ ν ↦ (μ (θ ι ↦ (ν (κ λ ↦ (set_modulus everyᴷ (max θ κ))) everyᴷ)) everyᴷ)) (moᴰ ξ) (moᴰ η))
+dsetᴷ ∶ 𝔎 α → 𝔎 (Dset α)      ⍝ a naming class: its names are guards, printed as the set-builder; they have no code in this record (their code is the quoted program)
+dsetᴷ λ ≔ (cl (nm₃ᴷ "Cls" λ) (ζ ↦ ⊥) (ξ ↦ (errᴷ "a definition set is named by a program; it has no code of its own here")) (ζ ↦ everyᴷ) (β ξ η ↦ (set_equal λ ξ η (vaᴮ β))) (μ ξ ↦ ((elᴰ ξ) (θ ι ↦ (braceᴷ μ (⫶ (π ↦ (prᴷ λ μ (▶ π))) θ))) (⧺ "{" (⧺ (nmᴰ ξ) (⧺ " in " (⧺ (nmᴷ λ) (⧺ " | " (⧺ (txᴰ ξ) "}")))))))) ⊥ (ctᴷ λ))
+(⊩ dsetᴷ)
+⍝ ---- a set as a label (Definition 7.1): the value itself with the verdict of the guard in its certified bit; a value outside the set is refused
+laᴰ ∶ 𝔎 α → 𝕊 → Verdict → α → α
+laᴰ λ τ ω ξ ≔ (ω ξ (errᴷ (⧺ (prᴷ λ ⊤ ξ) (⧺ " is not an element of " τ))) (unsureᴷ ξ))
+dmᴰ ∶ 𝔎 α → 𝕊 → Verdict → α → β → β      ⍝ the value β of a function at the argument ξ of its domain (Definition 9.4)
+dmᴰ λ τ ω ξ β ≔ (ω β (errᴷ (⧺ (prᴷ λ ⊤ ξ) (⧺ " is not an element of " τ))) (unsureᴷ β))
+specᴷ ∶ 𝕊 → Verdict → α → α      ⍝ a specification (Definition 13.2 (a), (b)): the narrower domain has to be inside the declared one
+specᴷ τ ω ξ ≔ (ω ξ (errᴷ τ) (unsureᴷ ξ))
+dom_set ∶ 𝔎 α → 𝕊 → Set α → α → β → β
+dom_set λ τ σ ξ β ≔ (dmᴰ λ τ (∈ˢ λ ξ σ) ξ β)
+dom_dset ∶ 𝔎 α → 𝕊 → Dset α → α → β → β
+dom_dset λ τ σ ξ β ≔ (dmᴰ λ τ (∈ᴰ ξ σ) ξ β)
+label_set ∶ 𝔎 α → 𝕊 → Set α → α → α
+label_set λ τ σ ξ ≔ (laᴰ λ τ (∈ˢ λ ξ σ) ξ)
+label_dset ∶ 𝔎 α → 𝕊 → Dset α → α → α
+label_dset λ τ σ ξ ≔ (laᴰ λ τ (∈ᴰ ξ σ) ξ)
+⍝ ---- mappings (Definitions 9.1–9.4).  A value of Map α β is the graph, the codes of its pairs ⟨x, y⟩ in increasing position, with the pair guard of its
+⍝ label (𝐓 for the classes alone; ⊥ for none) and its certified bit in the machine
+Map ∶ 𝒦 → 𝒦 → 𝒦
+mpᴹ ∶ 𝔏 𝔇 → (𝔇 → 𝔇 → Verdict) → Map α β
+mpᴹ γ χ ≔ (⊗ γ χ)
+grᴹ ∶ Map α β → 𝔏 𝔇
+grᴹ φ ≔ (◀ φ)
+pgᴹ ∶ Map α β → 𝔇 → 𝔇 → Verdict
+pgᴹ φ ≔ (▶ φ)
+trᴹ ∶ 𝔇 → 𝔇 → Verdict
+trᴹ ξ η ≔ 𝐓
+fun_check ∶ 𝔎 α → 𝔎 β → Set (𝔓 α β) → Verdict      ⍝ the guard fun: equal first components have equal second components
+fun_check λ κ γ ≔ (fcᴹ λ κ γ)
+fcᴹ ∶ 𝔎 α → 𝔎 β → 𝔏 𝔇 → Verdict
+fcᴹ λ κ γ ≔ (γ (θ ι ↦ (∧ⱽ (all_verdicts (⫶ (ω ↦ (⇒ⱽ (eᵏᴷ λ (fsᵏ θ) (fsᵏ ω)) (eᵏᴷ κ (snᵏ θ) (snᵏ ω)))) ι)) (fcᴹ λ κ ι))) 𝐓)
+eᵏᴷ ∶ 𝔎 α → 𝔇 → 𝔇 → Verdict      ⍝ the class-directed equality of two codes
+eᵏᴷ λ ξ η ≔ ((eqᵏ ξ η) 𝐓 ((faᴷ λ) 𝐅 (eqᴷ λ ⊥ (deᴷ λ ξ) (deᴷ λ η))))
+mapᴹ ∶ 𝔎 α → 𝔎 β → 𝔏 (𝔓 α β) → Map α β      ⍝ {a |-> x, b |-> y}: the finite mapping of its maplets; two different values for one argument are refused
+mapᴹ λ κ ξ ≔ (of_graph λ κ (to_set (pairᴷ λ κ) ξ))
+of_graph ∶ 𝔎 α → 𝔎 β → Set (𝔓 α β) → Map α β      ⍝ a finite set of pairs as a mapping: refused if it is not single-valued
+of_graph λ κ γ ≔ ((fcᴹ λ κ γ) (mpᴹ γ trᴹ) (errᴷ (⧺ (prᴷ (setᴷ (pairᴷ λ κ)) ⊤ γ) " is not the graph of a mapping: one argument has two values")) (unsureᴷ (mpᴹ γ trᴹ)))
+convᴹ ∶ 𝔎 α → 𝔎 β → 𝔎 γ → 𝔎 δ → Map α β → Map γ δ      ⍝ the same mapping between larger classes; its pair guard acts through the embeddings
+convᴹ λ κ μ ν φ ≔ (mpᴹ (soˢ (⫶ (ω ↦ (prᵏ (enᴷ μ (deᴷ λ (fsᵏ ω))) (enᴷ ν (deᴷ κ (snᵏ ω))))) (grᴹ φ))) (ξ η ↦ (pgᴹ φ (enᴷ λ (deᴷ μ ξ)) (enᴷ κ (deᴷ ν η)))))
+graph_of ∶ Map α β → Set (𝔓 α β)      ⍝ the graph of a mapping
+graph_of φ ≔ (grᴹ φ)
+guard_map ∶ 𝔎 α → 𝔎 β → (α → β → Verdict) → Map α β → Map α β      ⍝ a mapping with a pair guard (a dependent mapping): refused if a pair of its graph is refuted
+guard_map λ κ χ φ ≔ ((ψ ↦ ((all_verdicts (⫶ (ω ↦ (ψ (fsᵏ ω) (snᵏ ω))) (grᴹ φ))) (mpᴹ (grᴹ φ) ψ) (errᴷ "a pair of the graph violates the pair guard") (unsureᴷ (mpᴹ (grᴹ φ) ψ)))) (ξ η ↦ (∧ⱽ (pgᴹ φ ξ η) (χ (deᴷ λ ξ) (deᴷ κ η)))))
+apᴹ ∶ 𝔎 α → 𝔎 β → Map α β → α → β      ⍝ application (Definition 9.4): by code; undefined outside the domain, refused when the pair guard refutes the value
+apᴹ λ κ φ ξ ≔ ((ζ ↦ (a₂ᴹ κ (pgᴹ φ) ζ (⫶ snᵏ (siˢ (ω ↦ (eqᵏ (fsᵏ ω) ζ)) (grᴹ φ))) ⊥)) (enᴷ λ ξ))
+a₂ᴹ ∶ 𝔎 β → (𝔇 → 𝔇 → Verdict) → 𝔇 → 𝔏 𝔇 → 𝔏 (𝔓 𝔇 Verdict) → β      ⍝ the values in the graph; a refuted one is a failure, else the one of least position
+a₂ᴹ κ χ ζ ξ α ≔ (ξ (θ ι ↦ ((ω ↦ (ω (a₂ᴹ κ χ ζ ι (m₂ᴹ θ ω α)) (errᴷ "the pair guard of the mapping refutes the value") (a₂ᴹ κ χ ζ ι (m₂ᴹ θ ω α)))) (χ ζ θ))) (α (ρ σ ↦ ((▶ ρ) (deᴷ κ (◀ ρ)) ⍰ (unsureᴷ (deᴷ κ (◀ ρ))))) undefᴷ))
+m₂ᴹ ∶ 𝔇 → Verdict → 𝔏 (𝔓 𝔇 Verdict) → 𝔏 (𝔓 𝔇 Verdict)
+m₂ᴹ θ ω α ≔ (α (ρ σ ↦ ((cmpᵏ θ (◀ ρ)) (∷ (⊗ θ ω) ⊥) α α)) (∷ (⊗ θ ω) ⊥))
+map_domain ∶ Map α β → Set α      ⍝ the set of the arguments that have a value
+map_domain φ ≔ (soˢ (⫶ fsᵏ (grᴹ φ)))
+map_range ∶ Map α β → Set β      ⍝ the set of the values
+map_range φ ≔ (soˢ (⫶ snᵏ (grᴹ φ)))
+map_compose ∶ 𝔎 β → Map β γ → Map α β → Map α γ      ⍝ the composition: first the second mapping
+map_compose λ φ ψ ≔ (mpᴹ (soˢ (concat (⫶ (ω ↦ (⫶ (η ↦ (prᵏ (fsᵏ ω) (snᵏ η))) (siˢ (η ↦ (eqᵏ (fsᵏ η) (snᵏ ω))) (grᴹ φ)))) (grᴹ ψ)))) trᴹ)
+map_inverse ∶ 𝔎 α → 𝔎 β → Map α β → Map β α      ⍝ the inverse of an injective mapping; refused if it is not injective
+map_inverse λ κ φ ≔ (of_graph κ λ (soˢ (⫶ (ω ↦ (prᵏ (snᵏ ω) (fsᵏ ω))) (grᴹ φ))))
+is_injective ∶ 𝔎 α → 𝔎 β → Map α β → Verdict      ⍝ do different arguments have different values?
+is_injective λ κ φ ≔ (fcᴹ κ λ (soˢ (⫶ (ω ↦ (prᵏ (snᵏ ω) (fsᵏ ω))) (grᴹ φ))))
+is_total ∶ 𝔎 α → Map α β → Set α → Verdict      ⍝ has every element of the finite set a value?
+is_total λ φ σ ≔ (⊆ˢ λ σ (map_domain φ))
+is_onto ∶ 𝔎 β → Map α β → Set β → Verdict      ⍝ is every element of the finite set a value?
+is_onto λ φ σ ≔ (⊆ˢ λ σ (map_range φ))
+map_tabulate ∶ 𝔎 α → 𝔎 β → (α → β) → Set α → Map α β      ⍝ the graph of a function on a finite set (Definition 9.9)
+map_tabulate λ κ φ σ ≔ (mpᴹ (soˢ (⫶ (ζ ↦ (prᵏ ζ (enᴷ κ (φ (deᴷ λ ζ))))) σ)) trᴹ)
+mpᴷ ∶ 𝔎 α → 𝔎 β → 𝔹 → 𝔏 𝔇 → 𝕊
+mpᴷ λ κ μ ξ ≔ (μ (⧺ "{" (⧺ (juᴷ ", " (⫶ (ω ↦ (⧺ (prᴷ λ ⊤ (deᴷ λ (fsᵏ ω))) (⧺ " |-> " (prᴷ κ ⊤ (deᴷ κ (snᵏ ω)))))) ξ)) "}")) (⧺ "(mapᴹ " (⧺ (lsᴷ ⊥ (⫶ (ω ↦ (prᴷ (pairᴷ λ κ) ⊥ (⊗ (deᴷ λ (fsᵏ ω)) (deᴷ κ (snᵏ ω))))) ξ)) ")")))
+mapᴷ ∶ 𝔎 α → 𝔎 β → 𝔎 (Map α β)
+mapᴷ λ κ ≔ (cl (nm₂ᴷ "Map" λ κ) (ζ ↦ ((ρ ↦ (∧ (◀ ρ) (∧ (isˢ (rgᴷ (pairᴷ λ κ)) (▶ ρ)) ((fcᴹ λ κ (▶ ρ)) ⊤ ⊥ ⊥)))) (paᵏ ζ))) (φ ↦ (jnᵏ (grᴹ φ))) (ζ ↦ (mpᴹ (psᵏ ζ) trᴹ)) (β φ ψ ↦ (eqˢ (pairᴷ λ κ) β (grᴹ φ) (grᴹ ψ))) (μ φ ↦ (mpᴷ λ κ μ (grᴹ φ))) (∧ (faᴷ λ) (faᴷ κ)) (∧ⱽ (ctᴷ λ) (ctᴷ κ)))
+(⊩ mapᴷ)
+⍝ ---- relations and named graphs: definition sets of pairs (Definitions 9.1, 9.4, 9.7, 9.9, 9.11)
+relation_value ∶ 𝔎 α → 𝔎 β → Dset (𝔓 α β) → α → β      ⍝ the value of least position at an argument, by a search up to the stored budget; undefined when none is found (provisional)
+relation_value λ κ γ ξ ≔ (rvᴹ κ γ (buᴰ γ) ξ)
+relation_value_upto ∶ 𝔎 α → 𝔎 β → Dset (𝔓 α β) → (α → ℕ) → α → β      ⍝ the same with a modulus: the values at x have positions at most μ(x), so that undefined is final (Proposition 9.8)
+relation_value_upto λ κ γ μ ξ ≔ (rvᴹ κ γ (bnⱽ (μ ξ)) ξ)
+rvᴹ ∶ 𝔎 β → Dset (𝔓 α β) → 𝔇 → α → β
+rvᴹ κ γ β ξ ≔ (coᴰ κ (η ↦ (chᴰ γ (mxᴰ β (buᴰ γ)) (⊗ ξ η))) (sucᵏ β) ⊥)
+relation_admissible ∶ 𝔎 α → 𝔎 β → Dset (𝔓 α β) → (α → ℕ) → ℕ → Verdict      ⍝ is μ a modulus?  Refuted by a pair ⟨x, y⟩ with pos(y) > μ(x), else open unless the search is exhaustive
+relation_admissible λ κ γ μ β ≔ (∀ᵦ (pairᴷ λ κ) (π ↦ (vd ((cmpᵏ (enᴷ κ (▶ π)) (bnⱽ (μ (◀ π)))) ⊤ ⊤ ⊥))) γ β)
+relation_is_function ∶ 𝔎 α → 𝔎 β → Dset (𝔓 α β) → ℕ → Verdict      ⍝ the guard fun on a named graph: refuted by two pairs with one argument and different values
+relation_is_function λ κ γ β ≔ (∀ᵦ (pairᴷ λ κ) (π ↦ (∀ᵦ (pairᴷ λ κ) (ρ ↦ (⇒ⱽ (≐ⱽ λ (◀ π) (◀ ρ)) (≐ⱽ κ (▶ π) (▶ ρ)))) γ β)) γ β)
+tabulation ∶ 𝔎 α → 𝔎 β → (α → β) → Dset α → Dset (𝔓 α β)      ⍝ the graph of a function on a definition set: one evaluation for each membership
+tabulation λ κ φ σ ≔ (dsᴰ "x" "snd(x) == …" (β π ↦ (∧ⱽ (chᴰ σ (mxᴰ β (buᴰ σ)) (◀ π)) (≐ⱽ κ (φ (◀ π)) (▶ π)))) ⊥ ⊥)
+functions_equal ∶ 𝔎 α → 𝔎 β → (α → β) → (α → β) → ℕ → Verdict      ⍝ the equality of functions at a budget: refuted by an argument with different values (Definition 9.11)
+functions_equal λ κ φ ψ β ≔ (∀ᵦ λ (ζ ↦ (≐ⱽ κ (φ ζ) (ψ ζ))) everyᴷ β)
+⍝ the operators of §7 on mappings (Definition 7.4): ? keeps the graph and the pair guard, !? puts the constant 𝐓 in its place; the class is forgotten
+⁇ᴹ ∶ Map α β → Map 𝟏 𝟏
+⁇ᴹ φ ≔ φ
+⁉ᴹ ∶ Map α β → Map 𝟏 𝟏
+⁉ᴹ φ ≔ (mpᴹ (psᵏ (resetᴷ (jnᵏ (grᴹ φ)))) trᴹ)
+⍝ ---- universal sets (Definition 8.9): dynamic values, each with its class, and the sets of them.  The checker gives the record and so the class
+Any ∶ 𝒦
+dynamic ∶ 𝔎 α → α → Any      ⍝ a value together with its class
+dynamic λ ξ ≔ (lvᴬ (nmᴷ λ) (⊗ (nmᴷ λ) (⊗ (enᴷ λ ξ) (⊗ (prᴷ λ ⊤ ξ) (prᴷ λ ⊥ ξ)))))
+wdˢ ∶ 𝕊 → 𝔏 𝕊      ⍝ the names in the name of a class
+wdˢ ξ ≔ (foldr (κ ι ↦ ((∃ₗ (≐ κ) "(), ") (∷ ⊘ ι) (∷ (∷ κ (⌃ ι)) (⌄ ι)))) (∷ ⊘ ⊥) ξ)
+lvᴬ ∶ 𝕊 → α → α      ⍝ the level rule (Proposition 8.10): the values of a level do not contain the set of all of them
+lvᴬ τ ξ ≔ ((∃ₗ (ω ↦ (∨ (≐ˢ ω "Any") (≐ˢ ω "Sets"))) (wdˢ τ)) (errᴷ (⧺ "a value of the class " (⧺ τ " has a higher level than the values that have a class of their own here, so it is not one of them"))) ξ)
+eqᴬ ∶ Any → Any → 𝔹
+eqᴬ ξ η ≔ (∧ (eqᵏ (seᴷ (◀ ξ)) (seᴷ (◀ η))) (eqᵏ (◀ (▶ ξ)) (◀ (▶ η))))
+anyᴷ ∶ 𝔎 Any
+anyᴷ ≔ (cl "Any" (ζ ↦ ⊥) (ξ ↦ (prᵏ (seᴷ (◀ ξ)) (◀ (▶ ξ)))) (ζ ↦ (⊗ (sdᴷ (fsᵏ ζ)) (⊗ (snᵏ ζ) (⊗ (dgᴷ (snᵏ ζ)) (dgᴷ (snᵏ ζ)))))) (β ξ η ↦ (vd (eqᴬ ξ η))) (μ ξ ↦ (μ (⧺ "dynamic(" (⧺ (◀ (▶ (▶ ξ))) ")")) (⧺ "(dynamic " (⧺ (▶ (▶ (▶ ξ))) ")")))) ⊤ 𝐓)
+(⊩ anyᴷ)
+universal_set ∶ Dset Any      ⍝ the universal set of a level: every value with its class.  Its own level is one higher, so it is not one of its members
+universal_set ≔ (dsᴰ "x" "true" (β ξ ↦ 𝐓) ⊥ ⊥)
+Sets ∶ 𝒦      ⍝ the sets of a level, each with the class of its elements; its value is the set of the codes of the elements
+any_set ∶ 𝔎 α → Dset α → Sets
+any_set λ σ ≔ (lvᴬ (nmᴷ λ) (⊗ (nmᴷ λ) (⊗ (⊗ (prᴷ (dsetᴷ λ) ⊤ σ) (prᴷ (dsetᴷ λ) ⊥ σ)) (cdᴰ λ σ))))
+cdᴰ ∶ 𝔎 α → Dset α → Dset 𝔇      ⍝ the set of the codes of the elements
+cdᴰ λ σ ≔ (dsᴱ (nmᴰ σ) (txᴰ σ) (β ζ ↦ ((rgᴷ λ ζ) (chᴰ σ β (deᴷ λ ζ)) 𝐅)) (buᴰ σ) (moᴰ σ) (⫶ (θ ↦ (⫶ (π ↦ (⊗ (◀ π) (◀ π))) θ)) (elᴰ σ)))
+any_finite ∶ 𝔎 α → Set α → Sets
+any_finite λ ξ ≔ (any_set λ (set_enum λ ξ))
+eqᴬˢ ∶ 𝔇 → Sets → Sets → Verdict      ⍝ the same class, and the extensional equality
+eqᴬˢ β ξ η ≔ ((≐ˢ (◀ ξ) (◀ η)) (≐ᴰ (fcᴷ "Code" (ζ ↦ ⊤) (ζ ↦ ζ) (ζ ↦ ζ) (μ ζ ↦ ⊘)) (▶ (▶ ξ)) (▶ (▶ η))) 𝐅)
+≐ᴬ ∶ Sets → Sets → Verdict
+≐ᴬ ≔ (eqᴬˢ ⊥)
+≠ᴬ ∶ Sets → Sets → Verdict
+≠ᴬ ξ η ≔ (¬ⱽ (≐ᴬ ξ η))
+setsᴷ ∶ 𝔎 Sets
+setsᴷ ≔ (cl "Sets" (ζ ↦ ⊥) (ξ ↦ (errᴷ "a set with its class is named by a program; it has no code of its own here")) (ζ ↦ ⍰) eqᴬˢ (μ ξ ↦ (μ (⧺ "any_set(" (⧺ (◀ (◀ (▶ ξ))) ")")) (⧺ "(any_set " (⧺ (▶ (◀ (▶ ξ))) ")")))) ⊥ 𝐓)
+(⊩ setsᴷ)
+all_sets ∶ Dset Sets      ⍝ the set of all sets of a level; it is itself a set of the next level
+all_sets ≔ (dsᴰ "x" "true" (β ξ ↦ 𝐓) ⊥ ⊥)
+⍝ ---- naive sets (Definition 8.11, Theorem 8.12): sets of codes whose definition may ask membership in naive sets, themselves included.  A family of naive
+⍝ sets is a list of definitions; the code of the n-th one is the position n.  A definition gets the membership of the budget below as its oracle
+Naive ∶ 𝒦
+naive ∶ 𝔏 (Code → (Code → Code → Verdict) → Verdict) → Naive      ⍝ a family of naive sets that refer to each other by their codes
+naive ξ ≔ ((∀ₗ (θ ↦ (∀ₗ (ζ ↦ (lwᴺ θ ζ)) (⫶ (ν ↦ (kᵏ (bnⱽ ν))) (untilⁿ 100000000)))) ξ) ξ ⊥)
+lwᴺ ∶ (Code → (Code → Code → Verdict) → Verdict) → Code → 𝔹      ⍝ the law of monotonicity at one code, with the oracles that give one answer everywhere: a decided answer may not change when 𝐔 becomes 𝐓 or 𝐅
+lwᴺ θ ζ ≔ ((υ ↦ ((∧ (verdict_below υ (θ ζ (ν κ ↦ 𝐓))) (verdict_below υ (θ ζ (ν κ ↦ 𝐅)))) ⊤ (errᴷ (⧺ "the naive set is not monotone at the code " (⧺ (dgᴷ (nfᵏ (◀ ζ))) ": a decided membership changes when more is known"))))) (θ ζ (ν κ ↦ 𝐔)))
+naive_code ∶ ℕ → Code      ⍝ the code of the naive set with this index (from 0) in the family
+naive_code ν ≔ (kᵏ (bnⱽ ν))
+naive_member ∶ Naive → ℕ → Code → Code → Verdict      ⍝ mem(N, z, β): undetermined at the budget 0; false when N is not the code of a naive set
+naive_member ξ β ν ζ ≔ (nvⱽ ξ (↓ᶻ β) (nfᵏ (◀ ν)) ζ)
+nvⱽ ∶ Naive → 𝔇 → 𝔇 → Code → Verdict
+nvⱽ ξ β ν ζ ≔ ((nlⱽ ξ ν) (φ τ ↦ ((∅ᶻ β) 𝐔 (φ ζ (κ ω ↦ (nvⱽ ξ (⊟ᶻ β (◀ 1)) (nfᵏ (◀ κ)) ω))))) 𝐅)
+nlⱽ ∶ 𝔏 α → 𝔇 → 𝔏 α      ⍝ the list from the place ν (binary) on, empty when there is none
+nlⱽ ξ ν ≔ ((∅ ν) ξ (ξ (θ ι ↦ (nlⱽ ι (preᵏ ν))) ⊥))
+naive_is_code ∶ Naive → Code → 𝔹      ⍝ is it the code of a naive set of the family?
+naive_is_code ξ ν ≔ ((nlⱽ ξ (nfᵏ (◀ ν))) (θ ι ↦ ⊤) ⊥)
+naive_monotone ∶ Naive → ℕ → Code → Code → Verdict      ⍝ the monotonicity law at one membership up to a budget: refuted when a decided verdict changes
+naive_monotone ξ β ν ζ ≔ (all_verdicts (⫶ (κ ↦ ((verdict_below (naive_member ξ κ ν ζ) (naive_member ξ (⊞ κ 1) ν ζ)) 𝐔 𝐅)) (untilⁿ β)))
+untilⁿ ∶ ℕ → 𝔏 ℕ      ⍝ the natural numbers below a number
+untilⁿ ν ≔ (utⁿ (↓ᶻ ν) 0)
+utⁿ ∶ 𝔇 → ℕ → 𝔏 ℕ
+utⁿ ν κ ≔ ((∅ᶻ ν) ⊥ (∷ κ (utⁿ (⊟ᶻ ν (◀ 1)) (⊞ κ 1))))
+⍝ ---- sets over a number class are codes of set terms (lib/sets.imo); the way between them and the two forms above
+verdict_of ∶ Ω → Verdict      ⍝ the verdict of a statement without free parameters: undetermined when no rule decides it
+verdict_of ξ ≔ ((truth_rd ξ) 𝐅 𝐔 𝐓)
+cmᶜ ∶ Cls α → α → Verdict      ⍝ membership in a set over a number class
+cmᶜ σ ξ ≔ ((ρ ↦ ((◀ ρ) ((truth_rd (simplify′ ⊥ (▶ ρ))) 𝐅 𝐔 𝐓) 𝐔)) (el_st ⊥ (𝔮ⁿ ξ) (code_rd σ)))
+dom_cls ∶ 𝔎 α → 𝕊 → Cls α → α → β → β
+dom_cls λ τ σ ξ β ≔ (dmᴰ λ τ (cmᶜ σ ξ) ξ β)
+dom_in ∶ 𝔎 α → 𝕊 → (α → Verdict) → Cls α → α → β → β      ⍝ … with the statement of the membership, as the checker writes it
+dom_in λ τ φ σ ξ β ≔ (dmᴰ λ τ (φ ξ) ξ β)
+label_cls ∶ 𝔎 α → 𝕊 → Cls α → α → α
+label_cls λ τ σ ξ ≔ (laᴰ λ τ (cmᶜ σ ξ) ξ)
+label_in ∶ 𝔎 α → 𝕊 → (α → Verdict) → Cls α → α → α
+label_in λ τ φ σ ξ ≔ (laᴰ λ τ (φ ξ) ξ)
+cls_finite ∶ 𝔎 α → Cls α → Set α      ⍝ the finite set, when its elements are known; else a failure (Proposition 8.5 (ii))
+cls_finite λ σ ≔ ((ρ ↦ ((◀ ρ) (soˢ (⫶ (κ ↦ (enᴷ λ (κ (θ ↦ θ) cfᶜ (φ ψ ↦ (cfᶜ φ)) cfᶜ cfᶜ))) (▶ ρ))) (errᴷ "the set is not known to be finite"))) (fin_st ⊥ (code_rd σ)))
+cfᶜ ∶ α → β
+cfᶜ ξ ≔ (errᴷ "an element of the set has no code in the declared class")
+cls_dset ∶ 𝔎 α → Cls α → Dset α      ⍝ the same set as a guard on the elements of the class
+cls_dset λ σ ≔ (dsᴰ "x" "member(x, …)" (β ξ ↦ (cmᶜ σ ξ)) ⊥ ⊥)
+cls_enum ∶ 𝔎 α → Set α → Cls α      ⍝ a finite set over a number class as a set term { a, b, … } (Proposition 8.5 (i))
+cls_enum λ σ ≔ (𝔮ᵃ (𝔮ˢ ᶜenum) (foldr (ζ ρ ↦ (𝔮ᵃ (𝔮ᵃ (𝔮ˢ ᶜ∷) (𝔮ⁿ (deᴷ λ ζ))) ρ)) (𝔮ˢ ᶜ⊘) σ))
+⍝ the quantifiers over a set over a number class: over its elements when they are known, else the search guards
+∃ᶜ ∶ 𝔎 α → (α → Verdict) → Cls α → Verdict
+∃ᶜ λ φ σ ≔ ((fin_st ⊥ (code_rd σ)) (μ ξ ↦ (μ (∃ₛ λ φ (cls_finite λ σ)) (∃ₘ λ φ (cls_dset λ σ)))))
+∀ᶜ ∶ 𝔎 α → (α → Verdict) → Cls α → Verdict
+∀ᶜ λ φ σ ≔ (¬ⱽ (∃ᶜ λ (ω ↦ (¬ⱽ (φ ω))) σ))
+∃ᵝ ∶ 𝔎 α → (α → Verdict) → Cls α → ℕ → Verdict
+∃ᵝ λ φ σ β ≔ ((fin_st ⊥ (code_rd σ)) (μ ξ ↦ (μ (∃ₛ λ φ (cls_finite λ σ)) (∃ᵦ λ φ (cls_dset λ σ) β))))
+∀ᵝ ∶ 𝔎 α → (α → Verdict) → Cls α → ℕ → Verdict
+∀ᵝ λ φ σ β ≔ (¬ⱽ (∃ᵝ λ (ω ↦ (¬ⱽ (φ ω))) σ β))

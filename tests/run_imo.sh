@@ -6,13 +6,13 @@
 # Each file of tests/imo/full (about 9800 checks) and tests/imo/small (a sample of about 3700, for Pymo, which is two orders of magnitude slower) is a program in the
 # human notation that checks itself: `i1 --impl NAME run FILE` must print  PASS n  (and nothing else); a failure prints  FAIL  and the labels of the failed checks.
 # The expected values in the files were computed by independent Python oracles (tests/test_*.py, which generate the files with LANGTEST_EMIT=DIR); this runner needs none of that.
-# Default: every core, the full set for all of them but pymo (the small one).  The exit status is 0 when every file passes on every core named.
+# Default: every implementation, the full set for all of them but pymo (the small one).  The exit status is 0 when every file passes on every one named.
 here=$(cd "$(dirname "$0")" && pwd -P); root=$(dirname "$here")
 impls=; set_=; filter=; jobs=$(nproc 2>/dev/null || echo 2); tmo=${TIMEOUT:-3600}
 while [ $# -gt 0 ]; do case $1 in
   --impl) impls=$2; shift 2 ;; --set) set_=$2; shift 2 ;; --filter) filter=$2; shift 2 ;; -j) jobs=$2; shift 2 ;; --timeout) tmo=$2; shift 2 ;;
   *) echo "run_imo.sh: unknown option $1" >&2; exit 2 ;; esac; done
-[ -n "$impls" ] || impls=pymo,haskimo,rustimo,compimo,ocamimo,schimo,cimo
+[ -n "$impls" ] || impls=pymo,rustimo,cimo,compimo
 one() {   # one FILE IMPL
   f=$1; impl=$2; t0=$(date +%s)
   out=$(timeout "$tmo" "$root/i1" --impl "$impl" run "$f" 2>&1); rc=$?

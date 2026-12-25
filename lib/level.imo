@@ -1,0 +1,84 @@
+⍝ lib/level.imo — spec notation — trusted prelude: the level structure (docs/spec Definitions 5.7, 5.9, Theorem 5.8, Axiom A9) and the comparison of definition sets
+⍝ (Definition 12.3)
+⍝ ---- the programs of level n are the codes of the terms below; every term denotes a total function from codes to codes, φ_e.  A term of several arguments is unary by
+⍝ the positional pair.  The code of a term is the concatenation of the blocks of its tag and of its parts:
+⍝   0 zero   1 succ   2 the argument   3 first, 4 second component   5 case ⟨c, ⟨a, b⟩⟩: a when c is 0, else b   6 less ⟨x, y⟩ in the order of the positions: 1 or 0
+⍝   7 cons ⟨x, l⟩: the block of x in front of the list l   8 length and 9 nth ⟨k, l⟩ of a list of blocks   10 pair ⟨f(z), g(z)⟩   11 compose f(g(z))
+⍝   12 recursion on all smaller positions: F(z) = f⟨z, [F(0), F(1), …, F(z − 1)]⟩   13 recursion on the blocks of z: F(z) = f⟨z, [F(w₁), …, F(wₙ)]⟩
+⍝   14 universal k: ⟨e, x⟩ ↦ U_k(e, x), of level k + 1
+tm_lv ∶ ℕ → 𝔏 Code → Code
+tm_lv ν ξ ≔ (kᵏ (jnᵏ (∷ (bnⱽ ν) (⫶ ↓ᶻ ξ))))
+program_zero ∶ Code
+program_zero ≔ (tm_lv 0 ⊥)
+program_succ ∶ Code
+program_succ ≔ (tm_lv 1 ⊥)
+program_argument ∶ Code
+program_argument ≔ (tm_lv 1100 ⊥)
+program_first ∶ Code
+program_first ≔ (tm_lv 1101 ⊥)
+program_second ∶ Code
+program_second ≔ (tm_lv 111010000 ⊥)
+program_case ∶ Code
+program_case ≔ (tm_lv 111010001 ⊥)
+program_less ∶ Code
+program_less ≔ (tm_lv 111011100 ⊥)
+program_cons ∶ Code
+program_cons ≔ (tm_lv 111011101 ⊥)
+program_length ∶ Code
+program_length ≔ (tm_lv 111000000 ⊥)
+program_nth ∶ Code
+program_nth ≔ (tm_lv 111000001 ⊥)
+program_pair ∶ Code → Code → Code
+program_pair ξ η ≔ (tm_lv 111001100 (∷ ξ (∷ η ⊥)))
+program_compose ∶ Code → Code → Code      ⍝ first the second program, then the first
+program_compose ξ η ≔ (tm_lv 111001101 (∷ ξ (∷ η ⊥)))
+program_recursion ∶ Code → Code      ⍝ course-of-values recursion on the positions
+program_recursion ξ ≔ (tm_lv 100010000 (∷ ξ ⊥))
+program_block_recursion ∶ Code → Code      ⍝ … on the blocks of a code (the parts of a structured value)
+program_block_recursion ξ ≔ (tm_lv 100010001 (∷ ξ ⊥))
+program_universal ∶ ℕ → Code      ⍝ U_k as a program
+program_universal ν ≔ (tm_lv 100011100 (∷ (kᵏ (bnⱽ ν)) ⊥))
+is_program ∶ ℕ → Code → 𝔹      ⍝ Prog_n: is the code a program of level n?
+is_program ν ξ ≔ (pg_lv ν (↓ᶻ ξ))
+pg_lv ∶ ℕ → 𝔇 → 𝔹
+pg_lv ν ξ ≔ ((psᵏ ξ) (τ ι ↦ ((κ ↦ ((⩽ κ 111000001) (∅ ι) ((⩽ κ 111001101) (∧ (≐ (ℓ ι) 1100) (∀ₗ (pg_lv ν) ι)) ((⩽ κ 100010001) (∧ (≐ (ℓ ι) 1) (∀ₗ (pg_lv ν) ι)) ((≐ κ 100011100) (∧ (≐ (ℓ ι) 1) (≺ (vaᴮ (⌃ ι)) ν)) ⊥))))) (vaᴮ τ))) ⊥)
+program_level ∶ Code → ℕ      ⍝ the least level of a program; a failure when the code is not a program
+program_level ξ ≔ ((pg_lv 10000000011010000000011011101000000000000 (↓ᶻ ξ)) (lv_lv (↓ᶻ ξ)) (errᴷ "the code is not the code of a program"))
+lv_lv ∶ 𝔇 → ℕ
+lv_lv ξ ≔ ((psᵏ ξ) (τ ι ↦ ((≐ (vaᴮ τ) 100011100) (⊞ (vaᴮ (⌃ ι)) 1) (foldr (θ ρ ↦ (max (lv_lv θ) ρ)) 0 ((⩾ (vaᴮ τ) 111001100) ι ⊥)))) 0)
+universal ∶ ℕ → Code → Code → Code      ⍝ U_n(e, x): the value of the program e at x, and 0 when e is not a program of level n (Lv3)
+universal ν ξ ζ ≔ (kᵏ (un_lv ν (↓ᶻ ξ) (↓ᶻ ζ)))
+un_lv ∶ ℕ → 𝔇 → 𝔇 → 𝔇
+un_lv ν ξ ζ ≔ ((pg_lv ν ξ) (ph_lv ξ ζ) ⊥)
+ph_lv ∶ 𝔇 → 𝔇 → 𝔇      ⍝ φ_e: the program is read once
+ph_lv ξ ≔ ((psᵏ ξ) (τ ι ↦ ((κ ↦ (nth₀ (∷ (ζ ↦ ⊥) (∷ sucᵏ (∷ (ζ ↦ ζ) (∷ fsᵏ (∷ snᵏ (∷ (ζ ↦ ((∅ (fsᵏ ζ)) (fsᵏ (snᵏ ζ)) (snᵏ (snᵏ ζ)))) (∷ (ζ ↦ ((cmpᵏ (fsᵏ ζ) (snᵏ ζ)) (∷ ⊤ ⊥) ⊥ ⊥)) (∷ (ζ ↦ (jnᵏ (∷ (fsᵏ ζ) (psᵏ (snᵏ ζ))))) (∷ (ζ ↦ (lnᵏ (psᵏ ζ))) (∷ (ζ ↦ (⌃ (⧺ (drop (vaᴮ (fsᵏ ζ)) (psᵏ (snᵏ ζ))) (∷ ⊥ ⊥)))) (∷ ((φ ψ ↦ (ζ ↦ (prᵏ (φ ζ) (ψ ζ)))) (ph_lv (⌃ ι)) (ph_lv (⌃ (⌄ ι)))) (∷ ((φ ψ ↦ (ζ ↦ (φ (ψ ζ)))) (ph_lv (⌃ ι)) (ph_lv (⌃ (⌄ ι)))) (∷ ((φ ↦ (ζ ↦ (rc_lv φ ζ ⊥ ⊥))) (ph_lv (⌃ ι))) (∷ ((φ ↦ (rb_lv φ)) (ph_lv (⌃ ι))) (∷ (ζ ↦ (un_lv (vaᴮ (⌃ ι)) (fsᵏ ζ) (snᵏ ζ))) ⊥))))))))))))))) κ)) (vaᴮ τ))) (ζ ↦ ⊥))
+rc_lv ∶ (𝔇 → 𝔇) → 𝔇 → 𝔇 → 𝔏 𝔇 → 𝔇      ⍝ the values at 0, 1, …, the last one first
+rc_lv φ ζ κ σ ≔ ((ω ↦ ((eqᵏ κ ζ) ω (rc_lv φ ζ (sucᵏ κ) (∷ ω σ)))) (φ (prᵏ κ (jnᵏ (reverse σ)))))
+rb_lv ∶ (𝔇 → 𝔇) → 𝔇 → 𝔇
+rb_lv φ ζ ≔ (φ (prᵏ ζ (jnᵏ (⫶ (rb_lv φ) ((⌃ (⧺ (⫶ (eqᵏ ζ) (psᵏ ζ)) (∷ ⊥ ⊥))) ⊥ (psᵏ ζ))))))
+diagonal ∶ ℕ → Code → Code      ⍝ succ(U_n(x, x)): of level n + 1, and no program of level n denotes it (Theorem 5.8)
+diagonal ν ξ ≔ (kᵏ (sucᵏ (un_lv ν (↓ᶻ ξ) (↓ᶻ ξ))))
+⍝ ---- the comparison of definition sets over a class of codes: universal search guards, refuted by a witness; true only when the modulus of a set bounds the scan
+⊆ᴰ ∶ 𝔎 α → Dset α → Dset α → Verdict      ⍝ inclusion: every member of the first is a member of the second
+⊆ᴰ λ ξ η ≔ ((β ↦ (¬ⱽ (exᴰ λ (ω ↦ (¬ⱽ (chᴰ η (mxᴰ β (buᴰ η)) ω))) ξ β))) (mxᴰ (mxᴰ (buᴰ ξ) (buᴰ η)) ((moᴰ ξ) (ν τ ↦ (bnⱽ ν)) ⊥)))
+≐ᴰ ∶ 𝔎 α → Dset α → Dset α → Verdict      ⍝ the same members
+≐ᴰ λ ξ η ≔ (∧ⱽ (⊆ᴰ λ ξ η) (⊆ᴰ λ η ξ))
+≠ᴰ ∶ 𝔎 α → Dset α → Dset α → Verdict
+≠ᴰ λ ξ η ≔ (¬ⱽ (≐ᴰ λ ξ η))
+⍝ over a number class the comparison is a statement about an element (qe_dc, lib/decide.imo, writes it)
+≐ᶜ ∶ Cls α → Cls α → Ω
+≐ᶜ ξ η ≔ ⍰
+≠ᶜ ∶ Cls α → Cls α → Ω
+≠ᶜ ξ η ≔ ⍰
+⊆ᶜ ∶ Cls α → Cls α → Ω
+⊆ᶜ ξ η ≔ ⍰
+ᶜ≐ᶜ ∶ 𝔇      ⍝ their codes in doc 1
+ᶜ≐ᶜ ≔ (◀ 110100101100)
+ᶜ≠ᶜ ∶ 𝔇
+ᶜ≠ᶜ ≔ (◀ 110100101101)
+ᶜ⊆ᶜ ∶ 𝔇
+ᶜ⊆ᶜ ≔ (◀ 110100101110)
+cs_lv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔔 → 𝔔 → 𝔔      ⍝ the comparison κ of the sets ξ and η, as a statement for every element; ψ is the comparison as it is written
+cs_lv ε κ ξ η ψ ≔ ((ρ ↦ ((=ᶻ (symᶜ (◀ ρ)) ᶜsetb) (ct_lv ε κ (⌃ (▶ ρ)) ξ η ψ) ((ρ′ ↦ ((=ᶻ (symᶜ (◀ ρ′)) ᶜsetb) (ct_lv ε κ (⌃ (▶ ρ′)) ξ η ψ) (ct_lv (∷ (⊗ ᶜelt (ue_gd ε (bi_sv ᶜ∪ᶜ ξ η) ((∨ (=ᶻ (symᶜ (◀ ρ)) ᶜenumᴿ) (=ᶻ (symᶜ (◀ ρ′)) ᶜenumᴿ)) 0 1100))) ε) κ (𝔮ˢ ᶜelt) ξ η ψ))) (leaf_st ε η)))) (leaf_st ε ξ))
+ct_lv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔔 → 𝔔 → 𝔔 → 𝔔
+ct_lv ε κ χ ξ η ψ ≔ ((α β ↦ ((∧ (◀ α) (◀ β)) ((φ ↦ ((=ᶻ κ ᶜ≠ᶜ) (nt_dc ⊤ φ) φ)) (qx_dc ε ⊤ (symᶜ χ) (exp_sv ε dep_sv (bi_sv ((=ᶻ κ ᶜ⊆ᶜ) ᶜ⇒ ᶜ⇔) (▶ α) (▶ β))))) ψ)) (el_st ε χ ξ) (el_st ε χ η))

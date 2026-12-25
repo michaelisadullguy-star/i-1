@@ -47,8 +47,8 @@ def eq(c, a, b):
     if c in ('N', 'Z', 'Q', 'G', 'Qi', 'S', 'C'): return f'(({a}) == ({b}))'
     if c == 'B': return f'(({a}) iff ({b}))'
     if c[0] == 'L':
-        _n[0] += 1; u, w = f'eu{_n[0]}'.replace('1', 'a'), f'ev{_n[0]}'.replace('1', 'a')
-        u = re.sub(r'\d', lambda m: 'abcdefghij'[int(m.group())], u); w = re.sub(r'\d', lambda m: 'abcdefghij'[int(m.group())], w)
+        _n[0] += 1; k = str(_n[0]).translate(str.maketrans('0123456789', 'kacdefghij'))      # a name of its own: a binder may not reuse one in scope
+        u, w = 'eu' + k, 'ev' + k
         inner = eq(c[1], u, w)
         return f'eqlist(({u} in {hum_class(c[1])} |-> ({w} in {hum_class(c[1])} |-> {inner})), {a}, {b})'
     if c[0] == 'P':

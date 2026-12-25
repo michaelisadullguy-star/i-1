@@ -34,12 +34,12 @@ One line per spec symbol:
 ```
 
 * **rhs** — a spec symbol, a bin numeral (`11`), or a bin symbol (`.B.`, which stands for the spec symbol doc 1 gives that code).
-* **Several right-hand sides** form an **overload set**: the human symbol means *whichever* of them the class checker finds applicable to the arguments ([§4.4](#44-human-notation)).
+* **Several right-hand sides** form an **overload set**: the human symbol means *whichever* of them is defined for the sets of its arguments ([§4.4](#44-human-notation)).
 * **role**
 
 | Role | Meaning |
 |:--|:--|
-| `class` | the symbol is a class (`\NN`, `String`, `List`, …); class constructors take arguments in parentheses |
+| `class` | the symbol names a set (`\NN`, `String`, `List`, …); constructors of sets take arguments in parentheses |
 | `value` | a constant or function (`pi`, `sum`, `conj`, …); also the *name under which a user definition is stored* — defining `pi` in a human program defines the spec symbol `π` |
 | `literal` | a constant that is a bin numeral (`i := 11`) |
 | `infixl P`, `infixr P`, `infix P` | binary operator of precedence P (left-, right- or non-associative; non-associative is parsed as left) |
@@ -50,7 +50,7 @@ The whole of doc 2 as it stands, generated from `docs/doc2.sbl`:
 
 {{DOC2TABLE}}
 
-Notes on the table: `\R` and `\CC` are the same class ℝ[i] (`\R == \CC`); `-` appears twice because infix and prefix minus are different symbols; `embed` is the overload set of the two canonical coercions `⇡` (to streams) and `↑` (to the Cayley–Dickson tower); `+ * max min or and` are one overload family across numbers, truth values and sets ([§13.5](#135-one-system)); `==`, `!=`, `lt`, `leq`, `gt`, `geq` include the relations on ℝ[i] that the prover decides.
+Notes on the table: `\R` and `\CC` are the same class ℝ[i] (`\R == \CC`); `-` appears twice because infix and prefix minus are different symbols; `embed` is the overload set of the two canonical coercions `⇡` (to streams) and `↑` (to the Cayley–Dickson tower); `+ * max min or and` are one overload family across numbers, truth values and sets ([§13.5](#135-one-system)); `==`, `/=`, `<`, `<=`, `>`, `>=` include the relations on ℝ[i] that the prover decides.
 
 ### 5.3 What is checked
 

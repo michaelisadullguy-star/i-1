@@ -277,7 +277,7 @@ jac_nt θ ν ς ≔ ((∅ᶻ θ) ((eqz_nt ν (◀ 1)) (ς 11101 1) 0) ((ψ ↦ (
 jacobi ∶ ℤ → ℕ → ℤ      ⍝ the Jacobi symbol (a/n) for odd n > 0 (binary algorithm with reciprocity); 0 when n is even or 0
 jacobi ξ η ≔ ((θ ν ↦ ((⌃ ν) (jac_nt (mod_nt θ ν) ν ⊥) 0)) (↓ᶻ ξ) (↓ᶻ η))
 legendre ∶ ℤ → ℕ → ℤ      ⍝ the Legendre symbol (a/p) ∈ {−1, 0, 1} for an odd prime p (computed as the Jacobi symbol, which it is for any odd p)
-legendre ≔ jacobi
+legendre ξ η ≔ ((∧ (isprime η) (≻ η 1100)) (jacobi ξ η) (errᴷ (⧺ "the Legendre symbol needs an odd prime number, and " (⧺ (prᴷ natᴷ ⊤ η) " is none (jacobi takes every odd number)"))))
 ⍝ Kronecker: (a/0) = [|a| = 1], (a/−1) = −1 for a < 0, (a/2) = 0 for even a, −1 for a ≡ ±3 mod 8, 1 otherwise
 kronecker ∶ ℤ → ℤ → ℤ      ⍝ the Kronecker symbol (a/n), the extension of the Jacobi symbol to every integer n
 kronecker ξ η ≔ ((θ ν ↦ ((∅ᶻ ν) ((eqz_nt (absᶻ θ) (◀ 1)) 1 0) ((ψ ↦ ((ϰ ↦ ((∧ (¬ (∅ (◀ ψ))) (¬ (⌃ θ))) 0 (⊠ ϰ (jac_nt (mod_nt θ (▶ ψ)) (▶ ψ) (∧ (odd_nt (◀ ψ)) (m35_nt θ)))))) ((∧ (lt_nt ν ⊥) (lt_nt θ ⊥)) 11101 1))) (v2_nt (absᶻ ν))))) (↓ᶻ ξ) (↓ᶻ η))
@@ -352,7 +352,7 @@ drw_nt ∶ (α → 𝔇) → 𝔇 → 𝔏 α → 𝔏 α
 drw_nt κ ζ τ ≔ (τ (θ τ′ ↦ ((eqz_nt (κ θ) ζ) (drw_nt κ ζ τ′) τ)) ⊥)
 ⍝ the least element of a non-empty list of real integers
 mn_nt ∶ 𝔏 𝔇 → 𝔇
-mn_nt ξ ≔ (foldl (θ ι ↦ ((lt_nt ι θ) ι θ)) (hd ξ) (⌄ ξ))
+mn_nt ξ ≔ (foldl (θ ι ↦ ((lt_nt ι θ) ι θ)) (⌃ ξ) (⌄ ξ))
 ⍝ ---- discrete logarithm.  While g = gcd(a, n) > 1:  x = 0 if k ≡ b, else g | b is needed and k·aˣ ≡ b (mod n) becomes
 ⍝ (k·a/g)·aˣ⁻¹ ≡ b/g (mod n/g).  Then baby-step giant-step with s = ⌊√n⌋ + 1: the baby steps (b·a^q, q), q = 0 … s, and the giant
 ⍝ steps (k·a^(s·p), p), p = 1 … s, are sorted (merge sort, keeping the largest q and the least p of each value), and a merge of the two
@@ -399,7 +399,7 @@ primepi ∶ ℤ → ℕ      ⍝ π(n): the number of primes ≤ n (by the sieve
 primepi ξ ≔ (ℓ (prm_nt (↓ᶻ ξ)))
 ⍝ pₖ < k(ln k + ln ln k) ≤ 2k ln k < k·(L + 3) for k ≥ 6, L the number of digits of k
 nthprime ∶ ℕ → ℕ      ⍝ the k-th prime (nthprime(1) = 2; nthprime(0) = 0), by sieving up to k·(L + 3) (L = digits of k), a bound for pₖ
-nthprime ξ ≔ ((κ ↦ (up_nt ((∅ᶻ κ) ⊥ (hd (drop′ (⊟ᶻ κ (◀ 1)) (prm_nt ((lt_nt κ (◀ 111011100)) (◀ 100010001) (⊠ᶻ κ (⊞ᶻ (ul_nt (⊡ κ)) (◀ 1101)))))))))) (↓ᶻ ξ))
+nthprime ξ ≔ ((κ ↦ (up_nt ((∅ᶻ κ) ⊥ (⌃ (drop′ (⊟ᶻ κ (◀ 1)) (prm_nt ((lt_nt κ (◀ 111011100)) (◀ 100010001) (⊠ᶻ κ (⊞ᶻ (ul_nt (⊡ κ)) (◀ 1101)))))))))) (↓ᶻ ξ))
 ⍝ ---- Fibonacci and Lucas numbers by fast doubling on the bits of n:  F(2k) = F(k)(2F(k+1) − F(k)),  F(2k+1) = F(k)² + F(k+1)²
 fdb_nt ∶ 𝔏 𝔹 → 𝔓 𝔇 𝔇 → 𝔓 𝔇 𝔇
 fdb_nt β ψ ≔ (β (σ τ ↦ (fdb_nt τ ((φ ↦ (σ (⊗ (▶ φ) (⊞ᶻ (◀ φ) (▶ φ))) φ)) ((ϑ ϖ ↦ (⊗ (⊠ᶻ ϑ (⊟ᶻ (⊞ᶻ ϖ ϖ) ϑ)) (⊞ᶻ (⊠ᶻ ϑ ϑ) (⊠ᶻ ϖ ϖ)))) (◀ ψ) (▶ ψ))))) ψ)
@@ -419,9 +419,9 @@ catalan ξ ≔ (up_nt (÷ᶻ (↓ᶻ (choose (⊞ ξ ξ) ξ)) (⊞ᶻ (↓ᶻ ξ
 bsc_nt ∶ 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
 bsc_nt ξ ρ ≔ (∷ ξ (ρ (θ τ ↦ (bsc_nt (⊞ᶻ ξ θ) τ)) ⊥))
 brw_nt ∶ 𝔏 𝔹 → 𝔏 𝔇 → 𝔏 𝔇
-brw_nt υ ρ ≔ (υ (σ τ ↦ (brw_nt τ (bsc_nt (last ρ) ρ))) ρ)
+brw_nt υ ρ ≔ (υ (σ τ ↦ (brw_nt τ (bsc_nt (last₀ ρ) ρ))) ρ)
 bell ∶ ℕ → ℕ      ⍝ the Bell number Bₙ (set partitions of n elements), by the Bell triangle: O(n²) additions
-bell ξ ≔ (up_nt (hd (brw_nt (ud_nt (↓ᶻ ξ)) (∷ (◀ 1) ⊥))))
+bell ξ ≔ (up_nt (⌃ (brw_nt (ud_nt (↓ᶻ ξ)) (∷ (◀ 1) ⊥))))
 ⍝ rows of Stirling numbers: S(n+1, j) = j·S(n, j) + S(n, j−1);  s(n+1, j) = s(n, j−1) − n·s(n, j)
 ssr_nt ∶ 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔏 𝔇
 ssr_nt ι ρ π′ ≔ (ρ (θ τ ↦ (∷ (⊞ᶻ (⊠ᶻ ι θ) π′) (ssr_nt (⊞ᶻ ι (◀ 1)) τ θ))) (∷ π′ ⊥))
@@ -432,17 +432,17 @@ ssl_nt υ ρ ≔ (υ (σ τ ↦ (ssl_nt τ (ssr_nt ⊥ ρ ⊥))) ρ)
 sfl_nt ∶ 𝔏 𝔹 → 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
 sfl_nt υ ν ρ ≔ (υ (σ τ ↦ (sfl_nt τ (⊞ᶻ ν (◀ 1)) (sfr_nt ν ρ ⊥))) ρ)
 stirling₁ ∶ ℕ → ℕ → ℤ      ⍝ the signed Stirling number of the first kind s(n, k) (coefficient of xᵏ in x(x−1)…(x−n+1)), by rows: O(n·k)
-stirling₁ ξ η ≔ (up_nt (hd (drop′ (↓ᶻ η) (sfl_nt (ud_nt (↓ᶻ ξ)) ⊥ (∷ (◀ 1) ⊥)))))
+stirling₁ ξ η ≔ (up_nt (⌃ (drop′ (↓ᶻ η) (sfl_nt (ud_nt (↓ᶻ ξ)) ⊥ (∷ (◀ 1) ⊥)))))
 stirling₂ ∶ ℕ → ℕ → ℕ      ⍝ the Stirling number of the second kind S(n, k) (partitions of n elements into k blocks), by rows: O(n·k)
-stirling₂ ξ η ≔ (up_nt (hd (drop′ (↓ᶻ η) (ssl_nt (ud_nt (↓ᶻ ξ)) (∷ (◀ 1) ⊥)))))
+stirling₂ ξ η ≔ (up_nt (⌃ (drop′ (↓ᶻ η) (ssl_nt (ud_nt (↓ᶻ ξ)) (∷ (◀ 1) ⊥)))))
 ⍝ partitions: p(m) = Σₖ₌₁ (−1)ᵏ⁺¹ (p(m − k(3k−1)/2) + p(m − k(3k+1)/2)), read off the list ρ = p(m−1), p(m−2), …, p(0):
 ⍝ the generalised pentagonal numbers 1, 2, 5, 7, 12, 15, … are reached by dropping k − 1 … alternately k and 2k + 1 elements.
 pps_nt ∶ 𝔏 𝔇 → 𝔇 → 𝔹 → 𝔇
-pps_nt ρ κ ς ≔ ((∅ ρ) ⊥ ((ρ′ ↦ ((ϑ ↦ ((ϖ ↦ (ς (⊞ᶻ ϑ ϖ) (⊟ᶻ ϖ ϑ))) (pps_nt (drop′ (⊞ᶻ (⊞ᶻ κ κ) (◀ 1)) ρ′) (⊞ᶻ κ (◀ 1)) (¬ ς)))) (⊞ᶻ (hd ρ) (hd ρ′)))) (drop′ κ ρ)))
+pps_nt ρ κ ς ≔ ((∅ ρ) ⊥ ((ρ′ ↦ ((ϑ ↦ ((ϖ ↦ (ς (⊞ᶻ ϑ ϖ) (⊟ᶻ ϖ ϑ))) (pps_nt (drop′ (⊞ᶻ (⊞ᶻ κ κ) (◀ 1)) ρ′) (⊞ᶻ κ (◀ 1)) (¬ ς)))) (⊞ᶻ (⌃ ρ) (⌃ ρ′)))) (drop′ κ ρ)))
 ppl_nt ∶ 𝔏 𝔹 → 𝔏 𝔇 → 𝔏 𝔇
 ppl_nt υ ρ ≔ (υ (σ τ ↦ (ppl_nt τ (∷ (pps_nt ρ (◀ 1) ⊤) ρ))) ρ)
 partitions ∶ ℕ → ℕ      ⍝ the partition number p(n), by Euler's pentagonal number recurrence: O(n^1.5) additions
-partitions ξ ≔ (up_nt (hd (ppl_nt (ud_nt (↓ᶻ ξ)) (∷ (◀ 1) ⊥))))
+partitions ξ ≔ (up_nt (⌃ (ppl_nt (ud_nt (↓ᶻ ξ)) (∷ (◀ 1) ⊥))))
 ⍝ ---- Bernoulli numbers from the tangent numbers T₁ … Tₘ (integers, Brent–Harvey / Knuth–Buckholtz):  Tₖ ← (k−1)!;  then for k = 2 … m,
 ⍝ j = k … m:  Tⱼ ← (j−k)·Tⱼ₋₁ + (j−k+2)·Tⱼ.   B₂ₘ = (−1)ᵐ⁻¹·2m·Tₘ / (4ᵐ(4ᵐ − 1)),  ζ(2m)/π²ᵐ = Tₘ / (2(4ᵐ − 1)(2m − 1)!).
 fls_nt ∶ 𝔇 → 𝔇 → 𝔇 → 𝔏 𝔇
@@ -450,10 +450,10 @@ fls_nt φ κ μ ≔ ((lt_nt κ μ) (∷ φ (fls_nt (⊠ᶻ φ (⊞ᶻ κ (◀ 1)
 tsc_nt ∶ 𝔏 𝔇 → 𝔇 → 𝔇 → 𝔏 𝔇
 tsc_nt ρ π′ ι ≔ (ρ (θ τ ↦ ((η ↦ (∷ η (tsc_nt τ η (⊞ᶻ ι (◀ 1))))) (⊞ᶻ (⊠ᶻ ι π′) (⊠ᶻ (⊞ᶻ ι (◀ 1100)) θ)))) ⊥)
 tg_nt ∶ 𝔇 → 𝔏 𝔇 → 𝔇
-tg_nt π′ ρ ≔ (ρ (θ τ ↦ ((ρ′ ↦ ((∅ (⌄ ρ′)) (hd ρ′) (tg_nt (hd ρ′) (⌄ ρ′)))) (tsc_nt ρ π′ ⊥))) π′)
+tg_nt π′ ρ ≔ (ρ (θ τ ↦ ((ρ′ ↦ ((∅ (⌄ ρ′)) (⌃ ρ′) (tg_nt (⌃ ρ′) (⌄ ρ′)))) (tsc_nt ρ π′ ⊥))) π′)
 ⍝ the tangent number Tₘ (m ≥ 1)
 tan_nt ∶ 𝔇 → 𝔇
-tan_nt μ ≔ ((ρ ↦ (tg_nt (hd ρ) (⌄ ρ))) (fls_nt (◀ 1) ⊥ μ))
+tan_nt μ ≔ ((ρ ↦ (tg_nt (⌃ ρ) (⌄ ρ))) (fls_nt (◀ 1) ⊥ μ))
 ⍝ 4ᵐ
 p4_nt ∶ 𝔇 → 𝔇
 p4_nt μ ≔ ((∅ᶻ μ) (◀ 1) (⁴ᶻ (p4_nt (⊟ᶻ μ (◀ 1)))))
@@ -508,7 +508,7 @@ cfsqrt ∶ ℕ → 𝔓 ℕ (𝔏 ℕ)      ⍝ √n = [a₀; a₁, …, aᵣ, a
 cfsqrt ξ ≔ ((ψ ↦ (⊗ (up_nt (◀ ψ)) (⫶ up_nt (▶ ψ)))) (cfq_nt (↓ᶻ ξ)))
 ⍝ the fundamental solution is the convergent number r − 1 (r even) or 2r − 1 (r odd) of √D, r the length of the period
 pell ∶ ℕ → 𝔓 ℕ ℕ      ⍝ the fundamental solution (x, y), y > 0 least, of x² − D·y² = 1, from the continued fraction of √D; (1, 0) when D is 0 or a square
-pell ξ ≔ ((ψ ↦ ((∅ (▶ ψ)) (⊗ 1 0) ((φ ↦ (⊗ (up_nt (◀ φ)) (up_nt (▶ φ)))) (hd (drop′ ((odd_nt (▶ ψ)) (⊟ᶻ (⊞ᶻ (ul_nt (▶ ψ)) (ul_nt (▶ ψ))) (◀ 1)) (⊟ᶻ (ul_nt (▶ ψ)) (◀ 1))) (cvp_nt (∷ (◀ ψ) (⧺ (▶ ψ) (▶ ψ))) (◀ 1) ⊥ ⊥ (◀ 1))))))) (cfq_nt (↓ᶻ ξ)))
+pell ξ ≔ ((ψ ↦ ((∅ (▶ ψ)) (⊗ 1 0) ((φ ↦ (⊗ (up_nt (◀ φ)) (up_nt (▶ φ)))) (⌃ (drop′ ((odd_nt (▶ ψ)) (⊟ᶻ (⊞ᶻ (ul_nt (▶ ψ)) (ul_nt (▶ ψ))) (◀ 1)) (⊟ᶻ (ul_nt (▶ ψ)) (◀ 1))) (cvp_nt (∷ (◀ ψ) (⧺ (▶ ψ) (▶ ψ))) (◀ 1) ⊥ ⊥ (◀ 1))))))) (cfq_nt (↓ᶻ ξ)))
 ⍝ ---- Gaussian integers.  The prime 1 + i is the base up to a unit (b = i·(1 + i)), so its exponent in z is the number of trailing zero
 ⍝ digits.  The other Gaussian primes lie over the odd primes p | N(z): p itself when p ≡ 3 (mod 4), and π = gcd(p, t + i), π̄ when
 ⍝ p ≡ 1 (mod 4), t² ≡ −1 (t = z^((p−1)/4) for the least non-residue z).  Primes are normalised to Re > 0, Im ≥ 0 (⌜ᶻ) and listed by
@@ -596,7 +596,7 @@ gpm_nt ∶ 𝔇 → 𝔏 𝔇
 gpm_nt μ ≔ ((eqz_nt μ (◀ 1100)) (∷ (◀ 1110) ⊥) ((ispr_nt μ) ((m3_nt μ) ⊥ ((ϑ ↦ ((ϖ ↦ ((lt_nt (ℑᶻ ϑ) (ℑᶻ ϖ)) (∷ ϑ (∷ ϖ ⊥)) (∷ ϖ (∷ ϑ ⊥)))) (⌜ᶻ (∗ᶻ ϑ)))) (gpi_nt μ))) ((ρ ↦ ((∧ (eqz_nt (⊠ᶻ ρ ρ) μ) (gp3_nt ρ)) (∷ ρ ⊥) ⊥)) (√ᶻ μ))))
 ⍝ the first Gaussian prime of norm ≥ μ, after imaginary part ι when ς (at the norm μ itself)
 ngp_nt ∶ 𝔇 → 𝔇 → 𝔹 → 𝔇
-ngp_nt μ ι ς ≔ ((ψ ↦ ((∅ ψ) (ngp_nt (⊞ᶻ μ (◀ 1)) ι ⊥) (hd ψ))) (filter (ζ ↦ (∨ (¬ ς) (lt_nt ι (ℑᶻ ζ)))) (gpm_nt μ)))
+ngp_nt μ ι ς ≔ ((ψ ↦ ((∅ ψ) (ngp_nt (⊞ᶻ μ (◀ 1)) ι ⊥) (⌃ ψ))) (filter (ζ ↦ (∨ (¬ ς) (lt_nt ι (ℑᶻ ζ)))) (gpm_nt μ)))
 nextgaussprime ∶ ℤ[i] → ℤ[i]      ⍝ the next Gaussian prime after z in the order of gaussprimes: the normalised (Re > 0, Im ≥ 0) π with (N(π), Im π) > (N(z), Im z) least
 nextgaussprime ξ ≔ ((ζ ↦ (up_nt (ngp_nt (nz_nt ζ) (ℑᶻ ζ) ⊤))) (↓ᶻ ξ))
 isgausspower ∶ ℤ[i] → 𝔹      ⍝ z = wᵏ for a Gaussian integer w and some k ≥ 2 (true for 0 and the units): with z = u·Π πᵉ, g = gcd of the e has an odd prime factor, or g is even and u = ±1

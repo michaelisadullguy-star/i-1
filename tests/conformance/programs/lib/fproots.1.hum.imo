@@ -1,1 +1,1 @@
-main in List(\NN) := fproots(12, [9, -2, 6])
+main in List(\NN) := fproots(7, [9, -2, 6])

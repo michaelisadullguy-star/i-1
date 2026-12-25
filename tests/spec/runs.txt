@@ -1,0 +1,238 @@
+$ ok.hum.imo
+5
+[0]
+$ ok.hum.imo --verdict
+5
+certified: T
+[0]
+$ ok.hum.imo --strict
+5
+[0]
+$ ok.hum.imo --verdict --strict
+5
+certified: T
+[0]
+$ ok.hum.imo --out bin
+111010001
+[0]
+$ ok.hum.imo --out text
+error: --out text prints a text; main is of class ℕ, which is not a class of texts
+[1]
+$ ok.hum.imo --n 3
+5
+[0]
+$ und.hum.imo
+[0]
+$ und.hum.imo --verdict
+certified: undefined
+[0]
+$ und.hum.imo --strict
+uncertified
+[1]
+$ und.hum.imo --verdict --strict
+certified: undefined
+uncertified
+[1]
+$ und.hum.imo --out bin
+[0]
+$ und.hum.imo --out text
+error: --out text prints a text; main is of class ℕ, which is not a class of texts
+[1]
+$ und.hum.imo --n 3
+[0]
+$ err.hum.imo
+5 is not an element of {1, 2, 3}
+[1]
+$ err.hum.imo --verdict
+5 is not an element of {1, 2, 3}
+[1]
+$ err.hum.imo --strict
+5 is not an element of {1, 2, 3}
+[1]
+$ err.hum.imo --verdict --strict
+5 is not an element of {1, 2, 3}
+[1]
+$ err.hum.imo --out bin
+5 is not an element of {1, 2, 3}
+[1]
+$ err.hum.imo --out text
+error: --out text prints a text; main is of class ℕ, which is not a class of texts
+[1]
+$ err.hum.imo --n 3
+5 is not an element of {1, 2, 3}
+[1]
+$ str.hum.imo
+a
+b[0]
+$ str.hum.imo --verdict
+a
+bcertified: T
+[0]
+$ str.hum.imo --strict
+a
+b[0]
+$ str.hum.imo --verdict --strict
+a
+bcertified: T
+[0]
+$ str.hum.imo --out bin
+1110111010001110011000000000000010000000000000001110011011100110000000000000000011101110000001100
+[0]
+$ str.hum.imo --out text
+a
+b[0]
+$ str.hum.imo --n 3
+a
+b[0]
+$ real.hum.imo
+181/128   -- element 10 of the stream, ≈ 1.414062500000
+[0]
+$ real.hum.imo --verdict
+181/128   -- element 10 of the stream, ≈ 1.414062500000
+certified: T
+[0]
+$ real.hum.imo --strict
+181/128   -- element 10 of the stream, ≈ 1.414062500000
+[0]
+$ real.hum.imo --verdict --strict
+181/128   -- element 10 of the stream, ≈ 1.414062500000
+certified: T
+[0]
+$ real.hum.imo --out bin
+1110100001000000000101000100000001
+[0]
+$ real.hum.imo --out text
+error: --out text prints a text; main is of class ℝ, which is not a class of texts
+[1]
+$ real.hum.imo --n 3
+11/8   -- element 3 of the stream, ≈ 1.375000000000
+[0]
+$ unk.hum.imo
+x unknown
+[1]
+$ unk.hum.imo --verdict
+x unknown
+[1]
+$ unk.hum.imo --strict
+x unknown
+[1]
+$ unk.hum.imo --verdict --strict
+x unknown
+[1]
+$ unk.hum.imo --out bin
+x unknown
+[1]
+$ unk.hum.imo --out text
+error: --out text prints a text; main is of class ℕ, which is not a class of texts
+[1]
+$ unk.hum.imo --n 3
+x unknown
+[1]
+$ par.hum.imo
+main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℝ
+[1]
+$ par.hum.imo --verdict
+main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℝ
+[1]
+$ par.hum.imo --strict
+main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℝ
+[1]
+$ par.hum.imo --verdict --strict
+main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℝ
+[1]
+$ par.hum.imo --out bin
+main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℝ
+[1]
+$ par.hum.imo --out text
+main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℝ
+[1]
+$ par.hum.imo --n 3
+main: its value needs the free parameter x, which has no value: a main about a free parameter is a statement (class Prop), not a ℝ
+[1]
+$ loop.hum.imo --steps 10000
+halted: the step bound was reached; the run has no result
+[4]
+$ loop.hum.imo --timeout 1
+halted: the time bound of 1 s was reached; the run has no result
+[4]
+$ ok.hum.imo --steps 100000 --verdict
+5
+certified: T
+[0]
+$ ok.hum.imo --out foo
+--out takes one of bin, spec, hum, text
+[2]
+$ ok.hum.imo --n
+--n takes a natural number
+[2]
+$ ok.hum.imo --n x
+--n takes a natural number
+[2]
+$ ok.hum.imo --steps -1
+--steps takes a natural number
+[2]
+$ ok.hum.imo --timeout nan
+--timeout takes a number of seconds
+[2]
+$ grounded.hum.imo --verdict --steps 3000000
+1 < x and n == 0
+certified: T
+[0]
+$ grounded_wrong.hum.imo --verdict --steps 3000000
+Theta: axiom 1 of the package primes is false
+[1]
+$ formal.hum.imo --verdict --steps 3000000
+p or not p or not q
+certified: T
+[0]
+$ formal_cast.hum.imo --verdict --steps 3000000
+main: Phi is a formal system, so the class of the result is (Rel Ω), not Ω
+[1]
+$ system_d1.hum.imo --verdict --steps 3000000
+x1 == -2 or x1 == 2
+certified: T
+[0]
+$ formal_pair.hum.imo --verdict --steps 3000000
+main: the body has class (Rel (𝔓 Verdict Verdict)) but Verdict was declared
+[1]
+$ formal_alternatives.hum.imo --verdict --steps 3000000
+[not p, q]
+certified: T
+[0]
+$ formal_absolute.hum.imo --verdict --steps 3000000
+[not p, q]
+certified: U
+[0]
+$ formal_core.hum.imo --verdict --steps 3000000
+Phi: the package z requires core, which is not in the system
+[1]
+$ system_t1.hum.imo --verdict --steps 3000000
+490201740
+certified: T
+[0]
+$ system_t2.hum.imo --verdict --steps 3000000
+x == 3
+certified: T
+[0]
+$ system_t3.hum.imo --verdict --steps 3000000
+[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59]
+certified: T
+[0]
+$ system_t4.hum.imo --verdict --steps 3000000
+ollehcertified: T
+[0]
+$ system_t5.hum.imo --verdict --steps 3000000
+halted: the step bound was reached; the run has no result
+[4]
+$ notation_old.hum.imo
+notation_old.hum.imo is written for the notation 1, in which != is the inequality; now /= is the inequality and != compares the codes: write /= for !=, then say @notation 2
+[1]
+$ notation_new.hum.imo
+[false, true]
+[0]
+$ notation_other.hum.imo
+notation_other.hum.imo: @notation takes 1 or 2, not 3
+[1]
+$ comments.hum.imo
+["(", "a -- b", "say \"(\" -- twice", "]", "\""]
+[0]

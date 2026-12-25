@@ -1,0 +1,143 @@
+# statements about the values of every class (T25, T26)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+Prop ## [x,2] == [1,2] ## x == 1 ## ## x in \ZZ := sym "x"
+Prop ## s == "a" ## s == "a" ## ## s in String := sym "s"
+Prop ## s == "a" and s == "b" ## false ## ## s in String := sym "s"
+Prop ## s == t and t == "a" ## s == "a" and t == "a" ## ## s in String := sym "s";;t in String := sym "t"
+Prop ## s == t and s /= t ## false ## ## s in String := sym "s";;t in String := sym "t"
+Prop ## s == "a" or s /= "a" ## true ## ## s in String := sym "s"
+Prop ## forall w in String . w == w ## true ## ## 
+Prop ## exists w in String . w /= s and w /= "b" ## true ## ## s in String := sym "s"
+Prop ## c == 'a' ## c == 'a' ## ## c in Char := sym "c"
+Prop ## c <= 'z' ## ord(c) <= 122 ## ## c in Char := sym "c";;z in Zmod(5) := sym "z"
+Prop ## ord(c) == 97 ## ord(c) == 97 ## ## c in Char := sym "c"
+Prop ## b == true ## b ## ## b in Bool := sym "b"
+Prop ## z == (zmod(3) in Zmod(5)) ## z == zmod(3) ## ## z in Zmod(5) := sym "z"
+Prop ## z*z == (zmod(4) in Zmod(5)) ## z == zmod(2) or z == zmod(3) ## ## z in Zmod(5) := sym "z"
+Prop ## l == [1,2] ## l == [1, 2] ## ## l in List(\NN) := sym "l"
+Prop ## concat([l, [1]]) == [2,1] ## concat([l, [1]]) == [2, 1] ## ## l in List(\NN) := sym "l"
+Prop ## exists n in \NN . n == 3 and isprime(n) ## true ## ## n in \NN := sym "n"
+Prop ## gcd(x,6) == 2 ## gcd(x, 6) == 2 ## ## x in \ZZ := sym "x"
+Prop ## x == 4 and gcd(x,6) == 2 ## x == 4 ## ## x in \ZZ := sym "x"
+Prop ## if(x == 0, 1, 2) == 1 ## x == 0 ## ## x in \ZZ := sym "x"
+Prop ## if(x == 0, x, 2) == x ## x == 0 or x == 2 ## ## x in \ZZ := sym "x"
+Prop ## member(s, {"a","b"}) ## s == "a" or s == "b" ## ## s in String := sym "s"
+Prop ## member(s, {w in String | w == "a" or w == t}) ## s == "a" or s == t ## ## s in String := sym "s";;t in String := sym "t"
+Cls(String) ## {w in String | w == "a" or w == "b"} ## {"a", "b"} ## ## 
+Cls(String) ## {w in String | w == s} ## {w in String | w == s} ## ## s in String := sym "s"
+Cls(Bool) ## {true} ## {true} ## ## 
+Cls(Char) ## {'a','b'} ## {'a', 'b'} ## ## b in Bool := sym "b"
+Prop ## pair(x, s) == pair(1, "a") ## x == 1 and s == "a" ## ## x in \ZZ := sym "x";;s in String := sym "s"
+Prop ## length(s) == 3 and s == "abc" ## s == "abc" ## ## s in String := sym "s"
+Prop ## s == "abc" and length(s) == 4 ## false ## ## s in String := sym "s"
+Prop ## z*w == (zmod(1) in Zmod(5)) ## z*w == zmod(1) ## ## z in Zmod(5) := sym "z";;w in Zmod(5) := sym "w"
+Prop ## z == w or z /= w ## true ## ## z in Zmod(5) := sym "z";;w in Zmod(5) := sym "w"
+Prop ## if(x == 0, 1, x) == y ## (x /= 0 and x - y == 0) or (x == 0 and y == 1) ## ## x in \ZZ := sym "x";;y in \ZZ := sym "y"
+Prop ## abs(if(x < 0, -x, x)) == 3 ## (x <= -1 and abs(-x) == 3) or (0 <= x and abs(x) == 3) ## ## x in \ZZ := sym "x"
+Prop ## P or not P ## true ## ## P in Prop := sym "P"
+Prop ## P and Q implies P ## true ## ## P in Prop := sym "P";;Q in Prop := sym "Q"
+Prop ## P iff Q ## (P and Q) or (not P and not Q) ## ## P in Prop := sym "P";;Q in Prop := sym "Q"
+Prop ## f(x) == f(x) ## f(x) == f(x) ## ## x in \ZZ := sym "x";;f in \ZZ -> \ZZ := sym "f"
+Prop ## f(x) == 3 ## f(x) == 3 ## ## x in \ZZ := sym "x";;f in \ZZ -> \ZZ := sym "f"
+Prop ## f(1) == 3 ## f(1) == 3 ## ## f in \ZZ -> \ZZ := sym "f"
+Prop ## member(3, A) ## member(3, A) ## ## A in Set(\NN) := sym "A"
+Prop ## fst(q) == 1 ## fst(q) == 1 ## ## q in Pair(\NN, String) := sym "q"
+Prop ## l == [x, 1] ## l == [x, 1] ## ## x in \ZZ := sym "x";;l in List(\NN) := sym "l"
+Prop ## forall z in Zmod(5) . z*z*z*z*z == z ## true ## ## z in Zmod(5) := sym "z"
+Prop ## exists z in Zmod(5) . z*z == (zmod(2) in Zmod(5)) ## false ## ## z in Zmod(5) := sym "z"
+Prop ## exists s in String . length(s) == 1 ## true ## ## s in String := sym "s"
+Cls(Zmod(5)) ## {k in Zmod(5) | k*k == zmod(4)} ## {zmod(2), zmod(3)} ## ## 
+Cls(\NN) ## {k in \NN | k < 20 and isprime(k)} ## {k in \NN | k <= 19 and isprime(k)} ## ## 
+Verdict ## exists n in \NN . n == 3 and isprime(n) ## true ## ## n in \NN := sym "n"
+Prop ## x == 1 or x == 1 and isprime(x) ## x == 1 ## ## x in \ZZ := sym "x"
+Prop ## q == pair(1, "") ## q == pair(1, "") ## ## q in Pair(\NN, String) := sym "q"
+Prop ## p == pair(1, 1) ## p == pair(1, 1) ## ## p in Pair(\NN, \NN) := sym "p"
+Prop ## p == pair(0, 1) ## p == pair(0, 1) ## ## p in Pair(\NN, \NN) := sym "p"
+Prop ## f(x) == x ## f(x) == x ## ## x in \ZZ := sym "x";;f in \ZZ -> \ZZ := sym "f"
+Prop ## if(x == 0, 1, 2) == 1 and x >= 0 ## x == 0 ## ## x in \ZZ := sym "x"
+Prop ## f(x) == 3 or f(x) /= 3 ## true ## ## x in \ZZ := sym "x";;f in \ZZ -> \ZZ := sym "f"
+Prop ## forall x in \ZZ . f(x) == f(x) ## forall x in \ZZ . f(x) == f(x) ## ## x in \ZZ := sym "x";;f in \ZZ -> \ZZ := sym "f"
+Prop ## x == 1 and f(x) == f(1) ## x == 1 and f(1) == f(1) ## ## x in \ZZ := sym "x";;f in \ZZ -> \ZZ := sym "f"
+Prop ## x^2 == 6 ## x == -sqrt(6) or x == sqrt(6) ## ## x in \RR := sym "x"
+Prop ## s ## x == -sqrt(6) or x == sqrt(6) ## ## x in \RR := sym "x";;s in Prop := x^2 == 6
+Prop ## x == sqrt(6) ## x == sqrt(6) ## ## x in \RR := sym "x"
+Prop ## x == -sqrt(6) ## x == -sqrt(6) ## ## x in \RR := sym "x"
+Prop ## x == sqrt(6) and x > 0 ## x == sqrt(6) and 0 < x ## ## x in \RR := sym "x"
+List(Prop) ## alternatives(x == 6 or x == 7) ## [x == 6, x == 7] ## ## x in \RR := sym "x"
+List(Prop) ## alternatives(x == sqrt(6)) ## [x == sqrt(6)] ## ## x in \RR := sym "x"
+Pair(Verdict, Verdict) ## verdict_pair(x == sqrt(6)) ## pair(false, true) ## ## x in \RR := sym "x"
+Pair(Verdict, Verdict) ## verdict_pair(x == 6) ## pair(false, true) ## ## x in \RR := sym "x"
+Pair(Verdict, Verdict) ## verdict_pair(x^2 == 6) ## pair(false, true) ## ## x in \RR := sym "x"
+Verdict ## forall s in (set_modulus({s in String | s == "a" or s == "b"}, 200)) . s /= "c" ## true ## ## 
+Dset(String) ## set_modulus({s in String | s == "a" or s == "b"}, 200) ## {"a", "b"} ## ## 
+Verdict ## member("a", set_modulus({s in String | s == "a" or s == "b"}, 200)) ## true ## ## 
+Verdict ## set_within({x in Zmod(5) | x == zmod(2)}, 200) <= {x in Zmod(5) | x + x == zmod(4)} ## true ## ## 
+Prop ## set_within({x in Zmod(5) | x == zmod(2)}, 200) <= {x in Zmod(5) | x + x == zmod(4)} ## true ## ## 
+Prop ## member(t, set_modulus({s in String | s == "a" or s == "b"}, 200)) ## member(t, set_modulus({s in String | s == "a" or s == "b"}, 200)) ## ## t in String := sym "t"
+Prop ## member(t, set_modulus({s in String | length(s) == 1}, 200)) ## member(t, set_modulus({s in String | length(s) == 1}, 200)) ## ## t in String := sym "t"
+Prop ## member("ab", set_modulus({s in String | length(s) == 1}, 200)) or t == "a" ## t == "a" ## ## t in String := sym "t"
+Prop ## member(t, union({s in String | length(s) == 1}, {"abc"})) ## t == "abc" or length(t) == 1 ## ## t in String := sym "t"
+Prop ## member(t, inter({s in String | length(s) == 1}, {"a", "bc"})) ## t == "a" ## ## t in String := sym "t"
+Cls(String) ## union({"a"}, {s in String | s == t}) ## {s in String | s == "a" or s == t} ## ## t in String := sym "t"
+Prop ## forall w in {"a", "b"} . w /= t ## t /= "a" and t /= "b" ## ## t in String := sym "t"
+Prop ## exists w in ["a", "b"] . w == t ## t == "a" or t == "b" ## ## t in String := sym "t"
+Verdict ## forall w in {"a", "b"} . length(w) == 1 ## true ## ## 
+Prop ## forall w in String . member(w, {"a"}) implies length(w) == 1 ## true ## ## 
+Cls(String) ## union({"a"}, {s in String | s == "b"}) ## {"a", "b"} ## ## 
+Prop ## exists w in {"a", "b"} . w == t ## t == "a" or t == "b" ## ## t in String := sym "t"
+Prop ## exists w in {s in String | length(s) == 1} . w == t ## length(t) == 1 ## ## t in String := sym "t"
+Prop ## forall w in {s in String | s == "q"} . w == t ## t == "q" ## ## t in String := sym "t"
+Prop ## forall w in {"a", "b"} . exists v in {"a", "c"} . v == w or v == t ## t == "a" or t == "c" ## ## t in String := sym "t"
+Verdict ## {"a"} <= {s in String | length(s) == 1} ## true ## ## 
+Prop ## {"a"} <= {s in String | length(s) == x} ## x == 1 ## ## x in \ZZ := sym "x"
+Prop ## {t} == {"a"} ## t == "a" ## ## t in String := sym "t"
+Prop ## {t, u} == {"a", "b"} ## (t == "a" or t == "b") and (t == "a" or u == "a") and (t == "b" or u == "b") and (u == "a" or u == "b") ## ## t in String := sym "t";;u in String := sym "u"
+Prop ## {t} <= {"a", "b"} ## t == "a" or t == "b" ## ## t in String := sym "t"
+Cls(String) ## {t, "a"} ## {t, "a"} ## ## t in String := sym "t"
+Prop ## {s in String | s == t} == {s in String | s == "a"} ## t == "a" ## ## t in String := sym "t"
+Prop ## length(t) >= 0 ## length(t) >= 0 ## ## t in String := sym "t"
+Prop ## {t} == {u} ## t == u ## ## t in String := sym "t";;u in String := sym "u"
+Prop ## {t, "a"} <= {s in String | length(s) == 1} ## length(t) == 1 ## ## t in String := sym "t"
+Cls(String) ## union({t}, inter({"a", "bc"}, {s in String | length(s) == 1})) ## {t, "a"} ## ## t in String := sym "t"
+Cls(String) ## setminus({"a", "bc"}, {"a"}) ## {"bc"} ## ## 
+Cls(String) ## {v in String | length(v) == 1 and v /= t} ## {v in String | length(v) == 1 and v /= t} ## ## t in String := sym "t"
+Prop ## {x} == {1} ## x == 1 ## ## x in \ZZ := sym "x"
+Prop ## {x, y} == {1, 2} ## (1 <= x and x <= 2) and (x == 1 or y == 1) and (x == 2 or y == 2) and 1 <= y and y <= 2 ## ## x in \ZZ := sym "x";;y in \ZZ := sym "y"
+Prop ## {x, y} <= {1, 2} ## (1 <= x and x <= 2) and 1 <= y and y <= 2 ## ## x in \ZZ := sym "x";;y in \ZZ := sym "y"
+Prop ## {x} == {k in \ZZ | k == 1} ## x == 1 ## ## x in \ZZ := sym "x"
+Prop ## {k in \ZZ | k == x} == {1} ## x == 1 ## ## x in \ZZ := sym "x"
+Cls(\ZZ) ## {x, 1} ## {x, 1} ## ## x in \ZZ := sym "x"
+Cls(\ZZ) ## {k in \ZZ | k == x or k == 1} ## {k in \ZZ | k == 1 or k - x == 0} ## ## x in \ZZ := sym "x"
+Cls(\ZZ) ## {k in \ZZ | gcd(k,6) == 2 or k == x} ## {k in \ZZ | k - x == 0 or gcd(k, 6) == 2} ## ## x in \ZZ := sym "x"
+Prop ## 1 <= x and x <= 2 and (x == 1 or y == 1) and (x == 2 or y == 2) and 1 <= y and y <= 2 ## (1 <= x and x <= 2) and (x == 1 or y == 1) and (x == 2 or y == 2) and 1 <= y and y <= 2 ## ## x in \ZZ := sym "x";;y in \ZZ := sym "y"
+Prop ## (x == 1 or y == 1) and (x == 2 or y == 2) ## (x == 1 or y == 1) and (x == 2 or y == 2) ## ## x in \ZZ := sym "x";;y in \ZZ := sym "y"
+Prop ## (x == 1 or x == 2) and (y == 1 or y == 2) and (x == 1 or y == 1) and (x == 2 or y == 2) ## (1 <= x and x <= 2) and (x == 1 or y == 1) and (x == 2 or y == 2) and 1 <= y and y <= 2 ## ## x in \ZZ := sym "x";;y in \ZZ := sym "y"
+Prop ## forall s in String . length(s) >= 0 ## forall s in String . 0 <= length(s)
+Prop ## (n == 3) == (n == 3) ## true ## ## n in \NN := sym "n"
+Verdict ## ((1 == 1) in Prop) == ((2 == 2) in Prop) ## true
+Verdict ## ((1 == 1) in Verdict) == ((2 == 2) in Verdict) ## true
+Verdict ## (1 == 1) == (2 == 2) ## true
+Verdict ## (1 == 1) != (2 == 2) ## true
+Prop ## P == Q ## true ## ## n in \NN := sym "n";;P in Prop := n > 3;;Q in Prop := 4 <= n
+Verdict ## P == Q ## true ## ## n in \NN := sym "n";;P in Prop := n > 3;;Q in Prop := 4 <= n
+Verdict ## P != Q ## true ## ## n in \NN := sym "n";;P in Prop := n > 3;;Q in Prop := 4 <= n
+Set(Prop) ## {P, Q} ## {4 <= n} ## ## n in \NN := sym "n";;P in Prop := n > 3;;Q in Prop := 4 <= n
+Prop ## P and Q ## 4 <= n ## ## n in \NN := sym "n";;P in Prop := n > 3;;Q in Prop := 4 <= n
+Prop ## P == Q ## n <= 3 or 6 <= n ## ## n in \NN := sym "n";;P in Prop := n > 3;;Q in Prop := n > 5
+Prop ## P /= Q ## 4 <= n and n <= 5 ## ## n in \NN := sym "n";;P in Prop := n > 3;;Q in Prop := n > 5
+Prop ## (n > 3) == true ## 4 <= n ## ## n in \NN := sym "n"
+Prop ## (n > 3) == is_even(4) ## main: undeclared symbol is_even [1] ## ## n in \NN := sym "n"
+Prop ## (n > 3) == member(2, {1, 2}) ## 4 <= n ## ## n in \NN := sym "n"
+Prop ## (n > 3) == ((3 > 2) in Verdict) ## 4 <= n ## ## n in \NN := sym "n"
+Prop ## (sqrt(2) < 3) == (1 < 2) ## true
+Bool ## (1 < 2) == (2 < 1) ## false
+Prop ## (n > 3) /= true ## n <= 3 ## ## n in \NN := sym "n"
+List(Prop) ## [x == 2, to_Hour(27) == to_Hour(3), false] ## [x == 2, true, false] ## ## class Hour from \NN := quotient(n in \NN |-> n mod 24);;x in \RR := sym "x"
+List(Verdict) ## [1 == 2, to_Hour(27) == to_Hour(3)] ## [false, true] ## ## class Hour from \NN := quotient(n in \NN |-> n mod 24)
+List(Verdict) ## [x == 2, 1 == 1, exists k in \NN within 9 . k == 40] ## [undetermined, true, undetermined] ## ## x in \RR := sym "x"
+List(Prop) ## [exists k in \NN within 9 . k == 40, true] ## [exists x in \NN within 9 . x == 40, true]
+# statements without a normal form of their own are atoms of the propositional calculus
+List(Prop) ## [member(1, s) or not member(1, s), member(1, s) and not member(1, s), not not member(1, s)] ## [true, false, member(1, s)] ##  ## s in Set(\NN) := sym "s";;f in \ZZ -> \ZZ := sym "f";;x in \ZZ := sym "x";;r in \RR := sym "r";;b in Bool := sym "b"
+List(Prop) ## [f(x) == 3 or not (f(x) == 3), (f(x) == 3) iff (f(x) == 3), (f(x) == 3 or b) and (f(x) == 3 or not b)] ## [true, true, f(x) == 3] ##  ## s in Set(\NN) := sym "s";;f in \ZZ -> \ZZ := sym "f";;x in \ZZ := sym "x";;r in \RR := sym "r";;b in Bool := sym "b"
+List(Prop) ## [exp(r) < r or exp(r) >= r, not (exp(r) < r), not (exp(r) == 1 and f(x) == 2), not (f(x) == 3 or b)] ## [true, r <= exp(r), exp(r) /= 1 or f(x) /= 2, not b and f(x) /= 3] ##  ## s in Set(\NN) := sym "s";;f in \ZZ -> \ZZ := sym "f";;x in \ZZ := sym "x";;r in \RR := sym "r";;b in Bool := sym "b"
+List(Prop) ## [((b implies member(1, s)) implies b) implies b, (b implies member(1, s)) iff (member(1, s) or not b), (b and member(1, s)) or (not b and member(1, s))] ## [true, true, member(1, s)] ##  ## s in Set(\NN) := sym "s";;f in \ZZ -> \ZZ := sym "f";;x in \ZZ := sym "x";;r in \RR := sym "r";;b in Bool := sym "b"

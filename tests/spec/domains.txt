@@ -1,0 +1,52 @@
+# factorisations, subspaces, ideals, distributions, ordinals, graphs, groups (T22, T24)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+Fact ## factorisation(5) ## factored(-i, [pair(1 + 2*i, 1), pair(2 + i, 1)])
+Fact ## factorisation(10) ## factored(-1, [pair(1 + i, 2), pair(1 + 2*i, 1), pair(2 + i, 1)])
+Fact ## fact_product(factorisation(5), factorisation(2)) ## factored(-1, [pair(1 + i, 2), pair(1 + 2*i, 1), pair(2 + i, 1)])
+\Z ## fact_value(factorisation(13)) ## 13
+Fact ## factorisation(0) ## !0 has no factorisation [1]
+Fact ## ? factorisation(5) in Fact ## factored(-i, [pair(1 + 2*i, 1), pair(2 + i, 1)])
+Qbar ## algebraic([-2, 0, 1], 2) ## algebraic([-2, 0, 1], 2)
+Qbar ## algebraic([-2, 0, 1], 2) * algebraic([-2, 0, 1], 2) ## algebraic([-2, 1], 1)
+Qbar ## algebraic([-2, 0, 1], 2) + algebraic([-3, 0, 1], 2) ## algebraic([1, 0, -10, 0, 1], 4)
+Qbar ## algebraic([-2, 0, 1], 2) + 1 ## algebraic([-1, -2, 1], 2)
+Qbar ## algebraic([-1, -1, 1], 2) ^ (0-1) ## algebraic([-1, 1, 1], 2)
+Qbar ## algebraic([1, 0, 1], 2) ## !algebraic(m, k): the polynomial m is irreducible over the Gaussian rationals, and k is from 1 to its degree [1]
+List(Qbar) ## algebraic_roots([1, 1, 1]) ## [algebraic([1, 1, 1], 1), algebraic([1, 1, 1], 2)]
+List(Qbar) ## algebraic_roots([1, 0, 2, 0, 1]) ## [algebraic([i, 1], 1), algebraic([i, 1], 1), algebraic([-i, 1], 1), algebraic([-i, 1], 1)]
+List(Qbar) ## spectrum([[2, 1], [1, 1]]) ## [algebraic([1, -3, 1], 1), algebraic([1, -3, 1], 2)]
+Verdict ## algebraic([1, 1, 1], 2) ^ 3 == algebraic_of(1) ## true
+Sub(3, \QQ) ## subspace([[2, 4, 0], [1, 2, 0], [0, 0, 5]]) ## subspace([[1, 2, 0], [0, 0, 1]])
+Sub(3, \QQ) ## subspace_intersection(subspace([[1, 0, 0], [0, 1, 0]]), subspace([[0, 1, 0], [0, 0, 1]])) ## subspace([[0, 1, 0]])
+Sub(2, Zmod(3)) ## subspace([[of_int(2), of_int(1)]]) ## subspace([[zmod(1), zmod(2)]])
+Ideal(0) ## ideal([[pair(1, [2]), pair(-1, [0])], [pair(1, [3]), pair(-1, [0])]]) ## ideal([[pair(1, [1]), pair(-1, [0])]])
+Dist(\NN) ## uniform([1, 2, 2, 3]) ## distribution([pair(2, 1/2), pair(1, 1/4), pair(3, 1/4)])
+Dist(\NN) ## distribution([pair(1, 1/2), pair(2, 1/3)]) ## !the probabilities are positive with the sum 1, not [1/3, 1/2] [1]
+\QQ ## expectation(uniform([1, 2, 3, 4, 5, 6]), n in \NN |-> n) ## 7/2
+\QQ ## probability(dist_product(uniform([1, 2, 3, 4, 5, 6]), uniform([1, 2, 3, 4, 5, 6])), p in Pair(\NN, \NN) |-> fst(p) + snd(p) == 7) ## 1/6
+Ord ## 1 + ordinal_omega ## ordinal_omega
+Ord ## ordinal_omega + 1 ## ordinal_omega + 1
+Ord ## (ordinal_omega + 1) ^ 2 ## ordinal_omega ^ 2 + ordinal_omega + 1
+Ord ## ordinal_omega_power(ordinal_omega + 1) * 3 + 5 ## ordinal_omega_power(ordinal_omega + 1) * 3 + 5
+Ord ## 2 * ordinal_omega ## ordinal_omega
+Ord ## ordinal(0) ## ordinal(0)
+Code ## code_of_value(ordinal(0)) ## code("10001000") ## --out hum
+Ordering ## ordinal_compare(ordinal_omega, 5) ## greater
+List(\NN) ## goodstein(3, 10) ## [3, 3, 3, 2, 1, 0]
+List(\NN) ## goodstein(4, 5) ## [4, 26, 41, 60, 83]
+Graph(\NN) ## graph({1, 2}, {pair(1, 3)}) ## !the ends of an edge of a graph are vertices [1]
+List(\NN) ## graph_distance(graph({1, 2, 3}, {pair(1, 2), pair(2, 3)}), 1, 3) ## [2]
+\NN ## perm_group_order(perm_group([[1, 2, 3, 4, 0], [1, 0]])) ## 120
+\NN ## perm_group_order(perm_group([[1, 2, 0], [0, 2, 3, 1]])) ## 12
+Verdict ## perm_group([[1, 2, 0]]) == perm_group([[2, 0, 1]]) ## true
+Bool ## perm_group_has(perm_group([[1, 2, 0], [0, 2, 3, 1]]), [1, 0, 2, 3]) ## false
+Verdict ## word_problem([[1, 1], [2, 2], [1, 2, 1, 2]], [1, 2, -1, -2], 200) ## true
+Verdict ## word_problem([[1, 1]], [2], 20) ## undetermined
+Pair(\Q, List(Pair(Poly(\Q), \NN))) ## poly_factorisation(polynomial([-1, 0, 1])) ## pair(1, [pair(polynomial([1, 1]), 1), pair(polynomial([-1, 1]), 1)])
+Pair(\Q, List(Pair(Poly(\Q), \NN))) ## poly_factorisation(polynomial([2, 0, 4, 0, 2])) ## pair(2, [pair(polynomial([i, 1]), 2), pair(polynomial([-i, 1]), 2)])
+Pair(\Q, List(Pair(Poly(\Q), \NN))) ## poly_factorisation(polynomial([4, 0, 0, 0, 1])) ## pair(1, [pair(polynomial([-1 + i, 1]), 1), pair(polynomial([-1 - i, 1]), 1), pair(polynomial([1 + i, 1]), 1), pair(polynomial([1 - i, 1]), 1)])
+Pair(\Q, List(Pair(Poly(\Q), \NN))) ## poly_factorisation(polynomial([0, 0, 0, 5])) ## pair(5, [pair(polynomial([0, 1]), 3)])
+Pair(\Q, List(Pair(Poly(\Q), \NN))) ## poly_factorisation(polynomial([7])) ## pair(7, [])
+Pair(\Q, List(Pair(Poly(\Q), \NN))) ## poly_factorisation(polynomial([])) ## !0 has no factorisation [1]
+Pair(\Q, List(Pair(Poly(\Q), \NN))) ## poly_factorisation(polynomial([-2, 0, 1])*polynomial([-2, 0, 1])*polynomial([i, 1])*polynomial([1/2, 3])) ## pair(3, [pair(polynomial([i, 1]), 1), pair(polynomial([1/6, 1]), 1), pair(polynomial([-2, 0, 1]), 2)])
+Pair(\Q, List(Pair(Poly(\Q), \NN))) ## poly_factorisation(polynomial([1/2, 3])*polynomial([-2, 0, 1])*polynomial([i, 1])*polynomial([-2, 0, 1])) ## pair(3, [pair(polynomial([i, 1]), 1), pair(polynomial([1/6, 1]), 1), pair(polynomial([-2, 0, 1]), 2)])

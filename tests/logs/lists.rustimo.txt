@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  lists, folds, scans, sorting, searching, combinatorics: 350/350 tests (1.1s)
+
+350/350 passed  (1.1s)

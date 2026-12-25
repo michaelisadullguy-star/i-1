@@ -1,6 +1,6 @@
 """test_graph.py -- lib/graph.imo (libsrc/graph.hum.imo) against Python implementations of the same algorithms on random graphs: construction, breadth- and depth-first search,
 reachability, components, distances, shortest paths, topological order, bipartiteness, Dijkstra, Kruskal.
-python3 tests/test_graph.py [--core pymo|haskimo|rustimo|compimo|ocamimo|schimo|cimo]"""
+python3 tests/test_graph.py [--core pymo|rustimo|cimo|compimo]"""
 import heapq, random, sys
 from collections import deque
 from fractions import Fraction as F

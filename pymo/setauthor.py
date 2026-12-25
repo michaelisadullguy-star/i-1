@@ -1,4 +1,4 @@
-"""setauthor.py -- put the author's name and email into LICENSE, COMMERCIAL.md, haskimo.cabal and the README sources (they hold the placeholders
+"""setauthor.py -- put the author's name and email into LICENSE, COMMERCIAL.md and the README sources (they hold the placeholders
 AUTHOR_NAME and AUTHOR_EMAIL), then rebuild the README.
 
   python3 pymo/setauthor.py "Ada Lovelace" "ada@example.org"        replaces the placeholders everywhere
@@ -6,7 +6,7 @@ AUTHOR_NAME and AUTHOR_EMAIL), then rebuild the README.
 """
 import os, sys, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES = ['LICENSE', 'COMMERCIAL.md', 'haskimo.cabal', 'readme/part1.md', 'readme/part8.md', 'README.md']
+FILES = ['LICENSE', 'COMMERCIAL.md', 'readme/part1.md', 'readme/part8.md', 'README.md']
 def main():
     if sys.argv[1:] == ['--check']:
         left = [f for f in FILES if os.path.exists(os.path.join(ROOT, f)) and ('AUTHOR_NAME' in open(os.path.join(ROOT, f), encoding='utf-8').read() or 'AUTHOR_EMAIL' in open(os.path.join(ROOT, f), encoding='utf-8').read())]

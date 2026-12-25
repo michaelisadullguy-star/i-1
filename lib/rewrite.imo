@@ -18,17 +18,17 @@ enames ξ ≔ (◀ (▶ (▶ (▶ ξ))))
 efuel ∶ Env → ℕ
 efuel ξ ≔ (▶ (▶ (▶ (▶ ξ))))
 symprops ∶ Env → ℕ → 𝕊      ⍝ the property letters of a symbol (A, C, I)
-symprops ξ η ≔ ((e ↦ ((∅ e) "" (eprops (hd e)))) (sigprint (esig ξ) η))
+symprops ξ η ≔ ((e ↦ ((∅ e) "" (eprops (⌃ e)))) (sigprint (esig ξ) η))
 hasprop ∶ Env → ℕ → 𝕮 → 𝔹
 hasprop ξ η ζ ≔ (elem ζ (symprops ξ η))
 ⍝ ---- the laws of the operators
 acnorm ∶ Env → Term → Term      ⍝ flatten (A), sort (C), merge equal arguments (I); one argument left: that argument
 acnorm ξ η ≔ (η (ζ ↦ η) (ζ ω ↦ ((ν ↦ ((∅ ν) η (acnorm′ ξ ζ ν ω η))) (symprops ξ ζ))) (ζ ↦ η))
 acnorm′ ∶ Env → ℕ → 𝕊 → 𝔏 Term → Term → Term
-acnorm′ ξ η ζ ω ν ≔ ((ο ↦ ((ρ ↦ ((σ ↦ ((∧ (≐ (ℓ σ) 1) (elem 'A' ζ)) (hd σ) (tapp η σ))) ((∧ (elem 'I' ζ) (elem 'C' ζ)) (tnub ρ) ρ))) ((elem 'C' ζ) (tsort ο) ο))) ((elem 'A' ζ) (concatmap (π′ ↦ ((tishead η π′) (targs π′) (∷ π′ ⊘))) ω) ω))
+acnorm′ ξ η ζ ω ν ≔ ((ο ↦ ((ρ ↦ ((σ ↦ ((∧ (≐ (ℓ σ) 1) (elem 'A' ζ)) (⌃ σ) (tapp η σ))) ((∧ (elem 'I' ζ) (elem 'C' ζ)) (tnub ρ) ρ))) ((elem 'C' ζ) (tsort ο) ο))) ((elem 'A' ζ) (concatmap (π′ ↦ ((tishead η π′) (targs π′) (∷ π′ ⊘))) ω) ω))
 ⍝ ---- matching up to the laws.  rm env pattern term σ: the list of all substitutions that extend σ and make the pattern equal to the term
 rm ∶ Env → Term → Term → Dict Term → 𝔏 (Dict Term)
-rm ξ η ζ ω ≔ (η (ν ↦ ((ο ↦ ((∅ ο) (∷ (dkput (◀ ν) ζ ω) ⊘) ((teq (hd ο) ζ) (∷ ω ⊘) ⊘))) (dkget (◀ ν) ω))) (ν ο ↦ (ζ (ρ ↦ ⊘) (ρ σ ↦ ((≐ ν ρ) ((τ ↦ ((∅ τ) ((≐ (ℓ ο) (ℓ σ)) (rml ξ ο σ ω) ⊘) ((∧ (elem 'A' τ) (elem 'C' τ)) (rmac ξ ο σ ω) ((elem 'C' τ) (rmc ξ ο σ ω) ((≐ (ℓ ο) (ℓ σ)) (rml ξ ο σ ω) ⊘))))) (symprops ξ ν)) ⊘)) (ρ ↦ ⊘))) (ν ↦ (ζ (ο ↦ ⊘) (ο ρ ↦ ⊘) (ο ↦ ((≐ ν ο) (∷ ω ⊘) ⊘)))))
+rm ξ η ζ ω ≔ (η (ν ↦ ((ο ↦ ((∅ ο) (∷ (dkput (◀ ν) ζ ω) ⊘) ((teq (⌃ ο) ζ) (∷ ω ⊘) ⊘))) (dkget (◀ ν) ω))) (ν ο ↦ (ζ (ρ ↦ ⊘) (ρ σ ↦ ((≐ ν ρ) ((τ ↦ ((∅ τ) ((≐ (ℓ ο) (ℓ σ)) (rml ξ ο σ ω) ⊘) ((∧ (elem 'A' τ) (elem 'C' τ)) (rmac ξ ο σ ω) ((elem 'C' τ) (rmc ξ ο σ ω) ((≐ (ℓ ο) (ℓ σ)) (rml ξ ο σ ω) ⊘))))) (symprops ξ ν)) ⊘)) (ρ ↦ ⊘))) (ν ↦ (ζ (ο ↦ ⊘) (ο ρ ↦ ⊘) (ο ↦ ((≐ ν ο) (∷ ω ⊘) ⊘)))))
 rml ∶ Env → 𝔏 Term → 𝔏 Term → Dict Term → 𝔏 (Dict Term)
 rml ξ η ζ ω ≔ (η (θ ι ↦ (ζ (κ′ μ ↦ (concatmap (ν ↦ (rml ξ ι μ ν)) (rm ξ θ κ′ ω))) ⊘)) ((∅ ζ) (∷ ω ⊘) ⊘))
 ⍝ commutative operator, same number of arguments, any order (AC with nothing left over)
@@ -55,23 +55,23 @@ applyrule′ ξ η ζ ω ≔ ((∨ (¬ (tisapp η)) (¬ (≐ (thead η) (thead �
 applyrule″ ∶ Env → Term → Term → ℕ → 𝔏 Term → 𝔏 Term → 𝕊 → Term → 𝔏 Term
 applyrule″ ξ η ζ ω ν ο ρ σ ≔ ((∧ (elem 'A' ρ) (elem 'C' ρ)) (applyac ξ η ζ ω ν ο) ((elem 'A' ρ) (applya ξ η ζ ω ν ο) ((elem 'C' ρ) (applyc ξ η ζ ω ν ο) (applyexact ξ η ζ σ))))
 applyexact ∶ Env → Term → Term → Term → 𝔏 Term
-applyexact ξ η ζ ω ≔ ((m ↦ ((∅ m) ⊘ (∷ (tsubst (hd m) ζ) ⊘))) (tmatch η ω (⊘)))
+applyexact ξ η ζ ω ≔ ((m ↦ ((∅ m) ⊘ (∷ (tsubst (⌃ m) ζ) ⊘))) (tmatch η ω (⊘)))
 applyac ∶ Env → Term → Term → ℕ → 𝔏 Term → 𝔏 Term → 𝔏 Term
-applyac ξ η ζ ω ν ο ≔ ((m ↦ ((∅ m) ⊘ (∷ (acnorm ξ ((∅ (▶ (hd m))) (tsubst (◀ (hd m)) ζ) (tapp ω (∷ (tsubst (◀ (hd m)) ζ) (▶ (hd m)))))) ⊘))) (acm ξ (patorder ν) ο ⊘))
+applyac ξ η ζ ω ν ο ≔ ((m ↦ ((∅ m) ⊘ (∷ (acnorm ξ ((∅ (▶ (⌃ m))) (tsubst (◀ (⌃ m)) ζ) (tapp ω (∷ (tsubst (◀ (⌃ m)) ζ) (▶ (⌃ m)))))) ⊘))) (acm ξ (patorder ν) ο ⊘))
 applyc ∶ Env → Term → Term → ℕ → 𝔏 Term → 𝔏 Term → 𝔏 Term
-applyc ξ η ζ ω ν ο ≔ ((m ↦ ((∅ m) ⊘ (∷ (tsubst (◀ (hd m)) ζ) ⊘))) (filter (ρ ↦ (∅ (▶ ρ))) (acm ξ (patorder ν) ο ⊘)))
+applyc ξ η ζ ω ν ο ≔ ((m ↦ ((∅ m) ⊘ (∷ (tsubst (◀ (⌃ m)) ζ) ⊘))) (filter (ρ ↦ (∅ (▶ ρ))) (acm ξ (patorder ν) ο ⊘)))
 applya ∶ Env → Term → Term → ℕ → 𝔏 Term → 𝔏 Term → 𝔏 Term
-applya ξ η ζ ω ν ο ≔ ((m ↦ ((∅ m) ⊘ (∷ (acnorm ξ (tapp ω (⧺ (◀ (▶ (hd m))) (∷ (tsubst (◀ (hd m)) ζ) (▶ (▶ (hd m))))))) ⊘))) (am ξ ν ο ⊘))
+applya ξ η ζ ω ν ο ≔ ((m ↦ ((∅ m) ⊘ (∷ (acnorm ξ (tapp ω (⧺ (◀ (▶ (⌃ m))) (∷ (tsubst (◀ (⌃ m)) ζ) (▶ (▶ (⌃ m))))))) ⊘))) (am ξ ν ο ⊘))
 step ∶ Env → Term → 𝔏 Term
 step ξ η ≔ (η (ζ ↦ ⊘) (ζ ω ↦ (firstjust (⧺ (⫶ (h ↦ (h ξ η)) (dkgetd (◀ ζ) ⊘ (ehooks ξ))) (⫶ (r ↦ (applyrule ξ r η)) (dkgetd (◀ ζ) ⊘ (erules ξ)))))) (ζ ↦ ⊘))
 ⍝ ---- the normal form
 nf ∶ Env → ℕ → Term → Term      ⍝ bottom-up: children first, the laws of the operator, then hooks and rules at the root until none applies (at most k steps in a row)
-nf ξ η ζ ≔ (ζ (ω ↦ ζ) (ω ν ↦ ((ο ↦ ((≐ η 0) ο ((ρ ↦ ((∅ ρ) ο (nf ξ (⊟ η 1) (hd ρ)))) (step ξ ο)))) (acnorm ξ (tapp ω (⫶ (nf ξ η) ν))))) (ω ↦ ζ))
+nf ξ η ζ ≔ (ζ (ω ↦ ζ) (ω ν ↦ ((ο ↦ ((≐ η 0) ο ((ρ ↦ ((∅ ρ) ο (nf ξ (⊟ η 1) (⌃ ρ)))) (step ξ ο)))) (acnorm ξ (tapp ω (⫶ (nf ξ η) ν))))) (ω ↦ ζ))
 normalize ∶ Env → Term → Term      ⍝ the normal form under the rules of the active theories
 normalize ξ η ≔ (nf ξ (efuel ξ) η)
 ⍝ ---- reading rules and building an environment from lines of text
 mkrule ∶ Sig → 𝕊 → 𝔏 α      ⍝ "lhs ==> rhs" as a rule (a maybe)
-mkrule ξ η ≔ ((ps ↦ ((≠ (ℓ ps) 1100) ⊘ ((l ↦ ((r ↦ ((∨ (∅ l) (∅ r)) ⊘ (∷ (⊗ (hd l) (hd r)) ⊘))) (parseterm ξ (nth ps 1)))) (parseterm ξ (hd ps))))) (splitstr " ==> " η))
+mkrule ξ η ≔ ((ps ↦ ((≠ (ℓ ps) 1100) ⊘ ((l ↦ ((r ↦ ((∨ (∅ l) (∅ r)) ⊘ (∷ (⊗ (⌃ l) (⌃ r)) ⊘))) (parseterm ξ (nth₀ ps 1)))) (parseterm ξ (⌃ ps))))) (splitstr " ==> " η))
 addrule ∶ Dict (𝔏 α) → α → Dict (𝔏 α)
 addrule ξ η ≔ (dkwith (θ ι ↦ (⧺ ι θ)) (◀ (thead (◀ η))) (∷ η ⊘) ξ)
 mkrules ∶ Sig → 𝔏 𝕊 → Dict (𝔏 α)      ⍝ the rule index of a list of lines (in order)

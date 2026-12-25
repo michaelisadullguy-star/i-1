@@ -1,7 +1,7 @@
 """test_encode.py -- lib/encode.imo (libsrc/encode.hum.imo): encodings and checksums against Python's base64, binascii, urllib.parse, zlib and codecs.
 Oracles: bin* = & | ^ << >> on ints; utf8 = str.encode / bytes.decode(strict); hex = binascii.hexlify / unhexlify; base64 = base64.b64encode / b64decode(validate=True);
 percent = urllib.parse.quote(safe='') / unquote(errors='strict'); adler32, crc32 = zlib; Luhn = the textbook algorithm; numwords = a second implementation here; Vigenere = textbook.
-python3 tests/test_encode.py [--core pymo|haskimo|rustimo|compimo|ocamimo|schimo|cimo]"""
+python3 tests/test_encode.py [--core pymo|rustimo|cimo|compimo]"""
 import base64, binascii, random, sys, urllib.parse, zlib
 from langtest import *
 

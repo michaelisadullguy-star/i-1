@@ -1,0 +1,6 @@
+-- a comment starts at -- outside a literal, and a bracket counts outside a literal only:  "(" is no bracket
+x in \RR := sym "x"      -- an arbitrary real number, "x"
+open in String := "("    -- it's no bracket
+dash in Char := '"'      -- nor is this the start of a string
+main in List(String) := [open, "a -- b", "say \"(\" -- twice",   -- inside a list
+  "]", [dash]]

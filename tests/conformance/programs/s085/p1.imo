@@ -1,5 +1,10 @@
 x ∶ ℝ
+x ≔ (sym "x")
 z ∶ ℝ[i]
+z ≔ (sym "z")
 y ∶ ℝ[i]
+y ≔ (sym "y")
 n ∶ ℤ
+n ≔ (sym "n")
 w ∶ ℚ[i]
+w ≔ (sym "w")

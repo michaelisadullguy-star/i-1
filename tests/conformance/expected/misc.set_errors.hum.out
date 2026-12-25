@@ -1,0 +1,9 @@
+error in set_errors.hum.imo: ea: the condition of a set is a statement, not a term of class (𝔖 ℚ)
+error in set_errors.hum.imo: eb: the condition of a set is a statement, not a term of class (Cls (𝔖 ℚ))
+error in set_errors.hum.imo: ec: the first part of a set-builder is a symbol:  { x in <Class> | statement }
+error in set_errors.hum.imo: ee: the elements of a set have one class, not 𝕊, ℕ
+error in set_errors.hum.imo: ef: name occupied: x is a free parameter in ℝ, which does not contain ℝ[i]
+error in set_errors.hum.imo: eg: undeclared symbol w
+error in set_errors.hum.imo: eh: no declaration of more accepts ((Cls ℚ));  candidates: more ∶ (Cls ℝ) → (Cls ℝ)
+error in set_errors.hum.imo: ei: no ring or field operations are registered for the class (Cls (𝔖 ℚ))
+error in set_errors.hum.imo: ej: an embedded declaration stands in front of a statement or a set, not of a term of class (𝔖 ℚ)

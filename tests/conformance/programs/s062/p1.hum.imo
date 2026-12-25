@@ -1,2 +1,2 @@
-f in \QQ -> \QQ
+f in \QQ -> \QQ := sym "f"
 main in Prop := true

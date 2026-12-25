@@ -80,7 +80,7 @@ checkvalues in List(Bool) := [((dist2(pair(-1, 1), pair(-5/2, -3/2))) == (17/2))
   ((segmentsintersect(pair(4, 2), pair(-5, -5), pair(4, 5), pair(4, -1/2))) iff (true)),
   eqlist((euj in Pair(\QQ, \QQ) |-> (evj in Pair(\QQ, \QQ) |-> (((fst(euj)) == (fst(evj))) and ((snd(euj)) == (snd(evj)))))), lineintersection(pair(4, 2), pair(-5, -5), pair(4, 5), pair(4, -1/2)), [pair(4, 2)]),
   ((forall((o in Pair(\QQ, \QQ) |-> (dist2(o, pair(4, 2)) == dist2(o, pair(-5, -5))) and (dist2(o, pair(-5, -5)) == dist2(o, pair(4, 5)))), circumcenter(pair(4, 2), pair(-5, -5), pair(4, 5)))) iff (true)),
-  eqlist((euaa in Pair(\QQ, \QQ) |-> (evaa in Pair(\QQ, \QQ) |-> (((fst(euaa)) == (fst(evaa))) and ((snd(euaa)) == (snd(evaa)))))), convexhull([]), []),
+  eqlist((euak in Pair(\QQ, \QQ) |-> (evak in Pair(\QQ, \QQ) |-> (((fst(euak)) == (fst(evak))) and ((snd(euak)) == (snd(evak)))))), convexhull([]), []),
   ((signedarea2([])) == (0)),
   ((polyarea2([])) == (0)),
   ((polyarea([])) == (0)),

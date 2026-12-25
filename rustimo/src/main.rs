@@ -1,13 +1,13 @@
-//! main.rs -- command line of Rustimo, the Rust interpreter of i-1 (port of haskimo/app/Main.hs and pymo/i1.py).
+//! main.rs -- command line of Rustimo, the Rust interpreter of i-1 (counterpart of pymo/i1.py).
 //!
-//!   rustimo run     FILE... [--out bin|spec|hum] [--n N]   run the program: evaluate `main` and print it (also:  rustimo FILE...)
+//!   rustimo run     FILE... [SETTING...]   run the program: evaluate `main` and print it (also:  rustimo FILE...)
 //!   rustimo check   FILE...                                load the prelude and FILE(s), run the class checker
 //!   rustimo translate FILE... --to spec|bin                  re-spell the checked program (prelude excluded); `bin` also prints the local symbol table
 //!   rustimo eval    FILE... NAME [N]                       evaluate NAME and print it by its declared class
 //!   rustimo text    FILE... NAME                           evaluate NAME as a String and print it
 //!   rustimo serve   FILE...                                load FILE(s) and answer requests on standard input (tests/core_serve.py)
 //!
-//! The commands, options and output are those of  python3 pymo/i1.py  (Pymo) and of  haskimo  (Haskimo): the three cores are parallel.
+//! The commands, options and output are those of the other cores: Pymo (python3 pymo/i1.py), Cimo and Compimo.
 mod alloc;
 mod base;
 mod bigint;
@@ -18,9 +18,11 @@ mod layers;
 mod output;
 mod program;
 mod quote;
+mod results;
 mod serve;
+mod settings;
 mod syntax;
-mod types;
+mod classes;
 
 use crate::base::*;
 use crate::bigint::{Int, Rat};
@@ -28,6 +30,7 @@ use crate::core::*;
 use crate::hum::spec_name;
 use crate::output::*;
 use crate::program::*;
+use crate::settings::*;
 use crate::syntax::*;
 use std::io::{IsTerminal, Write};
 use std::path::Path;
@@ -35,18 +38,24 @@ use std::path::Path;
 #[global_allocator]
 static GLOBAL: alloc::Alloc = alloc::Alloc;
 
-const USAGE: &str = "rustimo -- Rustimo, the Rust interpreter of i-1 (same commands and output as Pymo, python3 pymo/i1.py, and Haskimo)
+const USAGE: &str = "rustimo -- Rustimo, the Rust interpreter of i-1 (same commands and output as Pymo, Cimo and Compimo)
 
-  rustimo run     FILE... [--out bin|spec|hum] [--n N]   run the program: evaluate `main` and print it (also:  rustimo FILE...)
+  rustimo run     FILE... [SETTING...]   run the program: evaluate `main` and print it (also:  rustimo FILE...)
   rustimo check   FILE...                                load the prelude and FILE(s), run the class checker
   rustimo translate FILE... --to spec|bin                  re-spell the checked program (prelude excluded); `bin` also prints the local symbol table
   rustimo eval    FILE... NAME [N]                       evaluate NAME and print it by its declared class (value, stream element N, tree, string, Bool)
   rustimo text    FILE... NAME                           evaluate NAME as a String and print it
   rustimo serve   FILE...                                load FILE(s) and answer requests on standard input (tests/core_serve.py)
 
-`run` prints main ∶ 𝕊 as text, a list or stream of strings line by line, and any other value as a normal-form term in the output
-notation: --out, else an `@out bin|spec|hum` line in the program, else the notation main is written in.  --n N picks the stream
-element shown for a stream (default 10), or the number of lines of a stream of strings.
+Settings of a run (they never change its result):
+  --out bin|spec|hum|text   how the result is written: its code, a term in the spec or the human notation, or the text itself.  Without it:
+                            an `@out …` line in the program, else text for a String or a Char, else the notation main is written in
+  --n N                     the element of a stream, or the approximation of a real number, that is printed (default 10)
+  --verdict                 say on standard error whether the result is certified:  certified: T, certified: U or certified: undefined
+  --strict                  status 1 for a result that is uncertified or undefined
+  --steps N, --timeout S    stop the run after N reduction steps, after S seconds
+  --trace FILE              write the states of the run to FILE, each one a program in the binary notation
+Exit status: 0 a result, 1 a failure (the reason is on standard error), 2 a usage error, 4 the run was halted by a bound.
 
 FILE notation follows the extension:  x.imo / x.spec.imo = spec,  x.hum.imo = human,  x.bin.imo = binary (prelude.bin.imo is trusted).
 ";
@@ -81,10 +90,7 @@ impl Out {
 fn load_files(files: &[String], build: bool) -> R<Program> {
     let mut srcs = vec![];
     for f in files {
-        let text = read_utf8(f).map_err(|e| match e.kind() {
-            std::io::ErrorKind::InvalidData => Err::Parse(format!("{}: hGetContents: invalid argument ({})", f, e)),
-            _ => Err::Parse(format!("{}: openFile: {}", f, io_reason(&e))),
-        })?;
+        let text = read_utf8(f).map_err(|e| Err::Parse(format!("{}: {}", f, io_reason(&e))))?;
         srcs.push(SourceFile { path: f.clone(), text });
     }
     let prelude: Vec<String> = files.iter().filter(|f| f.ends_with("prelude.bin.imo")).cloned().collect();
@@ -94,21 +100,28 @@ fn load_files(files: &[String], build: bool) -> R<Program> {
         return parse_err(format!("these symbols are used and not defined: {}", missing.join(" ")));
     }
     if build && p.errors.is_empty() {
-        p.build()?;
+        p.build(&[])?;
+        p.register()?;
     }
     Ok(p)
 }
 
 fn io_reason(e: &std::io::Error) -> String {
     match e.kind() {
-        std::io::ErrorKind::NotFound => "does not exist (No such file or directory)".to_string(),
-        _ => e.to_string(),
+        std::io::ErrorKind::InvalidData => e.to_string(),
+        std::io::ErrorKind::NotFound => "the file does not exist".to_string(),
+        std::io::ErrorKind::IsADirectory => "this is a directory, not a file".to_string(),
+        std::io::ErrorKind::PermissionDenied => "the file may not be read".to_string(),
+        _ => "the file could not be read".to_string(),
     }
 }
 
 fn report_errors(out: &mut Out, p: &Program) {
     for (f, w, m) in &p.errors {
-        let text = if m.starts_with(w.as_str()) { m.clone() } else { format!("{}: {}", w, m) };
+        // the record of a class is the declaration of the class
+        let record = ["𝔎‹", "ℭ‹"].iter().find_map(|r| w.strip_prefix(*r)).and_then(|w| w.strip_suffix('›'));
+        let w = &record.map_or(w.clone(), |c| format!("class {}", c));
+        let text = if m.starts_with(w.as_str()) || m.ends_with(" is defined twice") { m.clone() } else { format!("{}: {}", w, m) };
         out.line(&format!("error in {}: {}", basename(f), text));
     }
 }
@@ -227,49 +240,52 @@ fn show_name(p: &Program, name: &str, n: Option<usize>) -> R<String> {
 }
 
 // ---------------------------------------------------------------- commands
-/// remove  OPT value  from an argument list
-fn take_opt(opt: &str, args: &[String]) -> (Option<String>, Vec<String>) {
-    if let Some(i) = args.iter().position(|a| a == opt) {
-        if i + 1 < args.len() {
-            let mut rest: Vec<String> = args[..i].to_vec();
-            rest.extend_from_slice(&args[i + 2..]);
-            return (Some(args[i + 1].clone()), rest);
-        }
-    }
-    (None, args.to_vec())
-}
-
 fn read_int(s: &str) -> R<usize> {
     s.trim().parse::<usize>().map_err(|_| Err::Eval("Prelude.read: no parse".to_string()))
 }
 
+/// a definition by `unknown` was demanded: the message  x unknown  goes to the standard error (it is not part of the result), status 1
+fn demanded(out: &mut Out, m: &str) -> R<i32> {
+    out.flush();
+    eprintln!("{}", m);
+    Ok(1)
+}
+
 fn run_cmd(out: &mut Out, args0: &[String]) -> R<i32> {
-    let (o, r1) = take_opt("--out", args0);
-    let (n_opt, rest) = take_opt("--n", &r1);
-    if let Some(o) = &o {
-        if !MODES.contains(&o.as_str()) {
-            out.line(&format!("--out takes one of {}", MODES.join(", ")));
+    let (set, rest) = match parse_settings(args0) {
+        Ok(x) => x,
+        Err(m) => {
+            eprintln!("{}", m);
             return Ok(2);
         }
-    }
+    };
     let p = load_files(&rest, true)?;
     if !p.errors.is_empty() {
         report_errors(out, &p);
         return Ok(1);
     }
-    let n = match &n_opt {
-        Some(s) => Some(read_int(s)?),
-        None => None,
-    };
-    let r = run_main(&p, o.as_deref(), n, &mut |s| out.put(s));
-    match r {
-        Ok(_) => Ok(0),
-        Err(Err::Print(e)) => {
-            out.line(&format!("error: {}", e));
-            Ok(1)
-        }
-        Err(e) => Err(e),
+    start_clock(set.timeout);
+    if let Some(file) = &set.trace {
+        p.trace_to(file, set.steps, &output_mode(&p, set.out.as_deref(), "main"))?;
+    } else if let Some(n) = set.steps {
+        p.machine().bound(n);
     }
+    let mut r = run_main(&p, set.out.as_deref(), set.n, &mut |s| out.put(s));
+    if matches!(r, Err(Err::Undefined)) {
+        // err dominates ⊥: is another argument of a strict operation a failure?
+        let mut again = load_files(&rest, false)?;
+        again.build(&[])?;
+        if let Some(m) = again.machine.as_mut() {
+            m.dominate = true;
+            m.bound(set.steps.unwrap_or(u64::MAX));
+        }
+        if let Err(e @ Err::Refused(_)) = run_main(&again, set.out.as_deref(), set.n, &mut |_| ()) {
+            r = Err(e);
+        }
+    }
+    out.flush();
+    p.machine().end_trace();
+    finish(&set, r, p.machine().take_unsure())
 }
 
 fn translate_cmd(out: &mut Out, rest: &[String]) -> R<i32> {
@@ -310,7 +326,7 @@ fn query_cmd(out: &mut Out, cmd: &str, rest: &[String]) -> R<i32> {
         };
         (fs, Some(tl[0].clone()), n)
     };
-    let p = load_files(&files, cmd != "check")?;
+    let p = load_files(&files, true)?;
     if !p.errors.is_empty() {
         report_errors(out, &p);
         return Ok(1);
@@ -326,7 +342,8 @@ fn query_cmd(out: &mut Out, cmd: &str, rest: &[String]) -> R<i32> {
             out.line(&s);
             Ok(0)
         }
-        Err(Err::Unknown(m)) | Err(Err::Print(m)) => {
+        Err(Err::Placeholder(m)) | Err(Err::Refused(m)) => demanded(out, &m),
+        Err(Err::Demand(m)) | Err(Err::Print(m)) => {
             out.line(&format!("error: {}", m));
             Ok(1)
         }

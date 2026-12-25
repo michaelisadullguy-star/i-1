@@ -5,7 +5,7 @@ the language itself; this page is about the practice: the encodings, the idioms,
 
 ## 1. The shape of a library file
 
-A library file is **spec notation**, loaded **trusted**: declarations are recorded, bodies are *not* class-checked (they are untyped
+A library file is **spec notation**, loaded **trusted**: declarations are recorded, bodies are *not* class-checked (they are plain
 lambda terms).  Every symbol is declared before it is defined:
 
 ```text
@@ -89,7 +89,7 @@ upto sort eqlist`, `ℓ` length, `⍳ n` = 0, 1, …, n − 1, `hd` head, `⌄` 
 
 ## 6. Performance
 
-Pymo costs roughly **10 µs per step on one digit** (Haskimo several times less); a ℚ[i] multiplication of two n-digit numbers is O(n²) digit
+Pymo costs roughly **10 µs per step on one digit** (Rustimo and Cimo far less); a ℚ[i] multiplication of two n-digit numbers is O(n²) digit
 steps.  Practical consequences:
 
 * test with small inputs (two- or three-digit numbers, matrices up to 4×4, polynomials up to degree 6, groups up to order ~24);
@@ -155,26 +155,26 @@ python3 tests/test_layers.py # doc 1 covers the prelude; spec → bin → spec r
 `pymo/mkprove.py`, `pymo/mkcarry.py`, `pymo/mkdec.py` write generated blocks into `lib/prove.imo`, `lib/number.imo`,
 `lib/text.imo`; run them with `--check` if you touched those files.
 
-## 10. Three parallel cores: after you change the library or the language
+## 10. Four implementations: after you change the library or the language
 
-The language has three parallel cores, interpreters of one specification: Pymo, written in Python (`pymo/`), Haskimo, written in Haskell
-(`haskimo/`), and Rustimo, written in Rust (`rustimo/`).  What they share is the language itself: the `.imo` files (`lib/`, `examples/`),
-the system documents (`docs/doc1.sbl`, `docs/doc2.sbl`), the `.md` documents and the test suite (`tests/`).  No core is the reference
-(README §2.1, §16.5).
+The language is defined by its specification ([`spec/i-1-spec.pdf`](spec/i-1-spec.pdf)) and has four implementations: the interpreters Pymo
+(`pymo/`, Python), Rustimo (`rustimo/`, Rust) and Cimo (`cimo/`, C), and the compiler Compimo (`compimo/`), which uses the front end of
+Rustimo.  They share the `.imo` files (`lib/`, `examples/`), the system documents (`docs/doc1.sbl`, `docs/doc2.sbl`), the documentation and the
+test suite (README §2.1, §16.5).
 
-* **A change to the library or the documents** needs no change to any core.  The Haskimo and Rustimo executables carry a copy of these
-  files made when they are built, so rebuild them (`make`, or `./haskimo/build.sh` and `./rustimo/build.sh`) before you run them.  Then
-  add what you wrote to the shared tests: a function with a human name and a signature the generator can write literals for is picked up
-  by `python3 pymo/mkconformance.py` (it rewrites `tests/conformance/programs/lib/`; run `python3 pymo/mkconformance.py --cases`
-  afterwards for the list of cases), and a program of your own goes into `tests/conformance/programs/misc/` (and `--cases`).  Record the
-  expected output with `python3 tests/conformance/run.py --bless --filter <the new cases>`: it runs all the cores and records only what
-  they all print.
-* **A change to the language itself** (a reader, the checker, the evaluator, the printer) is made in all the cores, in the modules that
-  correspond to each other (README §16.5).  Change the cases that should change (`--bless-from pymo`, `--bless-from haskimo` or
-  `--bless-from rustimo` records the output of one core while the others have not followed yet), and the other cores are changed until
-  `python3 tests/conformance/run.py` passes on all of them.  A case on which the cores disagree is a bug in at least one of them, settled
-  by the documents and the tests (with three cores, usually the one that disagrees with the other two).
-* The test suites are shared too: `python3 tests/run_suites.py` runs every suite on every core it supports, and a suite that uses only
-  `imo.Program`, `Env` and the decoders of `tests/harness.py` runs on Haskimo and Rustimo with `--core haskimo` or `--core rustimo` (README §16.3).  A new library suite
-  should be written that way; a suite that needs the Python API of Pymo calls `pymo_only(...)` first.
-* `python3 tests/conformance/run.py` runs everything on every core that is built (`--impl pymo,rustimo` picks); `--fast` skips the slow cases; `-v --filter X` shows the differences.
+* **A change to the library or the documents** needs no change to an implementation.  The executables carry a copy of these files made when they
+  are built, so rebuild them (`make all compimo`) before you run them.  Then add what you wrote to the shared tests: a function with a human name
+  and a declaration the generator can write literals for is picked up by `python3 pymo/mkconformance.py` (it rewrites
+  `tests/conformance/programs/lib/`; run `python3 pymo/mkconformance.py --cases` afterwards for the list of cases), and a program of your own goes
+  into `tests/conformance/programs/misc/` (and `--cases`).  Record the expected output with
+  `python3 tests/conformance/run.py --bless --filter <the new cases>`: it runs all of them and records only what they all print.
+* **A change to the language itself** (a reader, the checker, the evaluator, the printer) begins with the specification.  Then it is made in Pymo,
+  Rustimo and Cimo, in the modules that correspond to each other (README §16.5); Compimo follows Rustimo except for the evaluator.  Add a line to
+  the cases in `tests/spec/`, change the conformance cases that should change (`--bless-from rustimo` records the output of one implementation
+  while the others have not followed yet), and continue until `python3 tests/test_spec.py --core NAME` and `python3 tests/conformance/run.py`
+  pass for all four.  Where two of them disagree, at least one is wrong, and the specification says which.
+* The library suites are shared too: `python3 tests/run_suites.py` runs every suite on Pymo and Rustimo.  A suite that uses only `imo.Program`,
+  `Env` and the decoders of `tests/harness.py` runs on Rustimo with `--core rustimo` (README §16.3).  A new library suite should be written that way;
+  a suite that needs the Python API of Pymo calls `pymo_only(...)` first.
+* `python3 tests/conformance/run.py` runs everything on every implementation that is built (`--impl pymo,rustimo` picks); `--fast` skips the slow
+  cases; `-v --filter X` shows the differences.

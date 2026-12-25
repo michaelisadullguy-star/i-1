@@ -1,1 +1,1 @@
-main in List(\NN) := fpmonic(12, [9, -2, 6])
+main in List(\NN) := fpmonic(7, [9, -2, 6])

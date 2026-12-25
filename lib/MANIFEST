@@ -1,5 +1,5 @@
-⍝ lib/MANIFEST — the prelude, in loading order: one file of lib/ per line.  Every core reads this list (Pymo at run time, Haskimo and
-⍝ Rustimo and the others when they are built), so a new library module is added here and nowhere else.
+⍝ lib/MANIFEST — the prelude, in loading order: one file of lib/ per line.  Every core reads this list (Pymo at run time, Rustimo,
+⍝ Cimo and Compimo when they are built), so a new library module is added here and nowhere else.
 logic.imo
 number.imo
 algebra.imo
@@ -48,3 +48,17 @@ combin.imo
 th_piece.imo
 th_geom.imo
 th_topo.imo
+param.imo
+sets.imo
+code.imo
+verdict.imo
+class.imo
+finset.imo
+struct.imo
+domain.imo
+model.imo
+decide.imo
+ground.imo
+level.imo
+system.imo
+cauchy.imo

@@ -1,0 +1,2 @@
+f in Map(\NN, \NN) := {1 |-> 2}
+main in \NN := f(3)

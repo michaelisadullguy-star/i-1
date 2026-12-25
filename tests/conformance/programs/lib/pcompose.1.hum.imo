@@ -1,1 +1,1 @@
-main in List(\NN) := pcompose([12, 5, 7], [7, 3, 9])
+main in List(\NN) := pcompose([2, 0, 1], [1, 0, 2])

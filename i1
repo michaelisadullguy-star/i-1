@@ -1,35 +1,28 @@
 #!/bin/sh
-# i1 -- the i-1 language, on any of its three interpreters.
+# i1 -- the i-1 language, on any of its implementations.
 #
-#   i1 [--impl pymo|haskimo|rustimo|auto|both|all] COMMAND ...     COMMAND ... is exactly as for  python3 pymo/i1.py :
+#   i1 [--impl pymo|rustimo|cimo|compimo|auto|all] COMMAND ...     COMMAND ... is exactly as for  python3 pymo/i1.py :
 #                                                                  run  check  translate  eval  text   (see  i1 --help-impl)
 #
-# i-1 is interpreted: a program is read, class-checked and evaluated each time it runs; nothing compiles it to a file.  The language has
-# three interpreters, written to one specification, in this repository:
-#   pymo      the Python interpreter                  (pymo/*.py, run by python3)
-#   haskimo   the Haskell interpreter                 (haskimo/, one self-contained executable "haskimo": the prelude is built in)
-#   rustimo   the Rust interpreter                    (rustimo/, one self-contained executable "rustimo": the prelude is built in)
+# The language has three interpreters and a compiler, written to one specification (docs/spec), in this repository:
+#   pymo      the Python interpreter     (pymo/*.py, run by python3)
+#   rustimo   the Rust interpreter       (rustimo/, one self-contained executable: the prelude is built in)
+#   cimo      the C interpreter          (cimo/, one executable with the prelude built in)
+#   compimo   the compiler, to C         (compimo/, it needs a C compiler and libgc-dev when it runs)
 # They read the same files and print the same bytes (tests/conformance/run.py checks it).  This script only chooses one:
 #
-#   1. the option  --impl X   (first argument; py, hs and rs are short for pymo, haskimo and rustimo),
+#   1. the option  --impl X   (first argument; py, rs and c are short for pymo, rustimo and cimo),
 #   2. else the environment variable  I1_IMPL,
 #   3. else the default written at installation (the file "impl" next to the data directory: install.sh --default X),
-#   4. else  auto :  rustimo if it is found, otherwise haskimo, otherwise pymo.
+#   4. else  auto :  the first of rustimo, cimo and pymo that is found.
 #
-#   --impl all     runs all that are found at the same time, prints the output once when they agree, and exits with status 3 (and a
-#                  diff on stderr) when they differ;  --impl both  does the same with Pymo and Haskimo only (the choice before Rustimo).
+#   --impl all     runs all the interpreters that are found at the same time, prints the output once when they agree, and exits with
+#                  status 3 (and a diff on stderr) when they differ.  The compiler is chosen only by its name.
 #
 # Where things are looked for (all can be set explicitly):
-#   I1_PYMO     path of pymo/i1.py              (default: ../share/i1/pymo/i1.py or ./pymo/i1.py, relative to this script)
-#   I1_HASKIMO  path of the haskimo executable   (default: next to this script, ./build/haskimo, or haskimo on PATH)
-#   I1_RUSTIMO  path of the rustimo executable   (default: next to this script, ./build/rustimo, or rustimo on PATH)
-#   I1_COMPIMO  path of the compimo executable  (default: ./build/compimo, or compimo on PATH); Compimo compiles the program to C and is chosen only by name:
-#               --impl compimo  (it is not part of auto, both or all)
-#   I1_OCAMIMO  path of the ocamimo executable (default: ./build/ocamimo, or ocamimo on PATH); OCamimo is chosen only by name:  --impl ocamimo
-#   I1_SCHIMO   path of the schimo launcher (default: ./build/schimo, or schimo on PATH); Schimo needs Racket and is chosen only by name:  --impl schimo
-#   I1_CIMO     path of the cimo executable    (default: ./build/cimo, or cimo on PATH); Cimo needs a C compiler and libgc-dev to be built and is chosen only by name:  --impl cimo
-#   I1_RIMO     path of the rimo launcher (default: ./build/rimo, or rimo on PATH); Rimo needs R and the package gmp and is chosen only by name:  --impl rimo
-#   I1_PYTHON   the Python that runs Pymo        (default: python3)
+#   I1_PYMO                            path of pymo/i1.py   (default: ../share/i1/pymo/i1.py or ./pymo/i1.py, relative to this script)
+#   I1_RUSTIMO, I1_CIMO, I1_COMPIMO    paths of the executables   (default: next to this script, in ./build, or on PATH)
+#   I1_PYTHON                          the Python that runs Pymo   (default: python3)
 
 # --- where am I (follow symbolic links)
 self=$0
@@ -47,69 +40,28 @@ help() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "
 impl=
 [ $# -gt 0 ] || { help; exit 0; }
 case ${1-} in
-  --impl) [ $# -ge 2 ] || { echo "i1: --impl needs pymo, haskimo, rustimo, auto, both or all" >&2; exit 2; }; impl=$2; shift 2 ;;
+  --impl) [ $# -ge 2 ] || { echo "i1: --impl needs pymo, rustimo, cimo, compimo, auto or all" >&2; exit 2; }; impl=$2; shift 2 ;;
   --impl=*) impl=${1#--impl=}; shift ;;
   --help-impl) help; exit 0 ;;
 esac
 
-# --- locate the two interpreters  (a file that can be run: in a checkout "haskimo" next to this script is the directory of the Haskell core)
+# --- locate the implementations  (a file that can be run: in a checkout "rustimo" next to this script is the directory of its sources)
 is_exe() { [ -f "$1" ] && [ -x "$1" ]; }
-pymo=${I1_PYMO-${I1_PY-}}
+python=${I1_PYTHON:-python3}
+pymo=${I1_PYMO-}
 if [ -z "$pymo" ]; then
   for c in "$here/../share/i1/pymo/i1.py" "$here/pymo/i1.py" "$here/../pymo/i1.py"; do
     if [ -r "$c" ]; then pymo=$c; break; fi
   done
 fi
-haskimo=${I1_HASKIMO-${I1_HS-}}
-if [ -z "$haskimo" ]; then
-  for c in "$here/haskimo" "$here/build/haskimo" "$here/dist/haskimo"; do
-    if is_exe "$c"; then haskimo=$c; break; fi
-  done
-  [ -n "$haskimo" ] || haskimo=$(command -v haskimo 2>/dev/null || true)
-fi
-rustimo=${I1_RUSTIMO-${I1_RS-}}
-if [ -z "$rustimo" ]; then
-  for c in "$here/rustimo" "$here/build/rustimo" "$here/dist/rustimo"; do
-    if is_exe "$c"; then rustimo=$c; break; fi
-  done
-  [ -n "$rustimo" ] || rustimo=$(command -v rustimo 2>/dev/null || true)
-fi
-compimo=${I1_COMPIMO-}
-if [ -z "$compimo" ]; then
-  for c in "$here/build/compimo" "$here/dist/compimo"; do
-    if is_exe "$c"; then compimo=$c; break; fi
-  done
-  [ -n "$compimo" ] || compimo=$(command -v compimo 2>/dev/null || true)
-fi
-ocamimo=${I1_OCAMIMO-}
-if [ -z "$ocamimo" ]; then
-  for c in "$here/build/ocamimo" "$here/dist/ocamimo"; do
-    if is_exe "$c"; then ocamimo=$c; break; fi
-  done
-  [ -n "$ocamimo" ] || ocamimo=$(command -v ocamimo 2>/dev/null || true)
-fi
-schimo=${I1_SCHIMO-}
-if [ -z "$schimo" ]; then
-  for c in "$here/build/schimo" "$here/dist/schimo"; do
-    if is_exe "$c"; then schimo=$c; break; fi
-  done
-  [ -n "$schimo" ] || schimo=$(command -v schimo 2>/dev/null || true)
-fi
-cimo=${I1_CIMO-}
-if [ -z "$cimo" ]; then
-  for c in "$here/build/cimo" "$here/dist/cimo"; do
-    if is_exe "$c"; then cimo=$c; break; fi
-  done
-  [ -n "$cimo" ] || cimo=$(command -v cimo 2>/dev/null || true)
-fi
-rimo=${I1_RIMO-}
-if [ -z "$rimo" ]; then
-  for c in "$here/build/rimo" "$here/dist/rimo"; do
-    if is_exe "$c"; then rimo=$c; break; fi
-  done
-  [ -n "$rimo" ] || rimo=$(command -v rimo 2>/dev/null || true)
-fi
-python=${I1_PYTHON:-python3}
+locate() {            # locate NAME EXPLICIT: the path of an executable, or nothing
+  if [ -n "$2" ]; then echo "$2"; return; fi
+  for c in "$here/$1" "$here/build/$1"; do if is_exe "$c"; then echo "$c"; return; fi; done
+  command -v "$1" 2>/dev/null || true
+}
+rustimo=$(locate rustimo "${I1_RUSTIMO-}")
+cimo=$(locate cimo "${I1_CIMO-}")
+compimo=$(locate compimo "${I1_COMPIMO-}")
 
 # --- choose
 if [ -z "$impl" ]; then impl=${I1_IMPL-}; fi
@@ -119,80 +71,26 @@ if [ -z "$impl" ]; then
   done
 fi
 [ -n "$impl" ] || impl=auto
-case $impl in py) impl=pymo ;; hs) impl=haskimo ;; rs) impl=rustimo ;; esac
+case $impl in py) impl=pymo ;; rs) impl=rustimo ;; c) impl=cimo ;; esac
 if [ "$impl" = auto ]; then
-  if [ -n "$rustimo" ] && is_exe "$rustimo"; then impl=rustimo
-  elif [ -n "$haskimo" ] && is_exe "$haskimo"; then impl=haskimo
-  else impl=pymo; fi
+  if is_exe "$rustimo"; then impl=rustimo; elif is_exe "$cimo"; then impl=cimo; else impl=pymo; fi
 fi
 
-run_pymo() {
-  [ -n "$pymo" ] || { echo "i1: Pymo was not found (pymo/i1.py); set I1_PYMO" >&2; exit 127; }
-  exec "$python" "$pymo" "$@"
-}
-run_rustimo() {
-  if [ -z "$rustimo" ] || ! is_exe "$rustimo"; then
-    echo "i1: Rustimo was not found (the executable rustimo): build it with  make rustimo  or  ./install.sh --rustimo-only, or set I1_RUSTIMO" >&2
-    exit 127
-  fi
-  exec "$rustimo" "$@"
-}
-run_compimo() {
-  if [ -z "$compimo" ] || ! is_exe "$compimo"; then
-    echo "i1: Compimo was not found (the executable compimo): build it with  make compimo  (it needs a C compiler and libgc-dev), or set I1_COMPIMO" >&2
-    exit 127
-  fi
-  exec "$compimo" "$@"
-}
-run_ocamimo() {
-  if [ -z "$ocamimo" ] || ! is_exe "$ocamimo"; then
-    echo "i1: OCamimo was not found (the executable ocamimo): build it with  make ocamimo  (it needs ocamlopt), or set I1_OCAMIMO" >&2
-    exit 127
-  fi
-  exec "$ocamimo" "$@"
-}
-run_schimo() {
-  if [ -z "$schimo" ] || ! is_exe "$schimo"; then
-    echo "i1: Schimo was not found (the launcher schimo): build it with  make schimo  (it needs racket), or set I1_SCHIMO" >&2
-    exit 127
-  fi
-  exec "$schimo" "$@"
-}
-run_cimo() {
-  if [ -z "$cimo" ] || ! is_exe "$cimo"; then
-    echo "i1: Cimo was not found (the executable cimo): build it with  make cimo  (it needs a C compiler and libgc-dev), or set I1_CIMO" >&2
-    exit 127
-  fi
-  exec "$cimo" "$@"
-}
-run_rimo() {
-  if [ -z "$rimo" ] || ! is_exe "$rimo"; then
-    echo "i1: Rimo was not found (the launcher rimo): build it with  make rimo  (it needs R and the CRAN package gmp), or set I1_RIMO" >&2
-    exit 127
-  fi
-  exec "$rimo" "$@"
-}
-run_haskimo() {
-  if [ -z "$haskimo" ] || ! is_exe "$haskimo"; then
-    echo "i1: Haskimo was not found (the executable haskimo): build it with  make  or  ./install.sh --haskimo-only, or set I1_HASKIMO" >&2
-    exit 127
-  fi
-  exec "$haskimo" "$@"
+run_exe() {           # run_exe NAME TITLE PATH VARIABLE ARGUMENTS
+  name=$1; title=$2; exe=$3; var=$4; shift 4
+  is_exe "$exe" || { echo "i1: $title was not found (the executable $name): build it with  make $name, or set $var" >&2; exit 127; }
+  exec "$exe" "$@"
 }
 
-# run the interpreters that are named (and found) at the same time and compare what they print
+# run the interpreters that are found at the same time and compare what they print
 run_together() {
   tmp=$(mktemp -d "${TMPDIR:-/tmp}/i1.XXXXXX") || exit 1
   trap 'rm -rf "$tmp"' EXIT HUP INT TERM
   names=; pids=
-  if [ -n "$pymo" ]; then "$python" "$pymo" "$@" >"$tmp/pymo.out" 2>"$tmp/pymo.err" & pids="$!"; names="pymo"; fi
-  if [ "$use_hs" = yes ] && [ -n "$haskimo" ] && is_exe "$haskimo"; then
-    "$haskimo" "$@" >"$tmp/haskimo.out" 2>"$tmp/haskimo.err" & pids="$pids $!"; names="$names haskimo"
-  fi
-  if [ "$use_rs" = yes ] && [ -n "$rustimo" ] && is_exe "$rustimo"; then
-    "$rustimo" "$@" >"$tmp/rustimo.out" 2>"$tmp/rustimo.err" & pids="$pids $!"; names="$names rustimo"
-  fi
-  set -- $names; [ $# -ge 2 ] || { echo "i1: --impl $impl needs at least two interpreters (see --help-impl); found: $names" >&2; exit 127; }
+  if [ -n "$pymo" ]; then "$python" "$pymo" "$@" >"$tmp/pymo.out" 2>"$tmp/pymo.err" & pids="$!"; names=pymo; fi
+  if is_exe "$rustimo"; then "$rustimo" "$@" >"$tmp/rustimo.out" 2>"$tmp/rustimo.err" & pids="$pids $!"; names="$names rustimo"; fi
+  if is_exe "$cimo"; then "$cimo" "$@" >"$tmp/cimo.out" 2>"$tmp/cimo.err" & pids="$pids $!"; names="$names cimo"; fi
+  set -- $names; [ $# -ge 2 ] || { echo "i1: --impl all needs at least two interpreters (see --help-impl); found: $names" >&2; exit 127; }
   # collect the exit statuses in the order of the names
   k=0
   for pid in $pids; do
@@ -214,15 +112,12 @@ run_together() {
 }
 
 case $impl in
-  pymo) run_pymo "$@" ;;
-  haskimo) run_haskimo "$@" ;;
-  rustimo) run_rustimo "$@" ;;
-  compimo) run_compimo "$@" ;;
-  ocamimo) run_ocamimo "$@" ;;
-  schimo) run_schimo "$@" ;;
-  cimo) run_cimo "$@" ;;
-  rimo) run_rimo "$@" ;;
-  both) use_hs=yes; use_rs=no; run_together "$@" ;;
-  all) use_hs=yes; use_rs=yes; run_together "$@" ;;
-  *) echo "i1: --impl takes pymo, haskimo, rustimo, compimo, ocamimo, schimo, cimo, rimo, auto, both or all (got '$impl')" >&2; exit 2 ;;
+  pymo)
+    [ -n "$pymo" ] || { echo "i1: Pymo was not found (pymo/i1.py); set I1_PYMO" >&2; exit 127; }
+    exec "$python" "$pymo" "$@" ;;
+  rustimo) run_exe rustimo Rustimo "$rustimo" I1_RUSTIMO "$@" ;;
+  cimo) run_exe cimo Cimo "$cimo" I1_CIMO "$@" ;;
+  compimo) run_exe compimo Compimo "$compimo" I1_COMPIMO "$@" ;;
+  all) run_together "$@" ;;
+  *) echo "i1: --impl takes pymo, rustimo, cimo, compimo, auto or all (got '$impl')" >&2; exit 2 ;;
 esac

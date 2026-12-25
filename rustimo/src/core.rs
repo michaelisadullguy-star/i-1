@@ -1,4 +1,4 @@
-//! core.rs -- the lazy evaluator of i-1 (counterpart of haskimo/src/I1/Core.hs and the Machine of pymo/imo_core.py).
+//! core.rs -- the lazy evaluator of i-1 (counterpart of the Machine of pymo/imo_core.py).
 //!
 //! A definition is an untyped lambda term in de Bruijn form.  Evaluation is call-by-need, on an explicit stack, so that the depth of
 //! a computation is limited by memory and not by the stack of the host:
@@ -9,16 +9,20 @@
 //!     a call with fewer arguments makes a partial application, with more applies the result to the rest);
 //!   * an argument that is a variable or a global is passed as the pointer that is already there, a lambda is built at once, every
 //!     other argument becomes a thunk that is evaluated at most once (update frames);
-//!   * every closed application is evaluated at most once for the whole run (it is floated out into a shared thunk), as Haskimo does;
+//!   * every closed application is evaluated at most once for the whole run (it is floated out into a shared thunk);
 //!   * the decoders apply a language value to builder constants of the host (markers, list and pair builders, ...) and read what
 //!     comes back.
 //!
 //! A value that is shared is a `V`, a reference-counted thunk.  Dropping a long chain of them is iterative (see `Drop for Thunk`).
 use crate::base::*;
+use crate::results::*;
 use crate::syntax::{erase_def, Core, Term};
 use std::cell::{RefCell, UnsafeCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+
+#[path = "trace.rs"]
+mod trace;
 
 // ---------------------------------------------------------------- values
 pub type V = Rc<Thunk>;
@@ -130,6 +134,8 @@ pub enum St {
     Lazy(u32),
     /// a builder of the host
     Prim(Prim),
+    /// evaluated, with the certified bit U: whatever demands it becomes uncertified (docs/spec Definition 7.2)
+    Unsure(Val),
     Running,
     Fail(Err),
 }
@@ -168,17 +174,29 @@ pub enum Prim {
     CodeA,
     CodeL,
     CodeV,
+    /// a primitive of the results of an evaluation (results.rs)
+    Host(Host),
+}
+
+/// a strict operation of two numbers that evaluates both of them first:  λx y. bothᴷ f x y  for the definition f  (see `STRICT`)
+fn dominated(c: Core) -> Core {
+    let a = |f: Core, x: Core| Core::A(Box::new(f), Box::new(x));
+    let body = a(a(a(Core::G("bothᴷ".to_string()), c), Core::V(2)), Core::V(1));
+    Core::L(Box::new(Core::L(Box::new(body))))
 }
 
 impl Prim {
     fn arity(self) -> usize {
         match self {
             Prim::Cons | Prim::Pair | Prim::CodeA => 2,
+            Prim::Host(h) => HOSTS.iter().find(|x| x.1 == h).map_or(1, |x| x.2),
             _ => 1,
         }
     }
+    /// a builder makes its value at once; the primitives of the results evaluate their argument first (Machine::host)
     fn run(self, a: &[V]) -> Val {
         match self {
+            Prim::Host(_) => unreachable!(),
             Prim::Cons => Val::Cons(a[0].clone(), a[1].clone()),
             Prim::Pair => Val::Pair(a[0].clone(), a[1].clone()),
             Prim::CodeN => Val::CN(a[0].clone()),
@@ -188,6 +206,10 @@ impl Prim {
             Prim::CodeV => Val::CV(a[0].clone()),
         }
     }
+}
+
+fn halted() -> Err {
+    Err::Halted("the step bound was reached; the run has no result".to_string())
 }
 
 fn describe(v: &Val) -> String {
@@ -303,6 +325,8 @@ pub struct PapSpec {
 }
 
 pub struct LamInfo {
+    /// does entering it count as a step?  (not inside the primitive operations: they are one step, docs/spec Definition 10.10)
+    counts: bool,
     arity: u32,
     caps: Box<[u32]>,
     body: Code,
@@ -420,6 +444,7 @@ pub struct Linker<'a> {
     globals: &'a HashMap<String, V>,
     /// the arity of the globals that are closed lambdas
     arity: &'a HashMap<String, u32>,
+    counts: bool,
 }
 
 /// the chain of applications of an open application, as its head and its arguments in order; a closed inner application is the
@@ -462,7 +487,7 @@ impl<'a> Linker<'a> {
             inner.set(depth + p, fv.len() as u32 + p);
         }
         let body = self.gen(body, depth + arity, &inner, false);
-        Box::leak(Box::new(LamInfo { arity, caps, body }))
+        Box::leak(Box::new(LamInfo { counts: self.counts, arity, caps, body }))
     }
 
     /// the code of a delayed argument: a frame of its own free variables
@@ -572,11 +597,17 @@ impl<'a> Linker<'a> {
 enum Cont {
     /// write the value into the thunk
     Update(V),
+    /// the evaluation that goes on after this one has the bit U already
+    Unsure,
     /// apply the value to this argument
     Arg(V),
 }
 
 struct MState {
+    /// the certified bit of what is being evaluated: true when a value with the bit U was demanded for it
+    unsure: bool,
+    /// the steps left under the step bound of the run
+    fuel: u64,
     conts: Vec<Cont>,
     frame: Vec<V>,
     scratch: Vec<V>,
@@ -586,6 +617,8 @@ struct MState {
 pub enum Source {
     Core(Core),
     Term(Vec<String>, Term),
+    /// the same, of a module that implements primitive operations of the calculus
+    Primitive(Vec<String>, Term),
 }
 
 /// the number of arguments a definition takes before its value is no longer a lambda (0: it is not a lambda)
@@ -593,7 +626,7 @@ fn term_arity(ps: &[String], body: &Term) -> u32 {
     fn lams(t: &Term) -> u32 {
         match t {
             Term::Lam(ps, b) => ps.len() as u32 + lams(b),
-            Term::Asc(e, _) | Term::Quote(e, _) => lams(e),
+            Term::Asc(e, _) | Term::Embed(_, e) | Term::Quote(e, _) => lams(e),
             _ => 0,
         }
     }
@@ -614,6 +647,8 @@ pub struct Machine {
     globals: HashMap<String, V>,
     arity: HashMap<String, u32>,
     lazy: RefCell<Vec<Option<Source>>>,
+    /// which of them are the operations of `STRICT`
+    strict: Vec<u32>,
     st: RefCell<MState>,
     pub vt: V,
     pub vf: V,
@@ -623,6 +658,9 @@ pub struct Machine {
     pub ints: [V; 3],
     pub code_cbs: [V; 5],
     app_infos: RefCell<Vec<&'static ThunkInfo>>,
+    tracer: RefCell<Option<trace::Tracer>>,
+    /// are the strict operations to evaluate all their arguments?  (see `STRICT`)
+    pub dominate: bool,
 }
 
 /// what the evaluator does next: force a thunk, or evaluate code in the current frame
@@ -631,12 +669,21 @@ enum Next {
     Eval(&'static Code),
 }
 
+/// why the evaluator stopped
+enum Stop {
+    Value(Val),
+    Error(Err),
+    /// a primitive that evaluates its argument itself
+    Host(Host, V),
+}
+
 /// the result of applying a function to arguments
 enum Enter {
-    /// evaluate this code in the (new) frame
-    Eval(&'static Code),
+    /// evaluate the body of this lambda in the (new) frame
+    Eval(&'static LamInfo),
     /// a value (a partial application, or what a builder of the host makes)
     Value(Val),
+    Host(Host, V),
 }
 
 /// how many further arguments (at most `want`) are waiting on the stack above `base`
@@ -699,7 +746,7 @@ fn call_clo(info: &'static LamInfo, caps: &Caps, held: &Caps, clo: &V, first: V,
             frame.push(a);
         }
     }
-    Enter::Eval(&info.body)
+    Enter::Eval(info)
 }
 
 fn call_prim(p: Prim, held: &Caps, prim_v: &V, first: V, conts: &mut Vec<Cont>, base: usize) -> Enter {
@@ -715,25 +762,40 @@ fn call_prim(p: Prim, held: &Caps, prim_v: &V, first: V, conts: &mut Vec<Cont>, 
     if extra + 1 < need {
         return Enter::Value(Val::Fun(Thunk::new(St::Pap(prim_v.clone(), Caps::from_vec(args)))));
     }
+    if let Prim::Host(p) = p {
+        if p == Host::Both {
+            let y = args.pop().unwrap();
+            let x = args.pop().unwrap();
+            return Enter::Host(p, Thunk::done(Val::Pair(args.pop().unwrap(), Thunk::done(Val::Pair(x, y)))));
+        }
+        return Enter::Host(p, args.pop().unwrap());
+    }
     Enter::Value(p.run(&args))
 }
 
 impl Machine {
     /// link the definitions (a global that is used and not defined is an error when it is evaluated); `extra` are globals given
-    /// as ready values (the unknowns, whose value is an error)
-    pub fn build(defs: Vec<(String, Source)>, extra: Vec<(String, V)>) -> Machine {
+    /// as ready values (the free parameters and the placeholders, whose value is an error)
+    /// `defs`: every definition of the prelude and of the program;  `extra`: the globals that fail when they are used (the free parameters
+    /// and the placeholders);  `roots` is for the compiler: the names that are used from outside the program
+    pub fn build(defs: Vec<(String, Source)>, extra: Vec<(String, Err)>, _roots: &[String]) -> R<Machine> {
         let mut globals: HashMap<String, V> = HashMap::new();
         // the ready values first (they win over a definition of the same name), then the placeholders: definitions refer to each
         // other (and to themselves) through them, and are compiled when they are first needed
-        for (n, v) in extra {
-            globals.insert(n, v);
+        for (n, e) in extra {
+            globals.insert(n, Thunk::new(St::Fail(e)));
         }
+        for (n, p, _) in HOSTS {
+            globals.insert(n.to_string(), Thunk::new(St::Prim(Prim::Host(p))));
+        }
+        globals.insert(UNDEFINED.to_string(), Thunk::new(St::Fail(Err::Undefined)));
         let mut arity: HashMap<String, u32> = HashMap::new();
         let mut last: HashMap<String, usize> = HashMap::new();
         for (i, (n, _)) in defs.iter().enumerate() {
             last.insert(n.clone(), i); // a later definition of the same name wins
         }
         let mut lazy: Vec<Option<Source>> = Vec::with_capacity(defs.len());
+        let mut strict = vec![];
         for (i, (n, src)) in defs.into_iter().enumerate() {
             if last[&n] != i || globals.contains_key(&n) {
                 lazy.push(None);
@@ -741,21 +803,25 @@ impl Machine {
             }
             let ar = match &src {
                 Source::Core(c) => core_arity(c),
-                Source::Term(ps, b) => term_arity(ps, b),
+                Source::Term(ps, b) | Source::Primitive(ps, b) => term_arity(ps, b),
             };
             if ar > 0 {
                 arity.insert(n.clone(), ar);
+            }
+            if STRICT.contains(&n.as_str()) {
+                strict.push(i as u32);
             }
             globals.insert(n, Thunk::new(St::Lazy(i as u32)));
             lazy.push(Some(src));
         }
         let mk = |v: Val| Thunk::done(v);
         let prim = |p: Prim| Thunk::new(St::Prim(p));
-        Machine {
+        Ok(Machine {
             globals,
             arity,
             lazy: RefCell::new(lazy),
-            st: RefCell::new(MState { conts: Vec::new(), frame: Vec::new(), scratch: Vec::new() }),
+            strict,
+            st: RefCell::new(MState { unsure: false, fuel: u64::MAX, conts: Vec::new(), frame: Vec::new(), scratch: Vec::new() }),
             vt: mk(Val::T),
             vf: mk(Val::F),
             vnil: mk(Val::Nil),
@@ -764,21 +830,25 @@ impl Machine {
             ints: [mk(Val::Int(0)), mk(Val::Int(1)), mk(Val::Int(2))],
             code_cbs: [prim(Prim::CodeN), prim(Prim::CodeS), prim(Prim::CodeA), prim(Prim::CodeL), prim(Prim::CodeV)],
             app_infos: RefCell::new(Vec::new()),
-        }
+            tracer: RefCell::new(None),
+            dominate: false,
+        })
     }
 
     /// compile a global that has not been needed before
     fn compile_global(&self, idx: u32) -> St {
+        let whole = |c: Core| if self.dominate && self.strict.contains(&idx) { dominated(c) } else { c };
         let src = self.lazy.borrow_mut()[idx as usize].take();
+        let counts = !matches!(src, Some(Source::Primitive(..)));
         let core = match src {
             Some(Source::Core(c)) => c,
-            Some(Source::Term(ps, b)) => match erase_def("", &ps, &b) {
+            Some(Source::Term(ps, b)) | Some(Source::Primitive(ps, b)) => match erase_def("", &ps, &b) {
                 Ok((_, c)) => c,
                 Err(e) => return St::Fail(e),
             },
             None => return St::Fail(Err::Eval("i-1: internal error: a global was compiled twice".to_string())),
         };
-        Linker { globals: &self.globals, arity: &self.arity }.gen_def(&core)
+        Linker { globals: &self.globals, arity: &self.arity, counts }.gen_def(&whole(core))
     }
 
     pub fn global(&self, g: &str) -> R<V> {
@@ -786,6 +856,22 @@ impl Machine {
             Some(v) => Ok(v.clone()),
             None => Err(Err::Eval(format!("i-1: {} is not defined", g))),
         }
+    }
+
+    /// the value of a closed term over the globals of the program
+    pub fn term(&self, t: &Term) -> R<V> {
+        let (_, core) = erase_def("", &[], t)?;
+        let st = Linker { globals: &self.globals, arity: &self.arity, counts: false }.gen_def(&core);
+        Ok(Thunk::new(st))
+    }
+
+    /// the index of the approximation that the printers of the library use (indexᴷ of lib/struct.imo)
+    pub fn set_index(&self, n: usize) -> R<()> {
+        if let Some(g) = self.globals.get("indexᴷ") {
+            let t = self.term(&Term::Num(int_numeral_text(n as u64)))?;
+            *g.state() = std::mem::replace(t.state(), St::Running);
+        }
+        Ok(())
     }
 
     pub fn has_global(&self, g: &str) -> bool {
@@ -828,13 +914,79 @@ impl Machine {
     }
 
     fn run(&self, start: &V, args: &[V]) -> R<Val> {
-        let mut guard = self.st.borrow_mut();
-        let MState { conts, frame, scratch } = &mut *guard;
-        let base = conts.len();
-        for a in args.iter().rev() {
-            conts.push(Cont::Arg(a.clone()));
-        }
+        let base = {
+            let conts = &mut self.st.borrow_mut().conts;
+            let base = conts.len();
+            for a in args.iter().rev() {
+                conts.push(Cont::Arg(a.clone()));
+            }
+            base
+        };
         let mut next = Next::Force(start.clone());
+        loop {
+            let stop = self.steps(next, base);
+            let err = match stop {
+                Stop::Value(v) => return Ok(v),
+                Stop::Error(e) => e,
+                Stop::Host(p, a) => match self.hosted(p, a) {
+                    Ok(v) => {
+                        next = v;
+                        continue;
+                    }
+                    Err(e) => e,
+                },
+            };
+            // an error: the thunks under evaluation keep it (evaluating them again gives the same error), the rest is dropped
+            let conts = &mut self.st.borrow_mut().conts;
+            while conts.len() > base {
+                if let Some(Cont::Update(t)) = conts.pop() {
+                    *t.state() = St::Fail(err.clone());
+                }
+            }
+            return Err(err);
+        }
+    }
+
+    /// set the step bound of the run
+    pub fn bound(&self, n: u64) {
+        self.st.borrow_mut().fuel = n;
+    }
+
+    /// is the certified bit of what has been evaluated since the last call U?  (the bit is T again afterwards)
+    pub fn take_unsure(&self) -> bool {
+        std::mem::replace(&mut self.st.borrow_mut().unsure, false)
+    }
+
+    /// evaluate with a certified bit of its own; the bit of the evaluation around it is not touched
+    pub fn apart<T>(&self, f: impl FnOnce() -> R<T>) -> R<(T, bool)> {
+        let outer = self.take_unsure();
+        let r = f();
+        let inner = std::mem::replace(&mut self.st.borrow_mut().unsure, outer);
+        r.map(|x| (x, inner))
+    }
+
+    pub fn mark_unsure(&self) {
+        self.st.borrow_mut().unsure = true;
+    }
+
+    fn hosted(&self, p: Host, a: V) -> R<Next> {
+        if let Some(t) = self.tracer.borrow_mut().as_mut() {
+            t.hosts.push((self.st.borrow().conts.len(), p, a.clone()));
+        }
+        let r = match p {
+            Host::Both => self.to_pair(&a).and_then(|(f, xy)| self.to_pair(&xy).and_then(|(x, y)| self.host(p, &[f, x, y]))),
+            _ => self.host(p, &[a]),
+        };
+        if let Some(t) = self.tracer.borrow_mut().as_mut() {
+            t.hosts.pop();
+        }
+        r.map(Next::Force)
+    }
+
+    fn steps(&self, start: Next, base: usize) -> Stop {
+        let mut guard = self.st.borrow_mut();
+        let MState { unsure, fuel, conts, frame, scratch } = &mut *guard;
+        let mut next = start;
         let err: Err = 'main: loop {
             // ---- evaluate until there is a value
             let mut val: Val = loop {
@@ -846,6 +998,10 @@ impl Machine {
                         match t.state() {
                             St::Running => break 'main Err::Eval("<<loop>>".to_string()),
                             St::Fail(e) => break 'main e.clone(),
+                            St::Unsure(v) => {
+                                *unsure = true;
+                                break v.clone();
+                            }
                             St::Lazy(i) => {
                                 let st = self.compile_global(*i);
                                 *t.state() = st;
@@ -855,6 +1011,10 @@ impl Machine {
                                 St::Delayed(info, caps) => {
                                     frame.clear();
                                     caps.move_into(frame);
+                                    if *unsure {
+                                        conts.push(Cont::Unsure);
+                                        *unsure = false;
+                                    }
                                     conts.push(Cont::Update(t));
                                     next = Next::Eval(&info.body);
                                 }
@@ -893,6 +1053,15 @@ impl Machine {
                                     }
                                     std::mem::swap(frame, scratch);
                                     scratch.clear();
+                                    if info.counts {
+                                        if *fuel == 0 {
+                                            match self.refuel(&info.body, frame, conts, *unsure) {
+                                                Some(k) => *fuel = k,
+                                                None => break 'main halted(),
+                                            }
+                                        }
+                                        *fuel -= 1;
+                                    }
                                     next = Next::Eval(&info.body);
                                 }
                                 _ => {
@@ -915,6 +1084,15 @@ impl Machine {
                                     }
                                     std::mem::swap(frame, scratch);
                                     scratch.clear();
+                                    if info.counts {
+                                        if *fuel == 0 {
+                                            match self.refuel(&info.body, frame, conts, *unsure) {
+                                                Some(k) => *fuel = k,
+                                                None => break 'main halted(),
+                                            }
+                                        }
+                                        *fuel -= 1;
+                                    }
                                     next = Next::Eval(&info.body);
                                 }
                                 _ => {
@@ -942,12 +1120,13 @@ impl Machine {
             // ---- deliver the value to what is waiting for it
             loop {
                 if conts.len() <= base {
-                    return Ok(val);
+                    return Stop::Value(val);
                 }
                 match conts.pop() {
                     Some(Cont::Update(t)) => {
-                        *t.state() = St::Done(val.clone());
+                        *t.state() = if *unsure { St::Unsure(val.clone()) } else { St::Done(val.clone()) };
                     }
+                    Some(Cont::Unsure) => *unsure = true,
                     Some(Cont::Arg(first)) => {
                         let f = match val {
                             Val::Fun(f) => f,
@@ -970,24 +1149,28 @@ impl Machine {
                             _ => unreachable!(),
                         };
                         match entered {
-                            Enter::Eval(code) => {
-                                next = Next::Eval(code);
+                            Enter::Eval(info) => {
+                                if info.counts {
+                                    if *fuel == 0 {
+                                        match self.refuel(&info.body, frame, conts, *unsure) {
+                                            Some(k) => *fuel = k,
+                                            None => break 'main halted(),
+                                        }
+                                    }
+                                    *fuel -= 1;
+                                }
+                                next = Next::Eval(&info.body);
                                 continue 'main;
                             }
                             Enter::Value(v) => val = v,
+                            Enter::Host(p, a) => return Stop::Host(p, a),
                         }
                     }
-                    None => return Ok(val),
+                    None => return Stop::Value(val),
                 }
             }
         };
-        // an error: the thunks under evaluation keep it (evaluating them again gives the same error), the rest of the work is dropped
-        while conts.len() > base {
-            if let Some(Cont::Update(t)) = conts.pop() {
-                *t.state() = St::Fail(err.clone());
-            }
-        }
-        Err(err)
+        Stop::Error(err)
     }
 
     // ---------------------------------------------------------------- decoding

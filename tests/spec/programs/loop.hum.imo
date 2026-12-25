@@ -1,0 +1,2 @@
+g(n) in \NN -> \NN := g(n + 1)
+main in \NN := g(0)

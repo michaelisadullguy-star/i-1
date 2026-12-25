@@ -51,7 +51,7 @@ replace ξ η ζ ≔ ((∅ η) ξ (replace′ ξ η ζ))
 split ∶ 𝕮 → 𝕊 → 𝔏 𝕊      ⍝ split c s: the fields between the characters c (empty fields kept): split ',' "a,,b" = ["a", "", "b"]
 split ξ η ≔ ((ρ ↦ (∷ (◀ ρ) ((∅ (▶ ρ)) ⊘ (split ξ (⌄ (▶ ρ)))))) (span (θ ↦ (¬ (≐ θ ξ))) η))
 spl′ ∶ 𝕊 → 𝕊 → 𝔏 𝕊
-spl′ ξ η ≔ (η (θ ι ↦ ((isprefixby ≐ ξ η) (∷ ⊘ (spl′ ξ (drop (ℓ ξ) η))) ((ρ ↦ (∷ (∷ θ (hd ρ)) (⌄ ρ))) (spl′ ξ ι)))) (∷ ⊘ ⊘))
+spl′ ξ η ≔ (η (θ ι ↦ ((isprefixby ≐ ξ η) (∷ ⊘ (spl′ ξ (drop (ℓ ξ) η))) ((ρ ↦ (∷ (∷ θ (⌃ ρ)) (⌄ ρ))) (spl′ ξ ι)))) (∷ ⊘ ⊘))
 splitstr ∶ 𝕊 → 𝕊 → 𝔏 𝕊      ⍝ splitstr p s: the fields between the occurrences of the string p (an empty p gives [s])
 splitstr ξ η ≔ ((∅ ξ) (∷ η ⊘) (spl′ ξ η))
 words ∶ 𝕊 → 𝔏 𝕊      ⍝ the words: maximal runs of characters that are not white space
@@ -92,7 +92,7 @@ binary ξ ≔ (showbase ξ 1100)
 digitval ∶ 𝕮 → 𝔏 ℕ      ⍝ the value of a digit character (0–9, a–z, A–Z as 10 … 35), as a list of at most one element
 digitval ξ ≔ ((isdigit ξ) (∷ (⊟ ξ '0') ⊘) ((∧ (⩾ ξ 'a') (⩽ ξ 'z')) (∷ (⊞ (⊟ ξ 'a') 111001100) ⊘) ((∧ (⩾ ξ 'A') (⩽ ξ 'Z')) (∷ (⊞ (⊟ ξ 'A') 111001100) ⊘) ⊘)))
 readbase ∶ ℕ → 𝕊 → 𝔏 ℕ      ⍝ readbase b s: the number written in base b, if s is non-empty and made of digits below b (a list of at most one element)
-readbase ξ η ≔ ((∨ (∅ η) (∃ₗ (θ ↦ ((∅ (digitval θ)) ⊤ (⩾ (hd (digitval θ)) ξ))) η)) ⊘ (∷ (foldl (ι κ′ ↦ (⊞ (⊠ ι ξ) (hd (digitval κ′)))) 0 η) ⊘))
+readbase ξ η ≔ ((∨ (∅ η) (∃ₗ (θ ↦ ((∅ (digitval θ)) ⊤ (⩾ (⌃ (digitval θ)) ξ))) η)) ⊘ (∷ (foldl (ι κ′ ↦ (⊞ (⊠ ι ξ) (⌃ (digitval κ′)))) 0 η) ⊘))
 readnat ∶ 𝕊 → 𝔏 ℕ      ⍝ a decimal natural number, if the string is non-empty and made of digits (a list of at most one element)
 readnat ξ ≔ (readbase 111001100 ξ)
 readint ∶ 𝕊 → 𝔏 ℤ      ⍝ a decimal integer with an optional sign, as a list of at most one element
@@ -105,17 +105,17 @@ roman′ ξ η ≔ (ξ (θ ι ↦ ((⩾ η (◀ θ)) (⧺ (▶ θ) (roman′ ξ 
 roman ∶ ℕ → 𝕊      ⍝ the Roman numeral of n (1 ≤ n ≤ 3999; larger n repeat M, 0 gives the empty string)
 roman ξ ≔ (roman′ romantable ξ)
 fromroman′ ∶ 𝕊 → ℕ
-fromroman′ ξ ≔ ((ρ ↦ ((∅ ρ) 0 (⊞ (◀ (hd ρ)) (fromroman′ (drop (ℓ (▶ (hd ρ))) ξ))))) (filter (θ ↦ (isprefixby ≐ (▶ θ) ξ)) romantable))
+fromroman′ ξ ≔ ((ρ ↦ ((∅ ρ) 0 (⊞ (◀ (⌃ ρ)) (fromroman′ (drop (ℓ (▶ (⌃ ρ))) ξ))))) (filter (θ ↦ (isprefixby ≐ (▶ θ) ξ)) romantable))
 fromroman ∶ 𝕊 → ℕ      ⍝ the value of a Roman numeral written as roman writes it (0 for the empty string)
 fromroman ξ ≔ (fromroman′ ξ)
 ⍝ ---- edit distance, run lengths
 lev′ ∶ 𝕊 → 𝕮 → 𝔏 ℕ → ℕ → 𝔏 ℕ
 lev′ ξ η ζ ω ≔ (ξ (θ ι ↦ (ζ (κ′ ρ ↦ (ρ (μ σ ↦ ((ν ↦ (∷ ν (lev′ ι η ρ ν))) (minimum (∷ (⊞ κ′ ((≐ θ η) 0 1)) (∷ (⊞ μ 1) (∷ (⊞ ω 1) ⊘)))))) ⊘)) ⊘)) ⊘)
 levfold′ ∶ 𝕊 → 𝕊 → 𝔏 ℕ → 𝔏 ℕ
-levfold′ ξ η ζ ≔ (ξ (θ ι ↦ (levfold′ ι η (∷ (⊞ (hd ζ) 1) (lev′ η θ ζ (⊞ (hd ζ) 1))))) ζ)
+levfold′ ξ η ζ ≔ (ξ (θ ι ↦ (levfold′ ι η (∷ (⊞ (⌃ ζ) 1) (lev′ η θ ζ (⊞ (⌃ ζ) 1))))) ζ)
 levenshtein ∶ 𝕊 → 𝕊 → ℕ      ⍝ the edit distance: the fewest insertions, deletions and substitutions that turn one string into the other
-levenshtein ξ η ≔ (last (levfold′ ξ η (⍳ (⊞ (ℓ η) 1))))
+levenshtein ξ η ≔ (last₀ (levfold′ ξ η (⍳ (⊞ (ℓ η) 1))))
 rle ∶ 𝕊 → 𝕊      ⍝ run-length encoding: "aaab" → "3a1b" (the count in decimal, then the character; digits in the text are not allowed)
-rle ξ ≔ (concat (⫶ (θ ↦ (⧺ (dec (ℓ θ)) (∷ (hd θ) ⊘))) (groupby ≐ ξ)))
+rle ξ ≔ (concat (⫶ (θ ↦ (⧺ (dec (ℓ θ)) (∷ (⌃ θ) ⊘))) (groupby ≐ ξ)))
 unrle ∶ 𝕊 → 𝕊      ⍝ the inverse of rle
-unrle ξ ≔ ((ρ ↦ ((∅ (▶ ρ)) ⊘ (⧺ (replicate (hd (readnat (◀ ρ))) (hd (▶ ρ))) (unrle (⌄ (▶ ρ)))))) (span isdigit ξ))
+unrle ξ ≔ ((ρ ↦ ((∅ (▶ ρ)) ⊘ (⧺ (replicate (⌃ (readnat (◀ ρ))) (⌃ (▶ ρ))) (unrle (⌄ (▶ ρ)))))) (span isdigit ξ))

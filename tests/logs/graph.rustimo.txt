@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  graphs: 444/444 tests (3.1s)
+
+444/444 passed  (3.1s)

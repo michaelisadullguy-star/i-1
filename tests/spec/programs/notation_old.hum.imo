@@ -1,0 +1,2 @@
+@notation 1
+main in Bool := 1 != 2

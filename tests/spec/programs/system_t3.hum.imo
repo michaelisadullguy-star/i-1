@@ -1,0 +1,1 @@
+main in List(\ZZ) := filter(isprime, upto(1, 60))

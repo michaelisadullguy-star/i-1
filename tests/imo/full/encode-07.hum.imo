@@ -5,7 +5,7 @@ checkvalues in List(Bool) := [eqlist((eugcf in String |-> (evgcf in String |-> (
   eqlist((eugch in String |-> (evgch in String |-> ((eugch) == (evgch)))), percentdecode("%4"), []),
   eqlist((eugci in String |-> (evgci in String |-> ((eugci) == (evgci)))), percentdecode("%zz"), []),
   eqlist((eugcj in String |-> (evgcj in String |-> ((eugcj) == (evgcj)))), percentdecode("%41"), ["A"]),
-  eqlist((eugda in String |-> (evgda in String |-> ((eugda) == (evgda)))), percentdecode("%e4%b8%ad"), ["中"]),
+  eqlist((eugdk in String |-> (evgdk in String |-> ((eugdk) == (evgdk)))), percentdecode("%e4%b8%ad"), ["中"]),
   eqlist((eugda in String |-> (evgda in String |-> ((eugda) == (evgda)))), percentdecode("%e4%b8"), []),
   eqlist((eugdc in String |-> (evgdc in String |-> ((eugdc) == (evgdc)))), percentdecode("%C3%A9"), ["é"]),
   eqlist((eugdd in String |-> (evgdd in String |-> ((eugdd) == (evgdd)))), percentdecode("%c0%80"), []),

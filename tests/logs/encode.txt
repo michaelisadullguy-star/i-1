@@ -1,0 +1,3 @@
+PASS  encodings and checksums: 349/349 tests (173.6s)
+
+349/349 passed  (173.6s)

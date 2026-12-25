@@ -18,12 +18,12 @@ def bits_of(z):                       # most significant digit first, "0" for 0
     return ''.join('1' if x else '0' for x in reversed(d)) if d else '0'
 def strnat_ref(s):
     n = 0
-    for c in s: n = n * B + ord(c) + 1
+    for c in s: n = n * B + (ord(c) or B)                    # the digit of the character 0 is B (docs/spec Proposition 11.4)
     return n
 def natstr_ref(n):
     out = []
     while n:
-        n -= 1; out.append(chr(n % B)); n //= B
+        n -= 1; out.append(chr((n % B + 1) % B)); n //= B
     return ''.join(reversed(out))
 def hq(x):
     x = Fr(x); t = str(x.numerator) + (f"/{x.denominator}" if x.denominator != 1 else "")
@@ -158,8 +158,8 @@ def main():
             if int(q(f'n{k}').r) != strnat_ref(s): bad.append(('strnat', s, q(f'n{k}').r, strnat_ref(s)))
             if tx(f'm{k}') != s: bad.append(('natstr', s, tx(f'm{k}')))
     rep(f"strnat is the bijective numeration over the 1114112 code points (python integer arithmetic) and natstr inverts it, for {len(STRS)} strings with accents and a non-BMP character", not bad, str(bad[:3]))
-    rep("natstr 0 is the empty string, natstr 1 is the string of the code point 0, natstr 2 that of the code point 1, strnat of the empty string is 0",
-        tx('nz1') == "" and tx('nz2') == "\0" and int(q('nz3').r) == 0 and tx('nz4') == "\x01" and natstr_ref(1) == "\0" and strnat_ref("\x01") == 2)
+    rep("natstr 0 is the empty string, natstr 1 is the string of the code point 1, natstr 2 that of the code point 2, strnat of the empty string is 0, of the character 0 it is 1114112",
+        tx('nz1') == "" and tx('nz2') == "\x01" and int(q('nz3').r) == 0 and tx('nz4') == "\x02" and natstr_ref(B) == "\0" and strnat_ref("\0") == B)
     z = q('c1')
     ok = (int(z.r), int(z.i)) == (strnat_ref("Hi"), strnat_ref("yo")) and tx('c2') == "Hi" and tx('c3') == "yo" and tx('c4') == '("Hi", "yo")'
     ok = ok and tx('c5') == bits_of((strnat_ref("Hi"), strnat_ref("yo"))) and tx('c7') == '("", "a")'

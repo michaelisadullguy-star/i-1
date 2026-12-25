@@ -29,7 +29,7 @@ checkvalues in List(Bool) := [eqlist((eua in String |-> (eva in String |-> ((eua
   eqlist((euh in String |-> (evh in String |-> ((euh) == (evh)))), activetheories(use("peano", defaultenv)), ["core", "classical", "arith", "peano"]),
   eqlist((eui in String |-> (evi in String |-> ((eui) == (evi)))), activetheories(use("zfc", use("etcs", defaultenv))), ["core", "classical", "arith", "reals", "zfc"]),
   eqlist((euj in String |-> (evj in String |-> ((euj) == (evj)))), activetheories(use("classical", use("intuitionistic", defaultenv))), ["core", "arith", "reals", "classical"]),
-  eqlist((euaa in String |-> (evaa in String |-> ((euaa) == (evaa)))), activetheories(use("zfc", use("sets", defaultenv))), ["core", "classical", "arith", "reals", "zfc"]),
+  eqlist((euak in String |-> (evak in String |-> ((euak) == (evak)))), activetheories(use("zfc", use("sets", defaultenv))), ["core", "classical", "arith", "reals", "zfc"]),
   eqlist((euaa in String |-> (evaa in String |-> ((euaa) == (evaa)))), activetheories(envwith(["euclid"])), ["core", "classical", "arith", "reals", "incidence", "euclid"]),
   eqlist((euac in String |-> (evac in String |-> ((euac) == (evac)))), activetheories(use("euclid", envwith(["elliptic"]))), ["core", "classical", "arith", "reals", "incidence", "euclid"]),
   eqlist((euad in String |-> (evad in String |-> ((euad) == (evad)))), activetheories(use("zfc", envwith(["topology"]))), ["core", "classical", "arith", "reals", "zfc"]),

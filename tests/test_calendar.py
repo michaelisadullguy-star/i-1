@@ -1,6 +1,6 @@
 """test_calendar.py -- lib/calendar.imo (libsrc/calendar.hum.imo) against Python's datetime: leap years, month lengths, day numbers (date.toordinal), the inverse,
 weekdays, differences, the ISO calendar, Easter (an independent Python implementation and known dates), names, ISO date strings.
-python3 tests/test_calendar.py [--core pymo|haskimo|rustimo|compimo|ocamimo|schimo|cimo]"""
+python3 tests/test_calendar.py [--core pymo|rustimo|cimo|compimo]"""
 import calendar as pycal, datetime, random, sys
 from langtest import *
 

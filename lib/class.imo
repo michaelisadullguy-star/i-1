@@ -1,0 +1,183 @@
+⍝ lib/class.imo — spec notation — trusted prelude: representation classes and their functors (docs/spec §6, §7, §11; Axioms A4, A5, A6, A11, A12)
+⍝ The classes of the language are the sets of mathematics — the natural numbers, the integers, the fields ℚ and ℚ(i), the finite sets over a class, … —
+⍝ and x ∈ D is membership.  What a set brings to a computation is its RECORD, a value of 𝔎 D:
+⍝   the representation set R (which codes are codes of a value; strict), the encoder  value → code, the decoder  code → value on R, the verdict equality,
+⍝   the printer, and whether the class is faithful (one code for each value) and certified (its laws are proved or checked).
+⍝ A leading parameter of class 𝔎 α in a declaration is filled in by the class checker, from the records registered with (⊩ r).
+𝔎 ∶ 𝒦 → 𝒦
+⊩ ∶ α → 𝒮
+𝟏 ∶ 𝒦      ⍝ the free class: every code is a name of its one value, and it prints as nothing; the class of a forgotten value
+cl ∶ 𝕊 → (𝔇 → 𝔹) → (α → 𝔇) → (𝔇 → α) → (𝔇 → α → α → Verdict) → (𝔹 → α → 𝕊) → 𝔹 → Verdict → 𝔎 α
+cl ν ρ ε δ θ π φ κ σ ≔ (σ ν ρ ε δ θ π φ κ)
+nmᴷ ∶ 𝔎 α → 𝕊      ⍝ the name of the class in the human notation
+nmᴷ ξ ≔ (ξ (ν ρ ε δ θ π φ κ ↦ ν))
+rgᴷ ∶ 𝔎 α → 𝔇 → 𝔹      ⍝ the representation set
+rgᴷ ξ ≔ (ξ (ν ρ ε δ θ π φ κ ↦ ρ))
+enᴷ ∶ 𝔎 α → α → 𝔇
+enᴷ ξ ≔ (ξ (ν ρ ε δ θ π φ κ ↦ ε))
+deᴷ ∶ 𝔎 α → 𝔇 → α
+deᴷ ξ ≔ (ξ (ν ρ ε δ θ π φ κ ↦ δ))
+eqᴷ ∶ 𝔎 α → 𝔇 → α → α → Verdict      ⍝ the verdict equality at a budget
+eqᴷ ξ ≔ (ξ (ν ρ ε δ θ π φ κ ↦ θ))
+prᴷ ∶ 𝔎 α → 𝔹 → α → 𝕊      ⍝ the printer: ⊤ the human notation, ⊥ the spec notation
+prᴷ ξ ≔ (ξ (ν ρ ε δ θ π φ κ ↦ π))
+faᴷ ∶ 𝔎 α → 𝔹
+faᴷ ξ ≔ (ξ (ν ρ ε δ θ π φ κ ↦ φ))
+ctᴷ ∶ 𝔎 α → Verdict
+ctᴷ ξ ≔ (ξ (ν ρ ε δ θ π φ κ ↦ κ))
+⍝ a faithful class: its equality is the identity of codes
+fcᴷ ∶ 𝕊 → (𝔇 → 𝔹) → (α → 𝔇) → (𝔇 → α) → (𝔹 → α → 𝕊) → 𝔎 α
+fcᴷ ν ρ ε δ π ≔ (cl ν ρ ε δ (β ξ η ↦ (vd (eqᵏ (ε ξ) (ε η)))) π ⊤ 𝐓)
+⍝ the class of no value: the record of the elements of an empty list
+∅ᴷ ∶ 𝔎 𝟏
+∅ᴷ ≔ (fcᴷ "nothing" (ζ ↦ ⊥) (ξ ↦ ⊥) (ζ ↦ ⊥) (μ ξ ↦ ⊥))
+⍝ ---- spelling
+juᴷ ∶ 𝕊 → 𝔏 𝕊 → 𝕊      ⍝ the texts with a separator between them
+juᴷ σ ξ ≔ (ξ (θ ι ↦ (⧺ θ (concat (⫶ (τ ↦ (⧺ σ τ)) ι)))) ⊥)
+dgᴷ ∶ 𝔇 → 𝕊      ⍝ the digits of a code
+dgᴷ ζ ≔ ((∅ ζ) "0" (⫶ (δ ↦ (δ '1' '0')) (rvᵏ ζ ⊥)))
+lsᴷ ∶ 𝔹 → 𝔏 𝕊 → 𝕊      ⍝ a list of spelled values
+lsᴷ μ ξ ≔ (μ (⧺ "[" (⧺ (juᴷ ", " ξ) "]")) (foldr (θ ρ ↦ (⧺ "(∷ " (⧺ θ (⧺ " " (⧺ ρ ")"))))) "⊘" ξ))
+pnᴷ ∶ (ℚ[i] → 𝕊) → 𝔹 → ℚ[i] → 𝕊      ⍝ a number: decimal in the human notation, a numeral of base i − 1 or a quotient of two in the spec notation
+numᴷ ∶ ℚ[i] → ℚ[i]      ⍝ the number itself; a pair with the denominator 0 is none
+numᴷ ξ ≔ ((∅ᶻ (▶ ξ)) (errᴷ "a value that is no number (its denominator is 0)") ξ)
+pnᴷ φ μ ζ ≔ ((ξ ↦ (μ (φ ξ) ((ρ ↦ ((ζ η ↦ ((eqᵏ η (◀ 1)) (dgᴷ ζ) (⧺ "(÷ " (⧺ (dgᴷ ζ) (⧺ " " (⧺ (dgᴷ η) ")")))))) (nfᵏ (◀ ρ)) (nfᵏ (▶ ρ)))) (⊜ ξ)))) (numᴷ ζ))
+esᴷ ∶ 𝕮 → 𝕮 → 𝕊      ⍝ a character inside a literal with the quotation mark χ; a surrogate is written \u{D800}
+esᴷ χ ξ ≔ ((∨ (≐ ξ χ) (≐ ξ '\\')) (∷ '\\' (∷ ξ ⊥)) ((≐ ξ '\n') "\\n" ((≐ ξ '\t') "\\t" ((∧ (⩾ ξ 100010001000000000000000000000000) (⩾ 100010001110111011101110111011101 ξ)) (suᴷ ξ) (∷ ξ ⊥)))))
+suᴷ ∶ ℕ → 𝕊
+suᴷ ξ ≔ (⧺ "\\u{" (⧺ (hxᴷ (▶ (tbᵏ (↓ᶻ ξ))) ⊥) "}"))
+hxᴷ ∶ 𝔇 → 𝕊 → 𝕊      ⍝ a binary number in base sixteen
+hxᴷ ξ α ≔ ((∅ ξ) α (hxᴷ (⌄⁴ ξ) (∷ (nth₀ (⊗ (fbᵏ (nfᵏ (∷ (⌃ ξ) (∷ (⌃ (⌄ ξ)) (∷ (⌃ (⌄ (⌄ ξ))) (∷ (⌃ (⌄ (⌄ (⌄ ξ)))) ⊥)))))) (◀ 1)) "0123456789ABCDEF") α)))
+qtᴷ ∶ 𝕮 → 𝕊 → 𝕊
+qtᴷ χ ξ ≔ (∷ χ (⧺ (concat (⫶ (esᴷ χ) ξ)) (∷ χ ⊥)))
+⍝ ---- the free class, the raw codes, truth values and verdicts
+freeᴷ ∶ 𝔎 𝟏
+freeᴷ ≔ (cl "Free" (ζ ↦ ⊤) (ξ ↦ ξ) (ζ ↦ ζ) (β ξ η ↦ 𝐓) (μ ξ ↦ ⊥) ⊥ 𝐓)
+(⊩ freeᴷ)
+codeᴷ ∶ 𝔎 Code
+codeᴷ ≔ (fcᴷ "Code" (ζ ↦ ⊤) (ξ ↦ (nfᵏ (◀ ξ))) kᵏ (μ ξ ↦ (μ (⧺ "code(\"" (⧺ (dgᴷ (nfᵏ (◀ ξ))) "\")")) (dgᴷ (nfᵏ (◀ ξ))))))
+(⊩ codeᴷ)
+boolᴷ ∶ 𝔎 𝔹
+boolᴷ ≔ (fcᴷ "Bool" (ζ ↦ (∨ (eqᵏ ζ (◀ 1)) (eqᵏ ζ (◀ 10)))) (ξ ↦ (ξ (◀ 1) (◀ 10))) (ζ ↦ (⌃ ζ)) (μ ξ ↦ (μ (ξ "true" "false") (ξ "⊤" "⊥"))))
+(⊩ boolᴷ)
+verdictᴷ ∶ 𝔎 Verdict
+verdictᴷ ≔ (fcᴷ "Verdict" (ζ ↦ (∨ (∅ ζ) (∨ (eqᵏ ζ (◀ 1)) (eqᵏ ζ (◀ 10))))) cdⱽ rdⱽ shⱽ)
+(⊩ verdictᴷ)
+⍝ ---- the number classes (Definitions 11.1, 11.9, 14.16).  ℕ, ℤ and ℤ[i] read the Gaussian value of a code; ℚ and ℚ(i) the reduced pair ⟨P, D⟩ with
+⍝ D in the quadrant Re > 0, Im ≥ 0
+inᴷ ∶ ℤ[i] → 𝔇
+inᴷ ξ ≔ (nfᵏ (↓ᶻ (numᴷ ξ)))
+wnᴷ ∶ 𝔇 → ℤ[i]
+wnᴷ ζ ≔ (⊗ ζ (◀ 1))
+natᴷ ∶ 𝔎 ℕ
+natᴷ ≔ (fcᴷ "\\NN" isNᵏ inᴷ wnᴷ (pnᴷ showq))
+(⊩ natᴷ)
+intᴷ ∶ 𝔎 ℤ
+intᴷ ≔ (fcᴷ "\\ZZ" isZᵏ inᴷ wnᴷ (pnᴷ showq))
+(⊩ intᴷ)
+gaussᴷ ∶ 𝔎 ℤ[i]
+gaussᴷ ≔ (fcᴷ "\\Z" (ζ ↦ ⊤) inᴷ wnᴷ (pnᴷ showc))
+(⊩ gaussᴷ)
+nqᴷ ∶ 𝔇 → 𝔇 → 𝔇      ⍝ the code ⟨P, D⟩ of the quotient ξ/η, η ≠ 0 (Proposition 11.8)
+nqᴷ ξ η ≔ ((γ ↦ ((ζ ω ↦ ((υ ↦ (prᵏ (⊠ᵏ ζ υ) (⊠ᵏ ω υ))) (utᵏ ω))) (quoᵏ ξ γ) (quoᵏ η γ))) (gcᵏ ξ η))
+qeᴷ ∶ ℚ[i] → 𝔇
+qeᴷ ξ ≔ ((η ↦ (nqᴷ (nfᵏ (◀ η)) (nfᵏ (▶ η)))) (numᴷ ξ))
+qdᴷ ∶ 𝔇 → ℚ[i]
+qdᴷ ζ ≔ (⊗ (fsᵏ ζ) (snᵏ ζ))
+isQᵏ ∶ 𝔇 → 𝔹
+isQᵏ ζ ≔ ((ξ η ↦ (∧ ((⋚ʳ η) ⊥ ⊥ ((⋚ⁱ η) ⊥ ⊤ ⊤)) (eqᵏ (gcᵏ ξ η) (◀ 1)))) (fsᵏ ζ) (snᵏ ζ))
+ratᴷ ∶ 𝔎 ℚ
+ratᴷ ≔ (fcᴷ "\\QQ" (ζ ↦ (∧ (isZᵏ (fsᵏ ζ)) (∧ (isZᵏ (snᵏ ζ)) (isQᵏ ζ)))) qeᴷ qdᴷ (pnᴷ showq))
+(⊩ ratᴷ)
+gratᴷ ∶ 𝔎 ℚ[i]
+gratᴷ ≔ (fcᴷ "\\Q" isQᵏ qeᴷ qdᴷ (pnᴷ showc))
+(⊩ gratᴷ)
+⍝ the value pairs ℤ² and ℕ²: the same codes, read as (Re, Im)
+pzᴷ ∶ 𝔹 → ℤ² → 𝕊
+pzᴷ μ ξ ≔ (μ (⧺ "pairz(" (⧺ (dec (ℜ ξ)) (⧺ ", " (⧺ (dec (ℑ ξ)) ")")))) (⧺ "(asz2 " (⧺ (dgᴷ (inᴷ ξ)) ")")))
+intPairᴷ ∶ 𝔎 ℤ²
+intPairᴷ ≔ (fcᴷ "Zpair" (ζ ↦ ⊤) inᴷ wnᴷ pzᴷ)
+(⊩ intPairᴷ)
+ℕ² ∶ 𝒦
+(⊆ ℕ² ℤ²)
+natPairᴷ ∶ 𝔎 ℕ²
+natPairᴷ ≔ (fcᴷ "Npair" (ζ ↦ (∧ (isNᵏ (ℜᵏ ζ)) (isNᵏ (ℑᵏ ζ)))) inᴷ wnᴷ pzᴷ)
+(⊩ natPairᴷ)
+⍝ ---- characters and strings (Definitions 11.3, 11.5): the bijective numeration of base B = 1114112 = 17·2¹⁶, digits d(c) = c for c ≥ 1 and d(0) = B
+Bᴷ ∶ 𝔇
+Bᴷ ≔ (◀ 100010000000000000000)
+chᴷ ∶ 𝕮 → 𝔇      ⍝ the digit of a character, in binary; the empty character '' (the number B) has none, 0
+chᴷ ξ ≔ ((δ ↦ ((∅ δ) Bᴷ ((eqᵏ δ Bᴷ) ⊥ δ))) (▶ (tbᵏ (↓ᶻ ξ))))
+hcᴷ ∶ 𝔇 → 𝕮
+hcᴷ δ ≔ ((eqᵏ δ Bᴷ) 0 (⊗ (fbᵏ ((∅ δ) Bᴷ δ)) (◀ 1)))
+seᴷ ∶ 𝕊 → 𝔇
+seᴷ ξ ≔ (fbᵏ (seᴷ′ ξ ⊥))
+seᴷ′ ∶ 𝕊 → 𝔇 → 𝔇      ⍝ α·B + d(c), with α·B = (α·16 + α)·2¹⁶
+seᴷ′ ξ α ≔ (ξ (θ ι ↦ (seᴷ′ ι (adᵏ ((∅ α) ⊥ (shᴷ (shᴷ (shᴷ (shᴷ (adᵏ (shᴷ α) α ⊥)))))) (chᴷ θ) ⊥))) α)
+shᴷ ∶ 𝔇 → 𝔇      ⍝ a binary number times 16
+shᴷ ξ ≔ (∷ ⊥ (∷ ⊥ (∷ ⊥ (∷ ⊥ ξ))))
+sdᴷ ∶ 𝔇 → 𝕊
+sdᴷ ζ ≔ (sdᴷ′ (▶ (tbᵏ ζ)) ⊥)
+sdᴷ′ ∶ 𝔇 → 𝕊 → 𝕊
+sdᴷ′ ν α ≔ ((∅ ν) α ((ρ ↦ (sdᴷ′ (nfᵏ (◀ ρ)) (∷ (hcᴷ (sucᵏ (▶ ρ))) α))) (dvᵏ (preᵏ ν) Bᴷ)))
+strᴷ ∶ 𝔎 𝕊
+strᴷ ≔ (fcᴷ "String" isNᵏ seᴷ sdᴷ (μ ξ ↦ (qtᴷ '"' ξ)))
+(⊩ strᴷ)
+charᴷ ∶ 𝔎 𝕮
+charᴷ ≔ (fcᴷ "Char" (ζ ↦ (∧ (isNᵏ ζ) ((cmpᵏ (▶ (tbᵏ ζ)) Bᴷ) ⊤ ⊤ ⊥))) (ξ ↦ (fbᵏ (chᴷ ξ))) (ζ ↦ (hcᴷ (▶ (tbᵏ ζ)))) (μ ξ ↦ (qtᴷ '\'' (∷ ξ ⊥))))
+(⊩ charᴷ)
+paramᴷ ∶ 𝔎 Param      ⍝ formal names: the codes of strings, printed as the identifier (Definition 13.1)
+paramᴷ ≔ (fcᴷ "Param" isNᵏ seᴷ sdᴷ (μ ξ ↦ ξ))
+(⊩ paramᴷ)
+⍝ ---- the functors (Definition 6.11); the equality of the parts is asked at the same budget, and one naming part makes the whole a naming class
+nm₂ᴷ ∶ 𝕊 → 𝔎 α → 𝔎 β → 𝕊
+nm₂ᴷ ν ξ η ≔ (⧺ ν (⧺ "(" (⧺ (nmᴷ ξ) (⧺ ", " (⧺ (nmᴷ η) ")")))))
+nm₃ᴷ ∶ 𝕊 → 𝔎 α → 𝕊
+nm₃ᴷ ν ξ ≔ (⧺ ν (⧺ "(" (⧺ (nmᴷ ξ) ")")))
+pairᴷ ∶ 𝔎 α → 𝔎 β → 𝔎 (𝔓 α β)      ⍝ C × D: the positional pair ⟨x, y⟩
+pairᴷ λ κ ≔ (cl (nm₂ᴷ "Pair" λ κ) (ζ ↦ (∧ (rgᴷ λ (fsᵏ ζ)) (rgᴷ κ (snᵏ ζ)))) (ξ ↦ (prᵏ (enᴷ λ (◀ ξ)) (enᴷ κ (▶ ξ)))) (ζ ↦ (⊗ (deᴷ λ (fsᵏ ζ)) (deᴷ κ (snᵏ ζ)))) (β ξ η ↦ (∧ⱽ (eqᴷ λ β (◀ ξ) (◀ η)) (eqᴷ κ β (▶ ξ) (▶ η)))) (μ ξ ↦ ((α ω ↦ (μ (⧺ "pair(" (⧺ α (⧺ ", " (⧺ ω ")")))) (⧺ "(⊗ " (⧺ α (⧺ " " (⧺ ω ")")))))) (prᴷ λ μ (◀ ξ)) (prᴷ κ μ (▶ ξ)))) (∧ (faᴷ λ) (faᴷ κ)) (∧ⱽ (ctᴷ λ) (ctᴷ κ)))
+(⊩ pairᴷ)
+Sum ∶ 𝒦 → 𝒦 → 𝒦      ⍝ the disjoint union: a value of the one class or of the other, with its tag
+inl ∶ α → Sum α β      ⍝ a value of the first class of a sum
+inl ξ ≔ (⊗ ⊥ ξ)
+inr ∶ β → Sum α β      ⍝ a value of the second class of a sum
+inr ξ ≔ (⊗ ⊤ ξ)
+either ∶ (α → γ) → (β → γ) → Sum α β → γ      ⍝ take a value of a sum apart
+either φ ψ ξ ≔ ((◀ ξ) (ψ (▶ ξ)) (φ (▶ ξ)))
+sumᴷ ∶ 𝔎 α → 𝔎 β → 𝔎 (Sum α β)      ⍝ C + D: ⟨0, x⟩ or ⟨1, y⟩
+sumᴷ λ κ ≔ (cl (nm₂ᴷ "Sum" λ κ) (ζ ↦ ((τ ω ↦ ((∅ τ) (rgᴷ λ ω) (∧ (eqᵏ τ (◀ 1)) (rgᴷ κ ω)))) (fsᵏ ζ) (snᵏ ζ))) (ξ ↦ (prᵏ ((◀ ξ) (◀ 1) ⊥) ((◀ ξ) (enᴷ κ (▶ ξ)) (enᴷ λ (▶ ξ))))) (ζ ↦ ((∅ (fsᵏ ζ)) (⊗ ⊥ (deᴷ λ (snᵏ ζ))) (⊗ ⊤ (deᴷ κ (snᵏ ζ))))) (β ξ η ↦ ((◀ ξ) ((◀ η) (eqᴷ κ β (▶ ξ) (▶ η)) 𝐅) ((◀ η) 𝐅 (eqᴷ λ β (▶ ξ) (▶ η))))) (μ ξ ↦ ((◀ ξ) (fnᴷ μ "inr" (prᴷ κ μ (▶ ξ))) (fnᴷ μ "inl" (prᴷ λ μ (▶ ξ))))) (∧ (faᴷ λ) (faᴷ κ)) (∧ⱽ (ctᴷ λ) (ctᴷ κ)))
+(⊩ sumᴷ)
+fnᴷ ∶ 𝔹 → 𝕊 → 𝕊 → 𝕊      ⍝ a function applied to one spelled argument
+fnᴷ μ φ ξ ≔ (μ (⧺ φ (⧺ "(" (⧺ ξ ")"))) (⧺ "(" (⧺ φ (⧺ " " (⧺ ξ ")")))))
+listᴷ ∶ 𝔎 α → 𝔎 (𝔏 α)      ⍝ finite sequences: the concatenation of the blocks of the elements
+listᴷ λ ≔ (cl (nm₃ᴷ "List" λ) (ζ ↦ ((ρ ↦ (∧ (◀ ρ) (∀ₗ (rgᴷ λ) (▶ ρ)))) (paᵏ ζ))) (ξ ↦ (jnᵏ (⫶ (enᴷ λ) ξ))) (ζ ↦ (⫶ (deᴷ λ) (psᵏ ζ))) (leᴷ λ) (μ ξ ↦ (lsᴷ μ (⫶ (prᴷ λ μ) ξ))) (faᴷ λ) (ctᴷ λ))
+(⊩ listᴷ)
+leᴷ ∶ 𝔎 α → 𝔇 → 𝔏 α → 𝔏 α → Verdict      ⍝ different lengths are 𝐅; otherwise the conjunction over the places
+leᴷ λ β ξ η ≔ ((eqᵏ (lnᵏ ξ) (lnᵏ η)) (foldr ∧ⱽ 𝐓 (zwᴷ (eqᴷ λ β) ξ η)) 𝐅)
+zwᴷ ∶ (α → β → γ) → 𝔏 α → 𝔏 β → 𝔏 γ
+zwᴷ φ ξ η ≔ (ξ (θ ι ↦ (η (κ λ ↦ (∷ (φ θ κ) (zwᴷ φ ι λ))) ⊥)) ⊥)
+⍝ ---- the operators of §7: forgetting, assertion, cast.  They are the only way between a class and the codes of its values
+⁇ ∶ 𝔎 α → α → 𝟏      ⍝ ? e: the code of a value, its class forgotten; what the guards of its history certified is kept
+⁇ λ ξ ≔ (enᴷ λ ξ)
+⁉ ∶ 𝔎 α → α → 𝟏      ⍝ !? e: the same code with a certified bit of its own: the history is forgotten too
+⁉ λ ξ ≔ (resetᴷ (enᴷ λ ξ))
+‼ ∶ 𝔎 α → α → α      ⍝ ! e: the value itself if it is certified; a failure if it is not, or if there is none
+‼ λ ξ ≔ (deᴷ λ (assertᴷ (enᴷ λ ξ)))
+castᴷ ∶ 𝔎 α → 𝟏 → α      ⍝ a free value read through a class: its code is refused when it is not in the representation set
+castᴷ λ ζ ≔ ((rgᴷ λ ζ) (deᴷ λ ζ) (errᴷ (⧺ "the code " (⧺ (dgᴷ ζ) (⧺ " is not the code of an element of " (nmᴷ λ))))))
+code_of_value ∶ 𝔎 α → α → Code      ⍝ the code of a value, as a raw code
+code_of_value λ ξ ≔ (kᵏ (enᴷ λ ξ))
+is_code_in ∶ 𝔎 α → Code → α → 𝔹      ⍝ is the code in the representation set of the class of the second argument (whose value is not used)?
+is_code_in λ ξ η ≔ (rgᴷ λ (nfᵏ (◀ ξ)))
+⩶ ∶ 𝔎 α → α → α → 𝔹      ⍝ raw identity (!=): do two values have the same code?  (Definition 12.1)
+⩶ λ ξ η ≔ (eqᵏ (enᴷ λ ξ) (enᴷ λ η))
+≠ʳ ∶ 𝔎 α → α → α → 𝔹      ⍝ the negation of raw identity (/!=)
+≠ʳ λ ξ η ≔ (¬ (⩶ λ ξ η))
+≐ⱽ ∶ 𝔎 α → α → α → Verdict      ⍝ the class-directed equality (==): the same code, or equal by the verdict equality of the class
+≐ⱽ λ ξ η ≔ (∨ⱽ (vd (eqᵏ (enᴷ λ ξ) (enᴷ λ η))) (eqᴷ λ ⊥ ξ η))
+≠ⱽ ∶ 𝔎 α → α → α → Verdict      ⍝ its negation (/=)
+≠ⱽ λ ξ η ≔ (¬ⱽ (≐ⱽ λ ξ η))
+equal_within ∶ 𝔎 α → ℕ → α → α → Verdict      ⍝ the same at a budget
+equal_within λ β ξ η ≔ (∨ⱽ (vd (eqᵏ (enᴷ λ ξ) (enᴷ λ η))) (eqᴷ λ (bnⱽ β) ξ η))
+spell ∶ 𝔎 α → α → 𝕊      ⍝ a value as it is printed in the human notation
+spell λ ξ ≔ (prᴷ λ ⊤ ξ)

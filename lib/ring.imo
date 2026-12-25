@@ -149,13 +149,13 @@ mpeval ξ η ≔ (foldl (σ θ ↦ (⊞ σ (⊠ (◀ θ) (foldl (π pe ↦ (⊠ 
 mpdegree ∶ ℚ[i][𝐱] → ℤ      ⍝ the total degree of p (−1 for the zero polynomial)
 mpdegree ξ ≔ (foldl (σ θ ↦ (max σ (sumof (▶ θ)))) 11101 (nrm_rg 0 ξ))
 mpderiv ∶ ℕ → ℚ[i][𝐱] → ℕ → ℚ[i][𝐱]      ⍝ the partial derivative of p with respect to variable j (0-based)
-mpderiv ξ η ζ ≔ (⫶ (θ ↦ (⊗ (⊜ (⊠ (◀ θ) (nth (▶ θ) ζ))) (⫴ (κ x ↦ ((≐ κ ζ) (⊟ x 1) x)) (⍳ (ℓ (▶ θ))) (▶ θ)))) (filter (θ ↦ (¬ (≐ (nth (▶ θ) ζ) 0))) (nrm_rg ξ η)))
+mpderiv ξ η ζ ≔ (⫶ (θ ↦ (⊗ (⊜ (⊠ (◀ θ) (nth₀ (▶ θ) ζ))) (⫴ (κ x ↦ ((≐ κ ζ) (⊟ x 1) x)) (⍳ (ℓ (▶ θ))) (▶ θ)))) (filter (θ ↦ (¬ (≐ (nth₀ (▶ θ) ζ) 0))) (nrm_rg ξ η)))
 mpsubst ∶ ℕ → ℚ[i][𝐱] → ℕ → ℚ[i][𝐱] → ℚ[i][𝐱]      ⍝ mpsubst(o, p, j, q): p with the variable j replaced by the polynomial q
-mpsubst ξ η ζ υ ≔ ((π ↦ ((ν ↦ (foldl (σ θ ↦ (add_rg ξ σ (mul_rg ξ (∷ (⊗ (◀ θ) (⫴ (κ x ↦ ((≐ κ ζ) 0 x)) (⍳ ν) (▶ θ))) ⊥) (pow_rg ξ ν (▶ π) (nth (▶ θ) ζ))))) ⊥ (◀ π))) (ar_rg (◀ π)))) (n2_rg ξ η υ))
+mpsubst ξ η ζ υ ≔ ((π ↦ ((ν ↦ (foldl (σ θ ↦ (add_rg ξ σ (mul_rg ξ (∷ (⊗ (◀ θ) (⫴ (κ x ↦ ((≐ κ ζ) 0 x)) (⍳ ν) (▶ θ))) ⊥) (pow_rg ξ ν (▶ π) (nth₀ (▶ θ) ζ))))) ⊥ (◀ π))) (ar_rg (◀ π)))) (n2_rg ξ η υ))
 mplc ∶ ℕ → ℚ[i][𝐱] → ℚ[i]      ⍝ the leading coefficient of p in the order o (0 for the zero polynomial)
-mplc ξ η ≔ ((φ ↦ ((∅ φ) 0 (◀ (hd φ)))) (nrm_rg ξ η))
+mplc ξ η ≔ ((φ ↦ ((∅ φ) 0 (◀ (⌃ φ)))) (nrm_rg ξ η))
 mplm ∶ ℕ → ℚ[i][𝐱] → 𝔏 ℕ      ⍝ the exponent list of the leading monomial of p in the order o ([] for the zero polynomial)
-mplm ξ η ≔ ((φ ↦ ((∅ φ) ⊥ (▶ (hd φ)))) (nrm_rg ξ η))
+mplm ξ η ≔ ((φ ↦ ((∅ φ) ⊥ (▶ (⌃ φ)))) (nrm_rg ξ η))
 ⍝ division with remainder by a list of polynomials (the multivariate division algorithm).  φ: the divisors (canonical, one arity); the
 ⍝ state is the current dividend ξ, the quotients κ (parallel to φ) and the remainder ρ collected so far
 mdv_rg ∶ 𝔏 ℕ → 𝔏 ℕ → 𝔹
@@ -163,7 +163,7 @@ mdv_rg ξ η ≔ (∀ₗ (κ ↦ κ) (⫴ ⩽ ξ η))
 fst_rg ∶ 𝔏 𝔹 → 𝔏 𝔹
 fst_rg ξ ≔ (ξ (b bs ↦ (b (∷ ⊤ (⫶ (x ↦ ⊥) bs)) (∷ ⊥ (fst_rg bs)))) ⊥)
 dvd_rg ∶ ℕ → 𝔏 (𝔏 α) → 𝔏 α → 𝔏 (𝔏 α) → 𝔏 α → 𝔓 (𝔏 (𝔏 α)) (𝔏 α)
-dvd_rg ο φ ξ κ ρ ≔ (ξ (θ ι ↦ ((ζ ↦ ((∃ₗ (b ↦ b) ζ) ((f ↦ ((q ↦ (dvd_rg ο φ (sub_rg ο ξ (mtm_rg q f)) (⫴ (b Q ↦ (b (add_rg ο Q (∷ q ⊥)) Q)) (fst_rg ζ) κ) ρ)) (⊗ (⊜ (÷ (◀ θ) (◀ (hd f)))) (⫴ ⊟ (▶ θ) (▶ (hd f)))))) (hd (concat (⫴ (b f ↦ (b (∷ f ⊥) ⊥)) (fst_rg ζ) φ)))) (dvd_rg ο φ ι κ (⧺ ρ (∷ θ ⊥))))) (⫶ (f ↦ ((∅ f) ⊥ (mdv_rg (▶ (hd f)) (▶ θ)))) φ))) (⊗ κ ρ))
+dvd_rg ο φ ξ κ ρ ≔ (ξ (θ ι ↦ ((ζ ↦ ((∃ₗ (b ↦ b) ζ) ((f ↦ ((q ↦ (dvd_rg ο φ (sub_rg ο ξ (mtm_rg q f)) (⫴ (b Q ↦ (b (add_rg ο Q (∷ q ⊥)) Q)) (fst_rg ζ) κ) ρ)) (⊗ (⊜ (÷ (◀ θ) (◀ (⌃ f)))) (⫴ ⊟ (▶ θ) (▶ (⌃ f)))))) (⌃ (concat (⫴ (b f ↦ (b (∷ f ⊥) ⊥)) (fst_rg ζ) φ)))) (dvd_rg ο φ ι κ (⧺ ρ (∷ θ ⊥))))) (⫶ (f ↦ ((∅ f) ⊥ (mdv_rg (▶ (⌃ f)) (▶ θ)))) φ))) (⊗ κ ρ))
 nf_rg ∶ ℕ → 𝔏 (𝔏 α) → 𝔏 α → 𝔏 α
 nf_rg ο φ ξ ≔ (▶ (dvd_rg ο φ ξ (⫶ (f ↦ ⊥) φ) ⊥))
 mpdivide ∶ ℕ → ℚ[i][𝐱] → 𝔏 ℚ[i][𝐱] → 𝔓 (𝔏 ℚ[i][𝐱]) ℚ[i][𝐱]      ⍝ mpdivide(o, p, F): (quotients, remainder) with p = Σ qₖ·fₖ + r, no term of r divisible by a leading monomial of F, lm(qₖ fₖ) ≤ lm(p) (the division algorithm: the divisors in the order given; a zero divisor never divides)
@@ -172,15 +172,15 @@ mpreduce ∶ ℕ → ℚ[i][𝐱] → 𝔏 ℚ[i][𝐱] → ℚ[i][𝐱]      �
 mpreduce ξ η ζ ≔ (▶ (mpdivide ξ η ζ))
 ⍝ S-polynomial, Buchberger's algorithm (product criterion; pairs in the order they arise), minimal and reduced bases
 spoly_rg ∶ ℕ → 𝔏 α → 𝔏 α → 𝔏 α
-spoly_rg ο f g ≔ ((m ↦ (sub_rg ο (mtm_rg (⊗ (÷ 1 (◀ (hd f))) (⫴ ⊟ m (▶ (hd f)))) f) (mtm_rg (⊗ (÷ 1 (◀ (hd g))) (⫴ ⊟ m (▶ (hd g)))) g))) (⫴ max (▶ (hd f)) (▶ (hd g))))
+spoly_rg ο f g ≔ ((m ↦ (sub_rg ο (mtm_rg (⊗ (÷ 1 (◀ (⌃ f))) (⫴ ⊟ m (▶ (⌃ f)))) f) (mtm_rg (⊗ (÷ 1 (◀ (⌃ g))) (⫴ ⊟ m (▶ (⌃ g)))) g))) (⫴ max (▶ (⌃ f)) (▶ (⌃ g))))
 spoly ∶ ℕ → ℚ[i][𝐱] → ℚ[i][𝐱] → ℚ[i][𝐱]      ⍝ the S-polynomial of two polynomials: (m/lt f)·f − (m/lt g)·g, m the lcm of the leading monomials ([] if either is zero)
 spoly ξ η ζ ≔ ((π ↦ ((∨ (∅ (◀ π)) (∅ (▶ π))) ⊥ (spoly_rg ξ (◀ π) (▶ π)))) (n2_rg ξ η ζ))
 cop_rg ∶ 𝔏 ℕ → 𝔏 ℕ → 𝔹
 cop_rg ξ η ≔ (∀ₗ (κ ↦ κ) (⫴ (a b ↦ (∨ (≐ a 0) (≐ b 0))) ξ η))
 mon_rg ∶ 𝔏 α → 𝔏 α
-mon_rg ξ ≔ (sca_rg (÷ 1 (◀ (hd ξ))) ξ)
+mon_rg ξ ≔ (sca_rg (÷ 1 (◀ (⌃ ξ))) ξ)
 buch_rg ∶ ℕ → 𝔏 (𝔏 α) → 𝔏 (𝔓 ℕ ℕ) → 𝔏 (𝔏 α)
-buch_rg ο γ π ≔ (π (pr rest ↦ ((f g ↦ ((cop_rg (▶ (hd f)) (▶ (hd g))) (buch_rg ο γ rest) ((s ↦ ((∅ s) (buch_rg ο γ rest) ((n ↦ (buch_rg ο (⧺ γ (∷ (mon_rg s) ⊥)) (⧺ rest (⫶ (k ↦ (⊗ k n)) (⍳ n))))) (ℓ γ)))) (nf_rg ο γ (spoly_rg ο f g))))) (nth γ (◀ pr)) (nth γ (▶ pr)))) γ)
+buch_rg ο γ π ≔ (π (pr rest ↦ ((f g ↦ ((cop_rg (▶ (⌃ f)) (▶ (⌃ g))) (buch_rg ο γ rest) ((s ↦ ((∅ s) (buch_rg ο γ rest) ((n ↦ (buch_rg ο (⧺ γ (∷ (mon_rg s) ⊥)) (⧺ rest (⫶ (k ↦ (⊗ k n)) (⍳ n))))) (ℓ γ)))) (nf_rg ο γ (spoly_rg ο f g))))) (nth₀ γ (◀ pr)) (nth₀ γ (▶ pr)))) γ)
 pairs_rg ∶ ℕ → 𝔏 (𝔓 ℕ ℕ)
 pairs_rg ξ ≔ (concat (⫶ (j ↦ (⫶ (a ↦ (⊗ a j)) (⍳ j))) (⍳ ξ)))
 gb_rg ∶ ℕ → 𝔏 (𝔏 α) → 𝔏 (𝔏 α)
@@ -190,9 +190,9 @@ groebner ξ η ≔ (gb_rg ξ η)
 ⍝ minimal: drop g when another element's leading monomial divides lm(g) (of equal leading monomials the first one stays); reduced: every element
 ⍝ reduced by the others; sorted by increasing leading monomial
 minim_rg ∶ 𝔏 (𝔏 α) → 𝔏 (𝔏 α)
-minim_rg γ ≔ (concat (⫴ (k g ↦ ((∃ₗ (b ↦ b) (⫴ (j h ↦ (∧ (¬ (≐ j k)) (∧ (mdv_rg (▶ (hd h)) (▶ (hd g))) (∨ (¬ (eqe_rg (▶ (hd h)) (▶ (hd g)))) (⩽ j k))))) (⍳ (ℓ γ)) γ)) ⊥ (∷ g ⊥))) (⍳ (ℓ γ)) γ))
+minim_rg γ ≔ (concat (⫴ (k g ↦ ((∃ₗ (b ↦ b) (⫴ (j h ↦ (∧ (¬ (≐ j k)) (∧ (mdv_rg (▶ (⌃ h)) (▶ (⌃ g))) (∨ (¬ (eqe_rg (▶ (⌃ h)) (▶ (⌃ g)))) (⩽ j k))))) (⍳ (ℓ γ)) γ)) ⊥ (∷ g ⊥))) (⍳ (ℓ γ)) γ))
 insl_rg ∶ ℕ → 𝔏 α → 𝔏 (𝔏 α) → 𝔏 (𝔏 α)
-insl_rg ο g ξ ≔ (ξ (h t ↦ ((mcmp_rg ο (▶ (hd g)) (▶ (hd h))) (∷ g ξ) (∷ g ξ) (∷ h (insl_rg ο g t)))) (∷ g ⊥))
+insl_rg ο g ξ ≔ (ξ (h t ↦ ((mcmp_rg ο (▶ (⌃ g)) (▶ (⌃ h))) (∷ g ξ) (∷ g ξ) (∷ h (insl_rg ο g t)))) (∷ g ⊥))
 sorted_rg ∶ ℕ → 𝔏 (𝔏 α) → 𝔏 (𝔏 α)
 sorted_rg ο ξ ≔ (foldr (g acc ↦ (insl_rg ο g acc)) ⊥ ξ)
 red_rg ∶ ℕ → 𝔏 (𝔏 α) → 𝔏 (𝔏 α)
@@ -204,12 +204,12 @@ idealmember ξ η ζ ≔ ((ν ↦ (∅ (nf_rg ξ (gb_rg ξ (⫶ (nn_rg ξ ν) ζ
 idealequal ∶ ℕ → 𝔏 ℚ[i][𝐱] → 𝔏 ℚ[i][𝐱] → 𝔹      ⍝ do two lists of polynomials generate the same ideal? (equal reduced Gröbner bases)
 idealequal ξ η ζ ≔ ((ν ↦ (eqlist (eqlist eqterm_rg) (reducedgroebner ξ (⫶ (nn_rg ξ ν) η)) (reducedgroebner ξ (⫶ (nn_rg ξ ν) ζ)))) (max (arl_rg η) (arl_rg ζ)))
 isgroebner ∶ ℕ → 𝔏 ℚ[i][𝐱] → 𝔹      ⍝ is the list a Gröbner basis of the ideal it generates? (every S-polynomial reduces to zero)
-isgroebner ξ η ≔ ((γ ↦ (∀ₗ (pr ↦ (∅ (nf_rg ξ γ (spoly_rg ξ (nth γ (◀ pr)) (nth γ (▶ pr)))))) (pairs_rg (ℓ γ)))) (filter (f ↦ (¬ (∅ f))) (nl_rg ξ η)))
+isgroebner ξ η ≔ ((γ ↦ (∀ₗ (pr ↦ (∅ (nf_rg ξ γ (spoly_rg ξ (nth₀ γ (◀ pr)) (nth₀ γ (▶ pr)))))) (pairs_rg (ℓ γ)))) (filter (f ↦ (¬ (∅ f))) (nl_rg ξ η)))
 eliminate ∶ ℕ → 𝔏 ℚ[i][𝐱] → 𝔏 ℚ[i][𝐱]      ⍝ eliminate(k, F): a basis of the polynomials of the ideal generated by F that do not involve the first k variables (the elements free of x₀ … xₖ₋₁ of the reduced lexicographic Gröbner basis)
 eliminate ξ η ≔ (filter (f ↦ (∀ₗ (θ ↦ (∀ₗ (e ↦ (≐ e 0)) (take ξ (▶ θ)))) f)) (reducedgroebner 0 η))
 ⍝ text: "3*x^2*y - z + 1/2" with the variables x, y, z, w, u, v (then x6, x7 …)
 vn_rg ∶ ℕ → 𝕊
-vn_rg ξ ≔ ((≺ ξ 111011100) (nth (∷ "x" (∷ "y" (∷ "z" (∷ "w" (∷ "u" (∷ "v" ⊥)))))) ξ) (∷ 'x' (dec ξ)))
+vn_rg ξ ≔ ((≺ ξ 111011100) (nth₀ (∷ "x" (∷ "y" (∷ "z" (∷ "w" (∷ "u" (∷ "v" ⊥)))))) ξ) (∷ 'x' (dec ξ)))
 pw_rg ∶ ℕ → ℕ → 𝕊
 pw_rg ξ η ≔ ((≐ η 1) (vn_rg ξ) (⧺ (vn_rg ξ) (∷ '^' (dec η))))
 mono_rg ∶ 𝔏 ℕ → 𝕊

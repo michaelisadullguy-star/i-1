@@ -1,6 +1,6 @@
 """test_regex.py -- lib/regex.imo (libsrc/regex.hum.imo): regular expressions by derivatives against Python's re module.  A full match is the same in every implementation, so rxfull is compared with
 re.fullmatch; the longest-match functions (rxprefix, rxsearch, rxfindall, rxreplace, rxsplit) are compared with definitions by brute force on top of re.fullmatch (leftmost, then longest).
-python3 tests/test_regex.py [--core pymo|haskimo|rustimo|compimo|ocamimo|schimo|cimo]"""
+python3 tests/test_regex.py [--core pymo|rustimo|cimo|compimo]"""
 import random, re, sys
 from langtest import *
 

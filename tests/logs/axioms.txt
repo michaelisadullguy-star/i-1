@@ -15,4 +15,4 @@ PASS  three-way comparison ⋚ agrees with exact comparison on 40 random pairs o
 PASS  ⊜ (canonical form z/m, m the least natural with m·x ∈ ℤ[i]): x ≐ y ⇔ ⊜x and ⊜y are the same digit strings; ⊜ is idempotent 
 PASS  x = Re x + i·Im x and N(x) = x·x̄ on the sample 
 
-16/16 passed  (15.7s)
+16/16 passed  (17.7s)

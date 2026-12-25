@@ -1,6 +1,6 @@
 """test_prng.py -- lib/prng.imo (libsrc/prng.hum.imo): generators, shuffles, radical inverses and hashes against models written here in Python (big integers, Fractions).
 Known answers: the first xorshift64 output from the seed 1, the FNV-1a hashes of a, the first minstd output from the seed 1.
-python3 tests/test_prng.py [--core pymo|haskimo|rustimo|compimo|ocamimo|schimo|cimo]"""
+python3 tests/test_prng.py [--core pymo|rustimo|cimo|compimo]"""
 import random, sys
 from fractions import Fraction as F
 from langtest import *

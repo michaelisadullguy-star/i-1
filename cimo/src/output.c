@@ -1,12 +1,13 @@
-/* output.c -- printing values: the output side of the three notations, and the `main` entry point (port of ocamimo/src/output.ml).
+/* output.c -- printing values: the output side of the three notations, and the `main` entry point (counterpart of pymo/output.py).
    A value is printed as a NORMAL-FORM TERM in the chosen notation.  Nothing is computed on the host: the normal forms are computed IN THE LANGUAGE
-   (⊜, showq / showc, decimals); the host walks the value as its declared class describes it, reads digit strings and turns code points into
-   characters.  main ∶ 𝕊: its text is the output; main ∶ 𝔏 𝕊 / 𝔖 𝕊: one line per element; any other class: the value as a term. */
+   (⊜, showq / showc, decimals, the printer of the record of the class); the host walks the value as its declared class describes it, reads digit
+   strings and turns code points into characters.  main is printed in one of four output notations (docs/spec Definition 7.9): text, the text
+   itself, for a main of a class of texts; bin, the code of the value; spec and hum, the value as a normal-form term, and a newline. */
 #include "cimo.h"
 
-const char *MODES[] = { "bin", "spec", "hum", NULL };
+const char *MODES[] = { "bin", "spec", "hum", "text", NULL };
 static const char *UNDETERMINED =
-  "undetermined: this truth value is neither proved nor refuted — a statement that depends on its unknowns, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)";
+  "undetermined: this truth value is neither proved nor refuted — a statement that depends on its free parameters, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool)";
 
 static Machine *mach(Printer *pr) { return pr->p->machine; }
 static Checker *chk(Printer *pr) { return pr->p->checker; }
@@ -39,17 +40,47 @@ static int boolean_of(Printer *pr, Th *v) {
   print_err(UNDETERMINED);
 }
 static Th *call(Printer *pr, const char *f, Th **args, int n) { return m_call_g(mach(pr), f, args, n); }
-/* a 𝕮 value (a natural numeral, as a ℚ[i] pair) -> code point; its canonical form is a pair (n, 1) */
+static int surrogate(int k) { return k >= 0xD800 && k <= 0xDFFF; }
+/* a 𝕮 value -> code point */
 static int char_of(Printer *pr, Th *v) {
-  Machine *m = mach(pr);
-  Th *canon = call(pr, "⊜", &v, 1);
-  Th *z, *mm;
-  m_to_pair(m, canon, &z, &mm);
-  Digits zd = m_to_list(m, z), md = m_to_list(m, mm);
-  int ok_den = md.n == 1 && md.d[0] == 1;
-  int64_t re, im;
-  if (val_digits_small(zd, &re, &im) && im == 0 && re >= 0 && re <= 0x10FFFF && ok_den) return (re >= 0xD800 && re <= 0xDFFF) ? 0xFFFD : (int)re;
-  return 0xFFFD;
+  int k = machine_char(mach(pr), v);
+  return k < 0 || k == NO_CHAR || surrogate(k) ? 0xFFFD : k;
+}
+/* a character of a text that is written as UTF-8: a surrogate has no encoding (docs/spec Definition 7.9) */
+static void char_out(Printer *pr, Th *v, Writer write) {
+  int k = machine_char(mach(pr), v);
+  if (k == NO_CHAR) return;
+  if (surrogate(k)) print_err(xfmt("the code point U+%04X is a surrogate: it has no UTF-8 encoding, so this text cannot be written", k));
+  if (!k) { write("", 1); return; }
+  char *t = cp_string(k < 0 ? 0xFFFD : k);
+  write(t, (int)strlen(t));
+}
+/* a character inside a literal; a surrogate is written \u{D800} */
+static char *char_lit(Printer *pr, int q, Th *v) {
+  int k = machine_char(mach(pr), v);
+  return k == '\t' ? "\\t" : char_text(q, k < 0 ? 0xFFFD : k);
+}
+static char *string_lit(Printer *pr, Th *v) {
+  Buf *b = bnew();
+  baddc(b, '"');
+  for (Val *c = cell_of(pr, v); c->tag == V_CONS; c = cell_of(pr, c->b)) badd(b, char_lit(pr, '"', c->a));
+  baddc(b, '"');
+  return bstr(b);
+}
+/* a field of the record of a class (lib/class.imo: enᴷ, prᴷ, …) */
+static Th *field(Printer *pr, const char *f, Ty *cls) {
+  Handler h;
+  Term *rec = NULL;
+  if (TRY(h)) { rec = record_of(chk(pr), cls); ENDTRY(h); }
+  else { if (cur_err.kind == E_CLASS) print_err(cur_err.msg); raise_err(cur_err.kind, cur_err.msg); }
+  return machine_term(mach(pr), app_s(f, l1(rec)));
+}
+/* the code of a value (docs/spec Definition 7.9, mode bin); of a stream, the code of the element n */
+static char *digits_str(Printer *pr, Th *v);
+static char *code_of(Printer *pr, Th *v, Ty *raw) {
+  Ty *cls = norm(chk(pr), raw);
+  if (ty_is_k(cls, "𝔖")) return code_of(pr, m_stream_nth(mach(pr), v, pr->n), (Ty *)cls->args->h);
+  return digits_str(pr, m_app(mach(pr), field(pr, "enᴷ", cls), &v, 1));
 }
 char *text_of(Printer *pr, Th *v) {
   Buf *b = bnew();
@@ -79,6 +110,7 @@ static char *par(Piece p, int need, const char *avoid) {
   if (p.prec < need || (avoid && !strcmp(p.kind, avoid))) return xfmt("(%s)", p.text);
   return p.text;
 }
+static const char *no_statement = "undetermined: this verdict is neither proved nor refuted, and it has no simplest form that could be printed as a statement (declare it Verdict to print it)";
 static Node node_of(Printer *pr, Th *v) {
   Machine *m = mach(pr);
   Handler h;
@@ -86,18 +118,40 @@ static Node node_of(Printer *pr, Th *v) {
   Node nd = { 0, NULL, NULL };
   if (TRY(h)) { r = m_apply_whnf(m, v, m_code_cbs(m), 5); ENDTRY(h); }
   else {
-    if (cur_err.kind == E_UNKNOWN) raise_err(cur_err.kind, cur_err.msg);
-    print_err("a statement whose code is not a code (undetermined, or not built by the simplifier)");
+    if (cur_err.kind == E_DEMAND || cur_err.kind == E_PLACEHOLDER || cur_err.kind >= E_REFUSED) raise_err(cur_err.kind, cur_err.msg);
+    print_err(no_statement);
   }
   switch (r->tag) {
     case V_CN: nd.tag = ND_N; nd.a = r->a; break;
     case V_CS: nd.tag = ND_S; nd.a = r->a; break;
     case V_CA: nd.tag = ND_A; nd.a = r->a; nd.b = r->b; break;
-    case V_CL: nd.tag = ND_L; break;
-    case V_CV: nd.tag = ND_V; break;
-    default: print_err("a statement whose code is not a code (undetermined, or not built by the simplifier)");
+    case V_CL: nd.tag = ND_L; nd.a = r->a; break;
+    case V_CV: nd.tag = ND_V; nd.a = r->a; break;
+    default: print_err(no_statement);
   }
   return nd;
+}
+/* stands for the bound name of the i-th open set-builder in a text that is not finished */
+static int hole_cp(int i) { return 0xE000 + i; }
+/* is x one of the words of the text? */
+static int has_word(const char *text, const char *x) {
+  int n, *c = decode(text, &n);
+  Buf *w = bnew();
+  for (int i = 0; i <= n; i++) {
+    int k = i < n ? c[i] : ' ';
+    if ((k >= '0' && k <= '9') || (k >= 'A' && k <= 'Z') || (k >= 'a' && k <= 'z') || k == '_' || (k >= 0x80 && !(k >= 0xE000 && k < 0xE100))) baddcp(w, k);
+    else { if (!strcmp(bstr(w), x)) return 1; w = bnew(); }
+  }
+  return 0;
+}
+/* the term with the symbol b for the symbol a, for the pairs (a, b) of m */
+static Term *rename_term(L *m, Term *t) {
+  switch (t->tag) {
+    case T_VAR: for (; m; m = m->t) if (!strcmp((const char *)((L *)m->h)->h, t->s)) return t_var((const char *)((L *)m->h)->t->h); return t;
+    case T_APP: { L *a = NULL; for (L *x = t->args; x; x = x->t) a = cons(rename_term(m, (Term *)x->h), a); return t_app(rename_term(m, t->f), lrev(a)); }
+    case T_LAM: return t_lam(t->ps, rename_term(m, t->body));
+    default: return t;
+  }
 }
 static const char *symbol_name(Printer *pr, Th *c) {
   Digits ds = trim_digits(m_to_list(mach(pr), c));
@@ -113,6 +167,21 @@ static Entry *rev_entry(Printer *pr, const char *spec) {
     if ((!strcmp(e->role, "value") || !strcmp(e->role, "infixl") || !strcmp(e->role, "infixr") || !strcmp(e->role, "infix") || !strcmp(e->role, "prefix")) && lmem_str(spec, e->rhs)) return e;
   }
   return NULL;
+}
+/* the text of a symbol of the program: its name, or for x‹D› the name x — when the text is read again, a name that nothing else has */
+static const char *own(Printer *pr, const char *name) {
+  if (is_hum(pr)) return c_hum_name(chk(pr), name);
+  const char *x = base_name(name);
+  if (!strcmp(x, name)) return x;
+  for (L *l = pr->aliases; l; l = l->t) if (!strcmp((const char *)((L *)l->h)->h, name)) return (const char *)((L *)l->h)->t->h;
+  for (int k = llen(pr->aliases);; k++) {
+    char *a = xfmt("%s_%d", x, k);
+    int taken = hhas(chk(pr)->sigs, a);
+    for (L *l = pr->aliases; l; l = l->t) if (!strcmp((const char *)((L *)l->h)->t->h, a)) taken = 1;
+    if (taken) continue;
+    pr->aliases = lappend(pr->aliases, l1(l2((void *)name, a)));
+    return a;
+  }
 }
 static Piece mkpiece(char *text, int prec, const char *kind) { Piece p = { text, prec, kind }; return p; }
 static Piece number_piece(Printer *pr, Th *q) {
@@ -141,7 +210,102 @@ static L *list_loop(Printer *pr, Th *rest, L *acc) {
     cur = n.b;
   }
 }
+/* the human spelling of a class (reverse doc 2; the last name when there are several: \\CC, not \\R) */
+static const char *hum_class(Printer *pr, Ty *c) {
+  if (c->tag != TY_K) return show_type(c);
+  const char *name = c->name;
+  if (!c->args && is_static(name)) { Big *n = natural_of_numeral(name); if (n) return big_to_dec(n); }
+  for (L *l = pr->p->doc2->entries; l; l = l->t) {
+    Entry *e = (Entry *)l->h;
+    if (!strcmp(e->role, "class") && llen(e->rhs) == 1 && !strcmp((const char *)e->rhs->h, c->name)) name = e->hum;
+  }
+  if (!c->args) return name;
+  L *as = NULL;
+  for (L *a = c->args; a; a = a->t) as = cons((void *)hum_class(pr, (Ty *)a->h), as);
+  return xfmt("%s(%s)", name, sjoin(lrev(as), ", "));
+}
+/* { x in D | φ }: the bound name is x, or x_2, x_3, … (a name that nothing else in φ has) when φ mentions another x */
+static char *builder(Printer *pr, Th *sym, Th *phi) {
+  Node n = node_of(pr, sym), b = node_of(pr, phi);
+  if (n.tag != ND_S || b.tag != ND_L) print_err("a set-builder without a symbol");
+  const char *s = symbol_name(pr, n.a), *base = base_name(s), *x = base;
+  L *around = pr->opened, *sg = sigs_of(chk(pr), s);
+  Ty *d = sg ? (Ty *)sg->h : ty_f();
+  pr->opened = lappend(around, l1((void *)s));
+  const char *t = go(pr, b.a, 1).text;
+  pr->opened = around;
+  int len, *cps = decode(t, &len), i = 0;
+  if (!is_hum(pr)) for (L *l = around; l; l = l->t, i++) if (!strcmp((const char *)l->h, s))
+    for (int j = 0; j < len; j++) if (cps[j] == hole_cp(i))
+      print_err(xfmt("a set-builder about %s mentions the %s of the one around it: it has no spec term", base, base));
+  for (int k = 1; has_word(t, x); x = xfmt("%s_%d", base, k)) {
+    k++;
+    while (strpbrk(xfmt("%d", k), "01") || hhas(chk(pr)->sigs, xfmt("%s_%d", base, k))) k++;
+  }
+  pr->renamed = cons(l2((void *)binder_name(x, d), (void *)s), pr->renamed);
+  Buf *out = bnew();
+  for (int j = 0; j < len; j++) if (cps[j] == hole_cp(llen(around))) badd(out, x); else baddcp(out, cps[j]);
+  return xfmt("{%s in %s | %s}", x, hum_class(pr, d), bstr(out));
+}
+static Th *literal(Printer *pr, Th *v) {
+  Node n = node_of(pr, v);
+  if (n.tag != ND_N) print_err("a literal of a statement without its class");
+  return n.a;
+}
+/* a function x |-> e of the class c: the texts of its domain, of its variable and of its value; NULL when v is no λ or its class is not known */
+static char *in_piece(char **f) { return xfmt("%s in %s |-> %s", f[1], f[0], f[2]); }
+/* the node of a code; of a known value with its term, (known S t), the node of the term t */
+static Node written_node(Printer *pr, Th *v) {
+  Node n = node_of(pr, v);
+  if (n.tag != ND_A) return n;
+  Node f = node_of(pr, n.a);
+  if (f.tag != ND_A) return n;
+  Node g = node_of(pr, f.a);
+  return g.tag == ND_S && !strcmp(symbol_name(pr, g.a), "known") ? node_of(pr, n.b) : n;
+}
+static char **function_text(Printer *pr, Th *v, Ty *c) {
+  if (c) c = norm(chk(pr), c);
+  if (!c || !ty_is_k(c, "→") || llen(c->args) != 2 || has_var((Ty *)c->args->h)) return NULL;
+  Node n = written_node(pr, v);
+  if (n.tag != ND_L) return NULL;
+  Ty *r = norm(chk(pr), (Ty *)c->args->t->h);
+  L *around = pr->opened;
+  pr->opened = lappend(around, l1((void *)""));
+  char **inner = function_text(pr, n.a, r);
+  char *t = inner ? in_piece(inner) : go(pr, n.a, ty_eq(r, prop_ty) || ty_eq(r, bool_ty) || ty_is_k(r, "Verdict")).text;
+  pr->opened = around;
+  static const char *names[] = { "x", "y", "z", "u", "v", "w" };
+  const char *x = NULL;
+  for (int i = 0; i < 6 && !x; i++) if (!has_word(t, names[i]) && !hhas(chk(pr)->sigs, names[i])) x = names[i];
+  for (int k = 2; !x; k++) {
+    char *y = xfmt("x_%d", k);
+    if (!strpbrk(y, "01") && !has_word(t, y) && !hhas(chk(pr)->sigs, y)) x = y;
+  }
+  int len, *cps = decode(t, &len);
+  Buf *out = bnew();
+  for (int j = 0; j < len; j++) if (cps[j] == hole_cp(llen(around))) badd(out, x); else baddcp(out, cps[j]);
+  char **f = NEWN(char *, 3);
+  f[0] = (char *)hum_class(pr, (Ty *)c->args->h); f[1] = (char *)x; f[2] = bstr(out);
+  return f;
+}
+/* the set of a quantifier with a budget; NULL for a whole class */
+static char *set_text(Printer *pr, Th *v) {
+  Node n = written_node(pr, v);
+  return n.tag == ND_S && !strcmp(symbol_name(pr, n.a), "everyᴷ") ? NULL : go(pr, v, 0).text;
+}
 static Piece app_piece(Printer *pr, const char *name, Th **args, int k, int formula) {
+  if (!strcmp(name, "datum") && k == 2) {    /* a literal: the record of its class prints the value */
+    Th *as[3];
+    as[0] = literal(pr, args[0]); as[1] = machine_term(mach(pr), t_var("⊤")); as[2] = literal(pr, args[1]);
+    return mkpiece(text_of(pr, call(pr, "pr_gd", as, 3)), 10, "atom");
+  }
+  if ((!strcmp(name, "known") || !strcmp(name, "named")) && k == 2) return go(pr, args[1], formula);
+  L *classes = (L *)hget(chk(pr)->taken, name);
+  if (is_free(chk(pr), name)) { Ty *r; ty_chain((Ty *)sigs_of(chk(pr), name)->h, &classes, &r); }
+  if (!is_free(chk(pr), name)) name = base_name(name);      /* the name of a function at one class, h‹C›, is h; the records in front of its arguments are not written */
+  int recs = records_of(chk(pr), name, k);
+  args += recs; k -= recs;
+  for (int i = 0; i < recs && classes; i++) classes = classes->t;
   if ((!strcmp(name, "⊤") || !strcmp(name, "⊥")) && k == 0) return mkpiece(!strcmp(name, "⊤") ? "true" : "false", 10, "atom");
   if (in_arr(name, spell_transparent) && k == 1) return go(pr, args[0], formula && strcmp(name, "⇡"));
   if (!strcmp(name, "⊘") && k == 0) return mkpiece("[]", 10, "atom");
@@ -162,9 +326,18 @@ static Piece app_piece(Printer *pr, const char *name, Th **args, int k, int form
     Piece a = go(pr, args[0], 1);
     return mkpiece(xfmt("not %s", par(a, 4, NULL)), 4, "not");
   }
+  if (is_quantify(name) && k == 2) {         /* {x in D | φ} -> forall x in D . φ */
+    char *t = builder(pr, args[0], args[1]), *bar = strstr(t, " | ");
+    return mkpiece(xfmt("%s%s . %s", !strcmp(name, "∀Ω") ? "forall " : "exists ", ssub(t, 1, (int)(bar - t) - 1), ssub(bar, 3, (int)strlen(bar) - 4)), 0, "quantifier");
+  }
+  if (!strcmp(name, "setb") && k == 2) return mkpiece(builder(pr, args[0], args[1]), 10, "atom");
+  if (is_enum_op(name) && k == 1) {
+    char *t = go(pr, args[0], 0).text;
+    if (starts_with(t, "[")) return mkpiece(xfmt("{%s}", ssub(t, 1, (int)strlen(t) - 2)), 10, "atom");
+  }
   int sub = in_arr(name, formula_args);
   Entry *entry = rev_entry(pr, name);
-  const char *h = entry ? entry->hum : name, *role = entry ? entry->role : "value";
+  const char *h = entry ? entry->hum : own(pr, name), *role = entry ? entry->role : "value";
   int prec = entry && entry->has_prec ? entry->prec : 0;
   if ((!strcmp(role, "infixl") || !strcmp(role, "infixr") || !strcmp(role, "infix")) && k == 2) {
     Piece a = go(pr, args[0], sub), b = go(pr, args[1], sub);
@@ -184,9 +357,17 @@ static Piece app_piece(Printer *pr, const char *name, Th **args, int k, int form
     return mkpiece(fa ? xfmt("%s %s", h, x) : xfmt("%s%s", h, x), prec, "op");
   }
   if (k == 0 && !strcmp(role, "value")) return mkpiece((char *)h, 10, "atom");
+  if ((!strcmp(h, "forall") || !strcmp(h, "exists")) && (k == 2 || k == 3) && classes) {      /* a quantifier, without or with a budget */
+    char **f = function_text(pr, args[0], (Ty *)classes->h);
+    if (f) { char *d = set_text(pr, args[1]); return mkpiece(xfmt("%s %s in %s%s . %s", h, f[1], d ? d : f[0], k == 3 ? scat(" within ", go(pr, args[2], 0).text) : "", f[2]), 0, "quantifier"); }
+  }
   if (strcmp(role, "value")) print_err(xfmt("%s applied to %d argument(s) has no human spelling", h, k));
   L *as = NULL;
-  for (int i = 0; i < k; i++) as = cons(go(pr, args[i], sub).text, as);
+  for (int i = 0; i < k; i++) {              /* a λ is written with the class of its variable */
+    char **f = function_text(pr, args[i], classes ? (Ty *)classes->h : NULL);
+    as = cons(f ? in_piece(f) : go(pr, args[i], sub).text, as);
+    if (classes) classes = classes->t;
+  }
   return mkpiece(xfmt("%s(%s)", h, sjoin(lrev(as), ", ")), 10, "atom");
 }
 static Piece go(Printer *pr, Th *v, int formula) {
@@ -218,19 +399,37 @@ static Piece go(Printer *pr, Th *v, int formula) {
       } else print_err("a statement applies something that is not a symbol (a λ): it has no human spelling");
     }
   }
+  int64_t k, im;
+  if (n.tag == ND_V && val_digits_small(m_to_list(mach(pr), n.a), &k, &im) && k >= 1 && k <= llen(pr->opened)) {
+    Buf *b = bnew();                         /* the name a set-builder binds: chosen by builder */
+    baddcp(b, hole_cp(llen(pr->opened) - (int)k));
+    return mkpiece(bstr(b), 10, "atom");
+  }
   print_err("a statement contains a λ or a bound variable: it has no human spelling yet");
 }
 static char *spell(Printer *pr, Th *v) { return go(pr, v, 1).text; }
 
-/* the spec term of a human statement, read in the program's context (unknowns declared): the checker chooses ≐ or ≐ᴿ, inserts ⇡ and prop, and
+/* does the class c contain a class of definition sets? */
+static int has_set(Ty *c) {
+  if (c->tag != TY_K) return 0;
+  if (!strcmp(c->name, "Dset") || !strcmp(c->name, "Sets")) return 1;
+  for (L *a = c->args; a; a = a->t) if (has_set((Ty *)a->h)) return 1;
+  return 0;
+}
+/* the spec term of a human statement, read in the program's context (free parameters declared): the checker chooses ≐ or ≐ᴿ, inserts ⇡ and prop, and
    marks statements — the marks are dropped, the term is what a reader of the output reads back */
-static char *reread(Printer *pr, const char *text) {
+static char *reread(Printer *pr, const char *text, Ty *want) {
   Checker *c = chk(pr);
   Handler h;
   Term *term = NULL;
+  L *scope = NULL, *env = NULL;            /* the names of the symbols x‹D› in the text stand for these symbols */
+  for (L *l = pr->aliases; l; l = l->t) {
+    EnvEnt *e = NEW(EnvEnt); e->name = (const char *)((L *)l->h)->t->h; e->sym = (const char *)((L *)l->h)->h;
+    scope = cons((void *)e->name, scope); env = cons(e, env);
+  }
   if (TRY(h)) {
     L *ts = lex_hum(text), *rest;
-    term = hum_expr_top(pr->p->hum, ts, &rest);
+    term = hum_expr_top(pr->p->hum, ts, scope, &rest);
     if (rest) parse_err(scat("unexpected ", show_htok((HTok *)rest->h)));
     ENDTRY(h);
   } else {
@@ -241,16 +440,34 @@ static char *reread(Printer *pr, const char *text) {
   Handler h2;
   char *emsg = NULL;
   volatile int ok = 0;
-  if (TRY(h2)) { r = synth(c, NULL, term); ENDTRY(h2); ok = 1; }
+  if (TRY(h2)) { r = synthw(c, NULL, elaborate(c, env, term), want && has_set(want) ? want : NULL); ENDTRY(h2); ok = 1; }
   else { if (cur_err.kind != E_CLASS) raise_err(cur_err.kind, cur_err.msg); emsg = cur_err.msg; }
   if (!ok) print_err(xfmt("the statement %s does not read back in this program: %s", py_repr(text), emsg));
-  Term *fitted = fit(c, r.term, r.ty, prop_ty);
-  if (!fitted) print_err(xfmt("%s reads back as a %s, not as a statement", py_repr(text), show_type(r.ty)));
-  return pp_term(strip_quotes(fitted));
+  Term *fitted = want ? fit(c, r.term, r.ty, want) : r.term;
+  if (!fitted) print_err(xfmt("%s reads back as a %s, not as a %s", py_repr(text), show_type(r.ty), ty_eq(want, prop_ty) ? "statement" : show_type(want)));
+  return pp_term(rename_term(pr->renamed, strip_quotes(fitted)));
 }
-static char *statement_text(Printer *pr, Th *v) {
+static char *statement_text(Printer *pr, Th *v, Ty *cls) {
+  pr->aliases = pr->opened = pr->renamed = NULL;
   char *text = spell(pr, v);
-  return is_hum(pr) ? text : reread(pr, text);
+  if (cls && ty_eq(cls, prop_ty) && !strcmp(text, "undetermined")) print_err(no_statement);      /* the verdict `undetermined` is a value and not a statement */
+  return is_hum(pr) ? text : reread(pr, text, cls);
+}
+/* the text of a value, or of a failure, with the statements in it: lib/struct.imo writes the code of each between two marks, U+E0F0 and U+E0F1 */
+static const char *OPEN_MARK = "\xEE\x83\xB0", *CLOSE_MARK = "\xEE\x83\xB1";
+static char *spelled(Printer *pr, char *text) {
+  Buf *b = bnew();
+  char *m;
+  while ((m = strstr(text, OPEN_MARK))) {
+    char *e = strstr(m, CLOSE_MARK);
+    if (!e) break;
+    badd(b, ssub(text, 0, (int)(m - text)));
+    Th *code = machine_term(mach(pr), app_s("◀", l1(t_num(ssub(m, 3, (int)(e - m) - 3)))));
+    badd(b, statement_text(pr, m_app(mach(pr), field(pr, "deᴷ", prop_ty), &code, 1), NULL));
+    text = e + 3;
+  }
+  badd(b, text);
+  return bstr(b);
 }
 static char *number_text(Printer *pr, Th *v, Ty *cls) {
   Machine *m = mach(pr);
@@ -269,10 +486,16 @@ static char *term_of(Printer *pr, Th *v, Ty *raw) {
   if (cls->tag != TY_K) print_err(xfmt("cannot print a value whose class is not known (%s)", show_type(raw)));
   const char *hd = cls->name;
   L *args = cls->args;
-  if (ty_eq(cls, prop_ty)) return statement_text(pr, v);
-  if (is_class(pr, raw, "𝕊") || (!strcmp(hd, "𝔏") && args && ty_eq(norm(c, (Ty *)args->h), kk("𝕮")))) return xfmt("\"%s\"", esc('"', text_of(pr, v)));
-  if (leq(c, raw, kk("𝕮"))) return xfmt("'%s'", esc('\'', cp_string(char_of(pr, v))));
-  if (leq(c, raw, num_ty)) return number_text(pr, v, raw);
+  if (!strcmp(hd, "Rel")) return term_of(pr, v, (Ty *)args->h);      /* the same value, relative to the assumptions of a formal system */
+  if (!strcmp(hd, CODED)) return statement_text(pr, v, ty_k("Cls", args));
+  if (ty_eq(cls, prop_ty) || !strcmp(hd, "Cls")) return statement_text(pr, v, cls);      /* a set is the code of its set term */
+  if (ty_is_k(cls, "Param")) {              /* a formal name prints as the identifier it spells (bin has only the term) */
+    char *s = text_of(pr, v);
+    return strcmp(pr->mode, "bin") ? s : xfmt("(sym \"%s\")", esc('"', s));
+  }
+  if (is_class(pr, raw, "𝕊") || (!strcmp(hd, "𝔏") && args && ty_eq(norm(c, (Ty *)args->h), kk("𝕮")))) return string_lit(pr, v);
+  if (leq(c, raw, kk("𝕮"))) return xfmt("'%s'", char_lit(pr, '\'', v));
+  if (leq(c, raw, num_ty) && !ty_is_k(cls, "Code")) return number_text(pr, v, raw);      /* (a raw code prints as itself, docs/spec Definition 6.5: its record below) */
   if (!strcmp(hd, "𝔹")) { int b = boolean_of(pr, v); return hum ? (b ? "true" : "false") : (b ? "⊤" : "⊥"); }
   if (!strcmp(hd, "𝔒")) {
     int k = m_to_ord(m, v);
@@ -311,7 +534,12 @@ static char *term_of(Printer *pr, Th *v, Ty *raw) {
   }
   if (!strcmp(hd, "𝔖")) return term_of(pr, m_stream_nth(m, v, pr->n), (Ty *)args->h);
   if (!strcmp(hd, "→") || !strcmp(hd, "𝔄")) print_err(xfmt("a value of class %s has no normal form to print (it is a function)", show_type(raw)));
-  print_err(xfmt("cannot print a value of class %s", show_type(raw)));
+  int set = !hum && has_set(cls);            /* a set keeps the human text of its condition */
+  Th *a[2] = { machine_global(m, hum || set ? "⊤" : "⊥"), v };
+  char *text = spelled(pr, text_of(pr, m_app(m, field(pr, "prᴷ", cls), a, 2)));      /* every other class prints as its record says */
+  if (!set) return text;
+  pr->aliases = pr->opened = pr->renamed = NULL;
+  return reread(pr, text, cls);
 }
 /* the language value of a small natural number, built from its digits (the reader's numeral expansion) */
 static Th *lit(Printer *pr, int k) {
@@ -349,52 +577,51 @@ static char *comment(Printer *pr, Th *v, Ty *cls0) {
   return "";
 }
 char *show_value(Printer *pr, Th *v, Ty *cls) {
+  if (!strcmp(pr->mode, "bin")) return code_of(pr, v, cls);
   char *t = term_of(pr, v, cls);
-  char *t2 = !strcmp(pr->mode, "bin") ? spec_term_to_bin(t, doc1_copy(pr->p->doc1)) : t;
-  return scat(t2, comment(pr, v, cls));
+  return scat(t, comment(pr, v, cls));
 }
 
 /* ------------------------------------------------------------------ main */
 static const char *output_mode(Program *p, const char *override_, const char *name) {
   if (override_) return override_;
   if (p->out_mode) return p->out_mode;
+  L *sg = sigs_of(p->checker, name);
+  if (sg && is_text_class(p->checker, (Ty *)sg->h)) return "text";
   const char *m = (const char *)hget(p->notation_of, name);
   return m ? m : "spec";
 }
-static const char *run_main_inner(Program *p, const char *mode0, int n, void (*write)(const char *)) {
+static const char *run_main_inner(Program *p, const char *mode0, int n, Writer write) {
   Checker *c = p->checker;
   L *sg = sigs_of(c, "main");
   if (!sg) print_err("this program has no main:  define  main ∶ <class>  (spec),  main in <Class> := …  (hum)");
   Ty *cls = (Ty *)sg->h;
   const char *mode = output_mode(p, mode0, "main");
+  int text = !strcmp(mode, "text"), one = leq(c, cls, kk("𝕮"));
+  set_index(p, n >= 0 ? n : 10);
+  if (text && !one && !leq(c, cls, kk("𝕊"))) print_err(xfmt("--out text prints a text; main is of class %s, which is not a class of texts", show_type(cls)));
   Th *v = program_val(p, "main");
-  Printer pr = { p, mode, n >= 0 ? n : 10 };
-  Ty *c0 = norm(c, cls);
-  if (leq(c, cls, kk("𝕊"))) {
-    Val *cell = cell_of(&pr, v);
-    while (cell->tag == V_CONS) { write(cp_string(char_of(&pr, cell->a))); cell = cell_of(&pr, cell->b); }
+  Printer pr = { p, mode, n >= 0 ? n : 10, NULL, NULL, NULL };
+  if (text) {                                /* the text itself, as UTF-8; an infinite one prints as long as it lasts */
+    if (one) char_out(&pr, v, write);
+    else for (Val *cell = cell_of(&pr, v); cell->tag == V_CONS; cell = cell_of(&pr, cell->b)) char_out(&pr, cell->a, write);
     return mode;
   }
-  if (c0->tag == TY_K && (!strcmp(c0->name, "𝔏") || !strcmp(c0->name, "𝔖")) && llen(c0->args) == 1 && ty_eq(norm(c, (Ty *)c0->args->h), norm(c, kk("𝕊")))) {
-    Val *cell = cell_of(&pr, v);
-    int k = 0;
-    while (cell->tag == V_CONS && (n < 0 || k < n)) {
-      char *s = text_of(&pr, cell->a);
-      write(scat(s, "\n"));
-      cell = cell_of(&pr, cell->b);
-      k++;
-    }
-    return mode;
-  }
-  write(scat(show_value(&pr, v, cls), "\n"));
+  char *t = scat(show_value(&pr, v, cls), "\n");
+  write(t, (int)strlen(t));
   return mode;
 }
-/* evaluate `main` and write its output; returns the output notation used.  An unknown whose value is needed is reported (E_PRINT), as an
-   undetermined truth value is. */
-const char *run_main(Program *p, const char *mode0, int n, void (*write)(const char *)) {
+/* evaluate `main` and write its output; returns the output notation used.  A free parameter whose value is demanded is
+   reported (E_PRINT), as an undetermined truth value is; a placeholder ends the run (E_PLACEHOLDER). */
+const char *run_main(Program *p, const char *mode0, int n, Writer write) {
   Handler h;
   const char *r = NULL;
   if (TRY(h)) { r = run_main_inner(p, mode0, n, write); ENDTRY(h); return r; }
-  if (cur_err.kind == E_UNKNOWN) print_err(cur_err.msg);
+  if (cur_err.kind == E_DEMAND) print_err(cur_err.msg);
+  if (cur_err.kind == E_REFUSED && strstr(cur_err.msg, OPEN_MARK)) {      /* the reason mentions a statement */
+    Printer pr = { 0 };
+    pr.p = p; pr.mode = "hum"; pr.n = n >= 0 ? n : 10;
+    raise_err(E_REFUSED, spelled(&pr, cur_err.msg));
+  }
   raise_err(cur_err.kind, cur_err.msg);
 }

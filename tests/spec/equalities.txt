@@ -1,0 +1,29 @@
+# equality of classes and of names, undefined values (T27)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+Bool ## \NN != \ZZ ## false
+Bool ## List(\NN) != List(\NN) ## true
+Bool ## String != List(Char) ## true
+Bool ## \R /!= \CC ## false
+Verdict ## cauchy_equal(sqrt(2), sqrt(2), 10) ## undetermined
+Verdict ## cauchy_equal(sqrt(2), sqrt(3), 10) ## false
+Verdict ## cauchy_less(sqrt(2), sqrt(3), 10) ## true
+Verdict ## cauchy_at_most(sqrt(3), sqrt(2), 10) ## false
+Verdict ## cauchy_modulus(sqrt(2), 6) ## undetermined
+Verdict ## cauchy_modulus(limit_with(n in \NN |-> sqrt(2), n in \NN |-> n), 5) ## undetermined
+\NN ## f(3) + ((? -1) in \NN) ## !the code 11101 is not the code of an element of \NN [1] ## ## f in Map(\NN, \NN) := {1 |-> 5, 2 |-> 6}
+\NN ## f(3) + 1 ## !certified: undefined ## --verdict ## f in Map(\NN, \NN) := {1 |-> 5, 2 |-> 6}
+\NN ## f(1) + 1 ## 6 ## ## f in Map(\NN, \NN) := {1 |-> 5, 2 |-> 6}
+\NN ## cardinality({"a", "b", "a"}) ## 2
+\NN ## cardinality({3, 5, 3} in Set(\NN)) ## 2
+Bool ## hf_is_ordinal(hf_ordinal(3)) ## true
+Bool ## hf_is_ordinal({{{}}}) ## false
+Verdict ## f({"a", "b"}) ## true ## ## f(s) in Cls(String) -> Verdict := member("a", s)
+Verdict ## f({1 |-> 2}) ## true ## ## f(m) in Map(\ZZ, \ZZ) -> Verdict := m(1) == 2
+# both readings of != in one program: the inequality of a theory's text, and the identity of codes (T30, R16)
+List(\NN) ## [holdsv(defaultenv, "x != x"), holdsv(defaultenv, "x != y"), if(1 != 1, 1, 0), if("a" != "b", 1, 0)] ## [0, 2, 1, 0]
+# the tokens of the specification's table, read by maximal munch, without blanks (T11)
+List(Bool) ## [1/=2, 1==1, 1<=2, 2>=1, 1/!=2, 1!=1] ## [true, true, true, true, true, true]
+Cls(\ZZ) ## {x in \ZZ|-1<x and x<3} ## {x in \ZZ | 0 <= x and x <= 2}
+List(\NN) ## map(n in \NN|->n+1, [1]++[2]) ## [2, 3]
+String ## "a"++"b" ## ab
+List(Bool) ## [!x==5, !x!=5, !x/=5] ## [true, true, false] ## ## x in \NN := 5

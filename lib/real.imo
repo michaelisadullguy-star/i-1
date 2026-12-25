@@ -15,7 +15,7 @@
 ⍝ the diagonal: element n of (⟐ f x) is element n of f(xₙ).  It extends a function of ℚ[i] with approximants f to the lazy ℝ[i]
 ⍝ (it converges to f(x) when f is continuous at x).
 ⟐′ ∶ (α → 𝔖 β) → 𝔖 α → 𝔇 → 𝔖 β
-⟐′ ξ η ν ≔ (∷ (hd (drop′ ν (ξ (hd η)))) (⟐′ ξ (⌄ η) (⊞ᶻ ν (◀ 1))))
+⟐′ ξ η ν ≔ (∷ (⌃ (drop′ ν (ξ (⌃ η)))) (⟐′ ξ (⌄ η) (⊞ᶻ ν (◀ 1))))
 ⟐ ∶ (α → 𝔖 β) → 𝔖 α → 𝔖 β
 ⟐ ξ η ≔ (⟐′ ξ η ⊥)
 ⍝ ---- square roots.  For x ≥ 0 in ℚ, element n of √x is ⌊√(x·4ⁿ)⌋ / 2ⁿ: it is within 2⁻ⁿ of √x, from below (a modulus of convergence).
@@ -25,7 +25,7 @@ sq⁺ ξ θ ≔ (÷ (isqrt (⌊ (⊠ ξ (⊠ θ θ)))) θ)
 √⁺′ ∶ ℚ → ℚ → 𝔖 ℚ
 √⁺′ ξ θ ≔ (∷ (sq⁺ ξ θ) (√⁺′ ξ (⊠ θ 1100)))
 √ᶜ′ ∶ ℚ → ℚ → 𝔖 ℚ → ℚ → 𝔖 ℚ[i]
-√ᶜ′ ϕ ψ ρ θ ≔ (∷ (⊞ (sq⁺ (÷ (⊞ (hd ρ) ϕ) 1100) θ) (⊠ ((⩾ ψ 0) 11 111) (sq⁺ (÷ (⊟ (hd ρ) ϕ) 1100) θ))) (√ᶜ′ ϕ ψ (⌄ ρ) (⊠ θ 1100)))
+√ᶜ′ ϕ ψ ρ θ ≔ (∷ (⊞ (sq⁺ (÷ (⊞ (⌃ ρ) ϕ) 1100) θ) (⊠ ((⩾ ψ 0) 11 111) (sq⁺ (÷ (⊟ (⌃ ρ) ϕ) 1100) θ))) (√ᶜ′ ϕ ψ (⌄ ρ) (⊠ θ 1100)))
 √ ∶ ℚ → ℝ
 √ ∶ ℚ[i] → ℝ[i]
 √ ξ ≔ ((ϕ ψ ↦ ((∧ (≐ ψ 0) (⩾ ϕ 0)) (√⁺′ ϕ 1) (√ᶜ′ ϕ ψ (√⁺′ (⊞ (⊠ ϕ ϕ) (⊠ ψ ψ)) 1) 1))) (ℜ ξ) (ℑ ξ))

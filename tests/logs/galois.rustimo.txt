@@ -1,7 +1,7 @@
 core: Rustimo
 PASS  the test program passes the class checker [] 
 PASS  galoisgroup / galoisname / galoisorder: 32 polynomials (quadratics, cubics, quartics, reducible products, constants, squares) — name, order, a permutation group with the cycle types of S4, A4, V4, D4, C4, S3, C3 [] 
-PASS  galoisgroup of x^5 - 2 and x^5 - x - 1 (degree 5): [] / the empty name / order 0 — outside the cases handled 
+PASS  galoisgroup, galoisname and galoisorder of x^5 - 2 and x^5 - x - 1 (degree 5): an error with the exact reason 
 PASS  frobeniuscensus up to 30: every cycle type met by a Frobenius element at a good prime is the cycle type of an element of the computed Galois group (Dedekind) — a refutation test for the group [] 
       (types of the group not yet met up to 30, by Chebotarev only a matter of more primes: 12 of 32 polynomials)
 PASS  intermediatefielddegrees: [G : H] for all subgroups H of the Galois group (the subgroups found independently by closing the subsets of at most three elements) [] 
@@ -13,4 +13,4 @@ PASS  frobeniuspattern (degrees of the factors modulo p, trial division) and isg
 PASS  eisensteinprime / iseisenstein against a direct test of the criterion (13 polynomials) [] 
 PASS  resolventcubic: monic cubic whose roots are alpha1 alpha2 + alpha3 alpha4, alpha1 alpha3 + alpha2 alpha4, alpha1 alpha4 + alpha2 alpha3 (6 quartics, one with a leading coefficient) [] 
 
-12/12 passed  (45.4s)
+12/12 passed  (51.0s)

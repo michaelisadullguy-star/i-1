@@ -2,7 +2,8 @@
  *
  * A value of i-1 is an untyped lambda term evaluated lazily (call by need).  Here it is a pointer to a heap object:
  *   T_CLO    a function: code, arity, captured variables
- *   T_THUNK  a delayed computation: code, captured variables; when it has been evaluated it is overwritten by T_IND (the value)
+ *   T_THUNK  a delayed computation: code, captured variables; when it has been evaluated it is overwritten by T_IND (the value), or by
+ *            T_INDU if the value has the certified bit U: whatever demands it becomes uncertified (docs/spec Definition 7.2)
  *   T_PAP    a partial application: the function and the arguments held so far (never a PAP of a PAP)
  *   T_DATA   a Scott-encoded constructor applied to its fields: λ k1 … km. kj f1 … fn  (the booleans, the cells of lists, pairs, …)
  *   T_PRIM   a builder of the host (what the decoders apply a language value to);  T_VAL  what such a builder makes
@@ -22,7 +23,7 @@ typedef Obj *V;
 typedef V (*Fn)(V *fv, V *a);   /* code of a function: captured variables, arguments */
 typedef V (*Th)(V *fv);         /* code of a thunk: captured variables; returns the value (evaluated) */
 
-enum { T_CLO = 1, T_THUNK, T_BLACK, T_IND, T_FAIL, T_PAP, T_DATA, T_PRIM, T_VAL, T_PACK };
+enum { T_CLO = 1, T_THUNK, T_BLACK, T_IND, T_FAIL, T_PAP, T_DATA, T_PRIM, T_VAL, T_PACK, T_INDU };
 
 typedef struct { uint32_t tag, n; } Hdr;                      /* n: the number of V slots at the end */
 typedef struct { uint32_t nf, m, j; } Desc;                   /* a constructor: fields, alternatives, the alternative it selects */
@@ -41,9 +42,16 @@ enum { VK_FUN = 0, VK_T, VK_F, VK_NIL, VK_CONS, VK_PAIR, VK_INT, VK_CN, VK_CS, V
 
 void *rt_alloc(size_t bytes);                                  /* zeroed, scanned by the collector */
 V rt_force(V t);
+extern uint64_t rt_unsure;     /* goes up whenever a value with the certified bit U is demanded */
+extern uint64_t rt_fuel;       /* the steps left under the step bound of the run */
+extern int rt_dominate;        /* do the strict operations of two numbers evaluate both of them first?  (rustimo/src/results.rs) */
+void rt_halt(void) __attribute__((noreturn));
+void rt_both(V x, V y);
+#define STEP do { if (!rt_fuel--) rt_halt(); } while (0)
 static inline V EVAL(V v) {
   for (;;) {
     switch (v->h.tag) {
+      case T_INDU: rt_unsure++;   /* fall through */
       case T_IND: v = ((Thk *)v)->fv[0]; continue;
       case T_THUNK: case T_BLACK: case T_FAIL: return rt_force(v);
       default: return v;

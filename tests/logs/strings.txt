@@ -1,0 +1,3 @@
+PASS  characters and strings: 767/767 tests (22.3s)
+
+767/767 passed  (22.3s)

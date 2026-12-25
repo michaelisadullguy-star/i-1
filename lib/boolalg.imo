@@ -59,12 +59,12 @@ batoms ξ ≔ ((isbool ξ) (concatmap batoms (targs ξ)) (∷ ξ ⊘))
 bnorm ∶ 𝔏 Term → 𝔏 Term
 bnorm ξ ≔ (tnub (tsort ξ))
 atomindex ∶ 𝔏 Term → Term → ℕ
-atomindex ξ η ≔ (hd (findindex (θ ↦ (teq θ η)) ξ))
+atomindex ξ η ≔ (⌃ (findindex (θ ↦ (teq θ η)) ξ))
 ⍝ the diagram of a formula over the given (sorted) atoms
 tobdd ∶ 𝔏 Term → Term → BDD
 tobdd ξ η ≔ ((isbool η) (tobdd′ ξ (thead η) (targs η)) (bn (atomindex ξ η) bf bt))
 tobdd′ ∶ 𝔏 Term → ℕ → 𝔏 Term → BDD
-tobdd′ ξ η ζ ≔ ((≐ η s⊤) bt ((≐ η s⊥) bf ((≐ η s∧) (foldl (ω ν ↦ (bdand ω (tobdd ξ ν))) bt ζ) ((≐ η s∨) (foldl (ω ν ↦ (bdor ω (tobdd ξ ν))) bf ζ) ((≐ η s¬) (bdnot (tobdd ξ (hd ζ))) ((≐ η s⇒) (bdimp (tobdd ξ (hd ζ)) (tobdd ξ (hd (⌄ ζ)))) ((≐ η s⇔) (bdiff (tobdd ξ (hd ζ)) (tobdd ξ (hd (⌄ ζ)))) ((≐ η s⊻) (bdxor (tobdd ξ (hd ζ)) (tobdd ξ (hd (⌄ ζ)))) (bdor (bdand (tobdd ξ (hd ζ)) (tobdd ξ (hd (⌄ ζ)))) (bdand (bdnot (tobdd ξ (hd ζ))) (tobdd ξ (hd (⌄ (⌄ ζ))))))))))))))
+tobdd′ ξ η ζ ≔ ((≐ η s⊤) bt ((≐ η s⊥) bf ((≐ η s∧) (foldl (ω ν ↦ (bdand ω (tobdd ξ ν))) bt ζ) ((≐ η s∨) (foldl (ω ν ↦ (bdor ω (tobdd ξ ν))) bf ζ) ((≐ η s¬) (bdnot (tobdd ξ (⌃ ζ))) ((≐ η s⇒) (bdimp (tobdd ξ (⌃ ζ)) (tobdd ξ (⌃ (⌄ ζ)))) ((≐ η s⇔) (bdiff (tobdd ξ (⌃ ζ)) (tobdd ξ (⌃ (⌄ ζ)))) ((≐ η s⊻) (bdxor (tobdd ξ (⌃ ζ)) (tobdd ξ (⌃ (⌄ ζ)))) (bdor (bdand (tobdd ξ (⌃ ζ)) (tobdd ξ (⌃ (⌄ ζ)))) (bdand (bdnot (tobdd ξ (⌃ ζ))) (tobdd ξ (⌃ (⌄ (⌄ ζ))))))))))))))
 ⍝ smart constructors: no constants left inside a conjunction or disjunction
 tand ∶ Term → Term → Term
 tand ξ η ≔ ((teq η ttrue) ξ ((teq ξ ttrue) η (tapp₂ s∧ ξ η)))
@@ -74,7 +74,7 @@ tnot ∶ Term → Term
 tnot ξ ≔ (tapp₁ s¬ ξ)
 ⍝ the formula of a diagram
 frombdd ∶ 𝔏 Term → BDD → Term
-frombdd ξ η ≔ (η ttrue tfalse (ζ ω ν ↦ ((ς ↦ ((beq ω bf) (tand ς (frombdd ξ ν)) ((beq ν bf) (tand (tnot ς) (frombdd ξ ω)) ((beq ω bt) (tor (tnot ς) (frombdd ξ ν)) ((beq ν bt) (tor ς (frombdd ξ ω)) (tor (tand ς (frombdd ξ ν)) (tand (tnot ς) (frombdd ξ ω)))))))) (nth ξ ζ))))
+frombdd ξ η ≔ (η ttrue tfalse (ζ ω ν ↦ ((ς ↦ ((beq ω bf) (tand ς (frombdd ξ ν)) ((beq ν bf) (tand (tnot ς) (frombdd ξ ω)) ((beq ω bt) (tor (tnot ς) (frombdd ξ ν)) ((beq ν bt) (tor ς (frombdd ξ ω)) (tor (tand ς (frombdd ξ ν)) (tand (tnot ς) (frombdd ξ ω)))))))) (nth₀ ξ ζ))))
 ⍝ the canonical form of a formula: its diagram written back as a formula
 bcanon ∶ Term → Term
 bcanon ξ ≔ ((ς ↦ (frombdd ς (tobdd ς ξ))) (bnorm (batoms ξ)))

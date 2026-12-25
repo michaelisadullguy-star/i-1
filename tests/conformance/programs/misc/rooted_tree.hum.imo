@@ -1,0 +1,2 @@
+-- the finite rooted ordered trees (specification, Example 14.8)
+main in List(Tree(\NN)) := [tree(1, []), tree(1, [tree(2, []), tree(3, [tree(4, [])])])]

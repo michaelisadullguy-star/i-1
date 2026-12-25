@@ -1,0 +1,1 @@
+write  { x in <Class> | statement }  for a set,  [{(sym "x") in <Class>}] statement  for an embedded declaration

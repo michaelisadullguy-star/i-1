@@ -1,0 +1,377 @@
+⍝ lib/struct.imo — spec notation — trusted prelude: classes given by constructors, by a record, by a normal form; rings and fields on them; structures and their
+⍝ laws; certificates (docs/spec §14, §15.1; Definitions 7.6, 14.1–14.19, 15.1, 15.2; Axioms A24–A28)
+⍝ ---- the records of the remaining classes of the library: the order values, the trees of the Cayley–Dickson family, the codes of statements, the streams
+pfᴰ ∶ 𝔏 𝔇 → 𝔇      ⍝ a node: the concatenation of the blocks
+pfᴰ ξ ≔ (jnᵏ ξ)
+fsᴰ ∶ 𝔏 𝔇 → 𝔇      ⍝ the first block, 0 when there is none
+fsᴰ ξ ≔ (ξ (θ ι ↦ θ) ⊥)
+ntᴰ ∶ 𝔏 𝔇 → 𝔇 → 𝔇      ⍝ the block at a place (binary), 0 when there is none
+ntᴰ ξ κ ≔ ((nlⱽ ξ κ) (θ ι ↦ θ) ⊥)
+lnᴰ ∶ 𝔏 α → 𝔇      ⍝ the length in binary
+lnᴰ ξ ≔ (lnᴰ′ ξ ⊥)
+lnᴰ′ ∶ 𝔏 α → 𝔇 → 𝔇
+lnᴰ′ ξ κ ≔ (ξ (θ ι ↦ (lnᴰ′ ι (sucᵏ κ))) κ)
+orderingᴷ ∶ 𝔎 𝔒      ⍝ the enumeration less | equal | greater
+orderingᴷ ≔ (fcᴷ "Ordering" (ζ ↦ (∨ (eqᵏ ζ (◀ 1000)) (∨ (eqᵏ ζ (◀ 1001)) (eqᵏ ζ (◀ 10110))))) (ξ ↦ (ξ (◀ 1000) (◀ 1001) (◀ 10110))) (ζ ↦ ((eqᵏ ζ (◀ 1000)) ⋖ ((eqᵏ ζ (◀ 1001)) ≖ ⋗))) (μ ξ ↦ (μ (ξ "less" "equal" "greater") (ξ "⋖" "≖" "⋗"))))
+(⊩ orderingᴷ)
+cdᴷ ∶ 𝔎 α → 𝔎 (𝔗 α)      ⍝ the Cayley–Dickson family: a leaf (constructor 0) or two halves (constructor 1)
+cdᴷ λ ≔ (cl (nm₃ᴷ "CD" λ) (cdᴷ₁ λ) (cdᴷ₂ λ) (cdᴷ₃ λ) (cdᴷ₄ λ) (cdᴷ₅ λ) (faᴷ λ) (ctᴷ λ))
+(⊩ cdᴷ)
+cdᴷ₁ ∶ 𝔎 α → 𝔇 → 𝔹
+cdᴷ₁ λ ζ ≔ ((ρ ↦ (∧ (◀ ρ) ((β ↦ ((∅ (fsᴰ β)) (∧ (eqᵏ (lnᴰ β) (◀ 10)) (rgᴷ λ (ntᴰ β (◀ 1)))) (∧ (eqᵏ (fsᴰ β) (◀ 1)) (∧ (eqᵏ (lnᴰ β) (◀ 11)) (∧ (cdᴷ₁ λ (ntᴰ β (◀ 1))) (cdᴷ₁ λ (ntᴰ β (◀ 10)))))))) (▶ ρ)))) (paᵏ ζ))
+cdᴷ₂ ∶ 𝔎 α → 𝔗 α → 𝔇
+cdᴷ₂ λ ξ ≔ ((◀ ξ) (jnᵏ (∷ (◀ 1) (∷ (cdᴷ₂ λ (◀ (▶ ξ))) (∷ (cdᴷ₂ λ (▶ (▶ ξ))) ⊥)))) (jnᵏ (∷ ⊥ (∷ (enᴷ λ (▶ ξ)) ⊥))))
+cdᴷ₃ ∶ 𝔎 α → 𝔇 → 𝔗 α
+cdᴷ₃ λ ζ ≔ ((β ↦ ((∅ (fsᴰ β)) (❀ (deᴷ λ (ntᴰ β (◀ 1)))) (❁ (cdᴷ₃ λ (ntᴰ β (◀ 1))) (cdᴷ₃ λ (ntᴰ β (◀ 10)))))) (psᵏ ζ))
+cdᴷ₄ ∶ 𝔎 α → 𝔇 → 𝔗 α → 𝔗 α → Verdict
+cdᴷ₄ λ β ξ η ≔ ((◀ ξ) ((◀ η) (∧ⱽ (cdᴷ₄ λ β (◀ (▶ ξ)) (◀ (▶ η))) (cdᴷ₄ λ β (▶ (▶ ξ)) (▶ (▶ η)))) 𝐅) ((◀ η) 𝐅 (eqᴷ λ β (▶ ξ) (▶ η))))
+cdᴷ₅ ∶ 𝔎 α → 𝔹 → 𝔗 α → 𝕊
+cdᴷ₅ λ μ ξ ≔ ((◀ ξ) (naᴷ μ (μ "node" "❁") (∷ (cdᴷ₅ λ μ (◀ (▶ ξ))) (∷ (cdᴷ₅ λ μ (▶ (▶ ξ))) ⊥))) (naᴷ μ (μ "leaf" "❀") (∷ (prᴷ λ μ (▶ ξ)) ⊥)))
+naᴷ ∶ 𝔹 → 𝕊 → 𝔏 𝕊 → 𝕊      ⍝ a name applied to spelled arguments
+naᴷ μ φ ξ ≔ ((∅ ξ) (μ φ (⫶ sbᴷ φ)) (μ (⧺ φ (⧺ "(" (⧺ (juᴷ ", " ξ) ")"))) (⧺ "(" (⧺ (⫶ sbᴷ φ) (⧺ " " (⧺ (juᴷ " " ξ) ")"))))))
+sbᴷ ∶ 𝕮 → 𝕮      ⍝ a name x1 of the human notation is x₁ in the spec notation, where a digit belongs to a number
+sbᴷ ξ ≔ ((∧ (⩾ ξ '0') (⩾ '9' ξ)) (⊞ ξ 1100000000011101000100000000) ξ)
+⍝ the codes of statement terms: number | symbol | application | binder | variable, and 1, 10 for the statements true and false (Definition 13.3)
+quᴷ₂ ∶ 𝔔 → 𝔇
+quᴷ₂ ξ ≔ ((lf_gd ξ) ((isd_gd ξ) ((τ ↦ (jnᵏ (∷ (◀ 101) (∷ (enᴷ strᴷ (nmᴷ (lv_gd (⌃ τ)))) (∷ (nfᵏ (◀ (dv_gd ξ))) ⊥))))) (▶ (spine ξ))) (quᴷ₂ (⌃ (⌄ (▶ (spine ξ)))))) (quᴷ₆ ξ))
+quᴷ₆ ∶ 𝔔 → 𝔇
+quᴷ₆ ξ ≔ (ξ (θ ↦ (jnᵏ (∷ ⊥ (∷ (enᴷ gratᴷ θ) ⊥)))) (θ ↦ ((=ᶻ θ ᶜ⊤) (◀ 1) ((=ᶻ θ ᶜ⊥) (◀ 10) (jnᵏ (∷ (◀ 1) (∷ (nfᵏ θ) ⊥)))))) (φ ψ ↦ (jnᵏ (∷ (◀ 10) (∷ (quᴷ₂ φ) (∷ (quᴷ₂ ψ) ⊥))))) (θ ↦ (jnᵏ (∷ (◀ 11) (∷ (quᴷ₂ θ) ⊥)))) (θ ↦ (jnᵏ (∷ (◀ 100) (∷ (nfᵏ θ) ⊥)))))
+quᴷ₁ ∶ 𝔇 → 𝔹
+quᴷ₁ ζ ≔ ((∨ (eqᵏ ζ (◀ 1)) (eqᵏ ζ (◀ 10))) ⊤ ((ρ ↦ (∧ (◀ ρ) ((β ↦ ((τ α ω ν ↦ ((eqᵏ τ (◀ 10)) (∧ (eqᵏ ν (◀ 11)) (∧ (quᴷ₁ α) (quᴷ₁ ω))) ((eqᵏ τ (◀ 101)) (∧ (eqᵏ ν (◀ 11)) (∧ (rgᴷ strᴷ α) (eqᵏ ω (nfᵏ ω)))) (∧ (eqᵏ ν (◀ 10)) ((∅ τ) (rgᴷ gratᴷ α) ((eqᵏ τ (◀ 1)) (∧ (¬ (eqᵏ α (nfᵏ ᶜ⊤))) (¬ (eqᵏ α (nfᵏ ᶜ⊥)))) ((eqᵏ τ (◀ 11)) (quᴷ₁ α) (eqᵏ τ (◀ 100))))))))) (fsᴰ β) (ntᴰ β (◀ 1)) (ntᴰ β (◀ 10)) (lnᴰ β))) (▶ ρ)))) (paᵏ ζ)))
+quᴷ₃ ∶ 𝔇 → 𝔔
+quᴷ₃ ζ ≔ ((eqᵏ ζ (◀ 1)) (𝔮ˢ ᶜ⊤) ((eqᵏ ζ (◀ 10)) (𝔮ˢ ᶜ⊥) ((β ↦ ((τ α ω ↦ ((∅ τ) (𝔮ⁿ (deᴷ gratᴷ α)) ((eqᵏ τ (◀ 1)) (𝔮ˢ α) ((eqᵏ τ (◀ 10)) (𝔮ᵃ (quᴷ₃ α) (quᴷ₃ ω)) ((eqᵏ τ (◀ 11)) (𝔮ˡ (quᴷ₃ α)) ((eqᵏ τ (◀ 101)) (dn_gd (rnᴷ (deᴷ strᴷ α)) (⊗ ω (◀ 1))) (𝔮ᵛ α))))))) (fsᴰ β) (ntᴰ β (◀ 1)) (ntᴰ β (◀ 10)))) (psᵏ ζ))))
+rnᴷ ∶ 𝕊 → 𝔎 α      ⍝ the record of a literal that is read back: only the name of its class is in the code, so a class of the program shows its codes
+rnᴷ ν ≔ ((≐ˢ ν "String") strᴷ ((≐ˢ ν "Char") charᴷ (fcᴷ ν (ζ ↦ ⊤) (ξ ↦ ξ) (ζ ↦ ζ) (μ ξ ↦ (⧺ "code_in(" (⧺ ν (⧺ ", " (⧺ (dgᴷ ξ) ")"))))))))
+quᴷ₅ ∶ 𝔹 → 𝔔 → 𝕊      ⍝ (the output of a statement is written by the host, which knows the names of the symbols; inside the text of another value its code stands between two marks, and the host puts the statement there)
+quᴷ₅ μ ξ ≔ ((ζ ↦ ((eqᵏ ζ (◀ 1)) (μ "true" "⊤") ((eqᵏ ζ (◀ 10)) (μ "false" "⊥") (⧺ "\u{E0F0}" (⧺ (dgᴷ ζ) "\u{E0F1}"))))) (quᴷ₂ ξ))
+quoteᴷ ∶ 𝔎 𝔔
+quoteᴷ ≔ (fcᴷ "Term" quᴷ₁ quᴷ₂ quᴷ₃ quᴷ₅)
+(⊩ quoteᴷ)
+propᴷ ∶ 𝔎 Ω
+propᴷ ≔ (fcᴷ "Prop" quᴷ₁ quᴷ₂ quᴷ₃ quᴷ₅)
+(⊩ propᴷ)
+clsᴷ ∶ 𝔎 α → 𝔎 (Cls α)      ⍝ a set over a number class: its name is the code of the set term; the same name is the same set, else the equality is not decided here
+clsᴷ λ ≔ (cl (nm₃ᴷ "Cls" λ) (ζ ↦ (quᴷ₁ ζ)) (ξ ↦ (quᴷ₂ (code_rd ξ))) (ζ ↦ (quᴷ₃ ζ)) (β ξ η ↦ ((eqᵏ (quᴷ₂ (code_rd ξ)) (quᴷ₂ (code_rd η))) 𝐓 𝐔)) (μ ξ ↦ (quᴷ₅ μ (code_rd ξ))) ⊥ (ctᴷ λ))
+(⊩ clsᴷ)
+indexᴷ ∶ ℕ      ⍝ the index of the approximation that is printed (--n); the host gives it
+indexᴷ ≔ 111001101
+streamᴷ ∶ 𝔎 α → 𝔎 (𝔖 α)      ⍝ a sequence that is given by a program: it is printed and coded by its element at the index --n; its equality is never decided here
+streamᴷ λ ≔ (cl (nm₃ᴷ "Stream" λ) (ζ ↦ ⊥) (ξ ↦ (enᴷ λ (nth₀ ξ indexᴷ))) (ζ ↦ (⁂ (deᴷ λ ζ))) (β ξ η ↦ 𝐔) (μ ξ ↦ (prᴷ λ μ (nth₀ ξ indexᴷ))) ⊥ (ctᴷ λ))
+(⊩ streamᴷ)
+⍝ ---- lazy lists (Definition 14.1, Proposition 14.2, Axiom A24): a finite list enters by an embedding; the way back demands all of it
+LList ∶ 𝒦 → 𝒦
+(↗ LList)
+lazy ∶ 𝔏 α → LList α      ⍝ a finite list as a lazy list (the registered embedding)
+lazy ξ ≔ ξ
+lazy_stream ∶ 𝔖 α → LList α      ⍝ a stream as a lazy list
+lazy_stream ξ ≔ ξ
+lazy_cons ∶ α → LList α → LList α      ⍝ one more element in front
+lazy_cons ξ η ≔ (∷ ξ η)
+lazy_take ∶ ℕ → LList α → 𝔏 α      ⍝ the first elements
+lazy_take ν ξ ≔ (take ν ξ)
+force ∶ LList α → 𝔏 α      ⍝ all elements, as a finite list: diverges for an infinite list
+force ξ ≔ (foce′ ξ (θ ↦ θ))
+foce′ ∶ LList α → (𝔏 α → 𝔏 α) → 𝔏 α      ⍝ no cell is given back before the end is reached
+foce′ ξ κ ≔ (ξ (θ ι ↦ (foce′ ι (ρ ↦ (κ (∷ θ ρ))))) (κ ⊥))
+llistᴷ ∶ 𝔎 α → 𝔎 (LList α)
+llistᴷ λ ≔ (cl (nm₃ᴷ "LList" λ) (ζ ↦ ⊥) (ξ ↦ (jnᵏ (⫶ (enᴷ λ) (take indexᴷ ξ)))) (ζ ↦ (⫶ (deᴷ λ) (psᵏ ζ))) (β ξ η ↦ (llᴷ λ β (adᵏ β (◀ 10) ⊥) ξ η)) (μ ξ ↦ (⧺ (lsᴷ μ (⫶ (prᴷ λ μ) (take indexᴷ ξ))) (μ ((∅ (drop indexᴷ ξ)) "" "   -- the first elements of a lazy list") ""))) ⊥ (ctᴷ λ))
+(⊩ llistᴷ)
+llᴷ ∶ 𝔎 α → 𝔇 → 𝔇 → LList α → LList α → Verdict      ⍝ true when both end after equal elements, false at the first difference, undetermined at the budget
+llᴷ λ β ν ξ η ≔ ((∅ ν) 𝐔 (ξ (θ ι ↦ (η (κ ω ↦ ((eqᴷ λ β θ κ) (llᴷ λ β (preᵏ ν) ι ω) 𝐅 ((llᴷ λ β (preᵏ ν) ι ω) 𝐔 𝐅 𝐔))) 𝐅)) (η (κ ω ↦ 𝐅) 𝐓)))
+⍝ ---- classes given by constructors (Definitions 14.3, 14.4; Theorem 14.5).  A value is the list of its blocks: the tag, when there are several constructors, and
+⍝ the codes of the fields.  The reader writes, for   data Bin(a) = Leaf | Node(Bin(a), a, Bin(a)) ,  the class, its record, the constructors, the tests
+⍝ is_Leaf, is_Node  and the projections  Node_1, Node_2, Node_3
+fdᴷ ∶ 𝔎 α → 𝔎 𝟏      ⍝ the record of a field, without its class
+fdᴷ ξ ≔ ξ
+asᴰ ∶ α → β      ⍝ (for the reader) a value under the class that a declaration gives it
+asᴰ ξ ≔ ξ
+nmᴰ′ ∶ 𝕊 → 𝔏 𝕊 → 𝕊
+nmᴰ′ ν ξ ≔ (naᴷ ⊤ ν ξ)
+dataᴷ ∶ 𝕊 → 𝔏 (𝔎 𝟏) → 𝔏 (𝔓 𝕊 (𝔏 (𝔎 𝟏))) → 𝔎 α      ⍝ name, the fields that do not mention the class, the constructors with the records of their fields
+dataᴷ ν λ κ ≔ (cl ν (ζ ↦ (rcᴰ κ (paᵏ ζ))) jnᵏ psᵏ (eqᴰ κ) (prᴰ′ κ) (∀ₗ faᴷ λ) (foldr (θ ρ ↦ (∧ⱽ (ctᴷ θ) ρ)) 𝐓 λ))
+ucᴰ ∶ 𝔏 α → 𝔹      ⍝ is there exactly one constructor?
+ucᴰ κ ≔ (∅ (⌄ κ))
+rcᴰ ∶ 𝔏 (𝔓 𝕊 (𝔏 (𝔎 𝟏))) → 𝔓 𝔹 (𝔏 𝔇) → 𝔹
+rcᴰ κ ρ ≔ (∧ (◀ ρ) ((ucᴰ κ) (r₂ᴰ (▶ (⌃ κ)) (▶ ρ)) ((▶ ρ) (τ β ↦ ((nlⱽ κ τ) (θ ι ↦ (r₂ᴰ (▶ θ) β)) ⊥)) ⊥)))
+r₂ᴰ ∶ 𝔏 (𝔎 𝟏) → 𝔏 𝔇 → 𝔹
+r₂ᴰ λ β ≔ (λ (θ ι ↦ (β (κ ω ↦ (∧ (rgᴷ θ κ) (r₂ᴰ ι ω))) ⊥)) (∅ β))
+eqᴰ ∶ 𝔏 (𝔓 𝕊 (𝔏 (𝔎 𝟏))) → 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → Verdict
+eqᴰ κ β ξ η ≔ ((ucᴰ κ) (e₂ᴰ β (▶ (⌃ κ)) ξ η) ((eqᵏ (fsᴰ ξ) (fsᴰ η)) ((nlⱽ κ (fsᴰ ξ)) (θ ι ↦ (e₂ᴰ β (▶ θ) (⌄ ξ) (⌄ η))) 𝐅) 𝐅))
+e₂ᴰ ∶ 𝔇 → 𝔏 (𝔎 𝟏) → 𝔏 𝔇 → 𝔏 𝔇 → Verdict
+e₂ᴰ β λ ξ η ≔ (λ (θ ι ↦ (∧ⱽ ((eqᵏ (⌃ ξ) (⌃ η)) 𝐓 (eqᴷ θ β (deᴷ θ (⌃ ξ)) (deᴷ θ (⌃ η)))) (e₂ᴰ β ι (⌄ ξ) (⌄ η)))) 𝐓)
+prᴰ′ ∶ 𝔏 (𝔓 𝕊 (𝔏 (𝔎 𝟏))) → 𝔹 → 𝔏 𝔇 → 𝕊
+prᴰ′ κ μ ξ ≔ ((ucᴰ κ) (p₂ᴰ μ (⌃ κ) ξ) ((nlⱽ κ (fsᴰ ξ)) (θ ι ↦ (p₂ᴰ μ θ (⌄ ξ))) ⊥))
+p₂ᴰ ∶ 𝔹 → 𝔓 𝕊 (𝔏 (𝔎 𝟏)) → 𝔏 𝔇 → 𝕊
+p₂ᴰ μ θ ξ ≔ (naᴷ μ (◀ θ) (p₃ᴰ μ (▶ θ) ξ))
+p₃ᴰ ∶ 𝔹 → 𝔏 (𝔎 𝟏) → 𝔏 𝔇 → 𝔏 𝕊
+p₃ᴰ μ λ ξ ≔ (λ (θ ι ↦ (∷ (prᴷ θ μ (deᴷ θ (⌃ ξ))) (p₃ᴰ μ ι (⌄ ξ)))) ⊥)
+knᴰ ∶ ℕ → 𝔏 𝔇 → α      ⍝ a constructor of several: its tag and its fields
+knᴰ τ ξ ≔ (∷ (tgᴰ τ) ξ)
+tgᴰ ∶ ℕ → 𝔇      ⍝ the tag pos⁻¹(i)
+tgᴰ τ ≔ (bnᴰ τ)
+bnᴰ ∶ ℕ → 𝔇
+bnᴰ ν ≔ (unᴰ (↓ᶻ ν) ⊥)
+unᴰ ∶ 𝔇 → 𝔇 → 𝔇      ⍝ a small number of base i − 1 in binary, by counting
+unᴰ ν κ ≔ ((∅ᶻ ν) κ (unᴰ (⊟ᶻ ν (◀ 1)) (sucᵏ κ)))
+roᴰ ∶ ℕ → 𝔏 𝔇 → α      ⍝ the only constructor of a class: its fields
+roᴰ τ ξ ≔ ξ
+isᴰ ∶ ℕ → α → 𝔹      ⍝ is it a value of this constructor?
+isᴰ τ ξ ≔ (eqᵏ (fsᴰ ξ) (tgᴰ τ))
+pjᴰ ∶ 𝔎 β → ℕ → ℕ → α → β      ⍝ the field at a place of a constructor; outside it the value of the code 0 (Proposition 14.7)
+pjᴰ λ τ κ ξ ≔ (deᴷ λ ((isᴰ τ ξ) (ntᴰ (⌄ ξ) (bnᴰ κ)) ⊥))
+prᴰ ∶ 𝔎 β → ℕ → α → β
+prᴰ λ κ ξ ≔ (deᴷ λ (ntᴰ ξ (bnᴰ κ)))
+⍝ the finite rooted ordered trees (Example 14.8), written as the reader writes  data Tree(a) = tree(a, List(Tree(a)))
+Tree ∶ 𝒦 → 𝒦
+treeᴷ ∶ 𝔎 α → 𝔎 (Tree α)
+treeᴷ λ ≔ (dataᴷ (nm₃ᴷ "Tree" λ) (∷ (fdᴷ λ) ⊥) (∷ (⊗ "tree" (∷ (fdᴷ λ) (∷ (fdᴷ (listᴷ (treeᴷ λ))) ⊥))) ⊥))
+(⊩ treeᴷ)
+tree ∶ 𝔎 α → α → 𝔏 (Tree α) → Tree α      ⍝ a rooted ordered tree: the label of the root and the list of its subtrees
+tree λ ξ η ≔ (∷ (enᴷ λ ξ) (∷ (enᴷ (listᴷ (treeᴷ λ)) η) ⊥))
+tree_label ∶ 𝔎 α → Tree α → α      ⍝ the label of the root
+tree_label λ ξ ≔ (deᴷ λ (⌃ ξ))
+tree_children ∶ 𝔎 α → Tree α → 𝔏 (Tree α)      ⍝ the subtrees below the root
+tree_children λ ξ ≔ (deᴷ (listᴷ (treeᴷ λ)) (⌃ (⌄ ξ)))
+tree_size ∶ 𝔎 α → Tree α → ℕ      ⍝ the number of nodes
+tree_size λ ξ ≔ (foldr (θ ρ ↦ (⊞ (tree_size λ θ) ρ)) 1 (tree_children λ ξ))
+⍝ ---- classes made from another one (Definition 7.6, Propositions 14.11, 14.15, 15.19): each function gives a record of the class it starts from, and the
+⍝ declaration   class C from D := r   gives that record to a new class C.  A record made here is uncertified until its laws are checked on all codes
+rnᴰ ∶ 𝕊 → 𝕊 → 𝔎 α → 𝔎 β      ⍝ the record under the name ν of the new class, whose constructor is to_κ
+rnᴰ κ ν λ ≔ (cl ν (rgᴷ λ) (enᴷ λ) (deᴷ λ) (eqᴷ λ) (μ ξ ↦ (naᴷ μ (⧺ "to_" κ) (∷ (prᴷ λ μ ξ) ⊥))) (faᴷ λ) (ctᴷ λ))
+toᴰ ∶ 𝕊 → 𝔎 α → α → β      ⍝ a value of the old class in the new one, whose name is ν: refused when its code is not in the representation set
+toᴰ ν λ ξ ≔ ((ζ ↦ ((ctᴷ λ) (τ ↦ τ) (errᴷ (⧺ "the class " (⧺ ν " breaks its laws"))) unsureᴷ ((rgᴷ λ ζ) (deᴷ λ ζ) (errᴷ (⧺ "the value " (⧺ (prᴷ λ ⊤ ξ) (⧺ " (code " (⧺ (dgᴷ ζ) (⧺ ") is not an element of " ν))))))))) (enᴷ λ ξ))
+subclass ∶ 𝔎 α → (α → 𝔹) → 𝔎 α      ⍝ the elements that pass a test, with the codes of the class (Proposition 15.19)
+subclass λ φ ≔ (cl (nmᴷ λ) (ζ ↦ (∧ (rgᴷ λ ζ) (φ (deᴷ λ ζ)))) (enᴷ λ) (deᴷ λ) (eqᴷ λ) (prᴷ λ) (faᴷ λ) (ctᴷ λ))
+quotient ∶ 𝔎 α → (α → α) → 𝔎 α      ⍝ the quotient by a normal form (Definition 14.11): the codes that are their own normal form; the encoder normalises
+quotient λ φ ≔ (cl (nmᴷ λ) (ζ ↦ (∧ (rgᴷ λ ζ) (eqᵏ ζ (enᴷ λ (φ (deᴷ λ ζ)))))) (ξ ↦ (enᴷ λ (φ ξ))) (deᴷ λ) (β ξ η ↦ (eqᴷ λ β (φ ξ) (φ η))) (prᴷ λ) (faᴷ λ) (∧ⱽ 𝐔 (ctᴷ λ)))
+setoid ∶ 𝔎 α → (α → α → Verdict) → 𝔎 α      ⍝ the quotient by an equivalence without a normal form (Definition 14.15): a naming class with this equality
+setoid λ φ ≔ (cl (nmᴷ λ) (rgᴷ λ) (enᴷ λ) (deᴷ λ) (β ξ η ↦ (φ ξ η)) (prᴷ λ) ⊥ (∧ⱽ 𝐔 (ctᴷ λ)))
+transport ∶ 𝔎 α → (Code → Code) → (Code → Code) → (Code → 𝔹) → 𝔎 α      ⍝ the same values with other codes: ι, its inverse, and the new representation set
+transport λ φ ψ χ ≔ (transport_on λ φ ψ χ ⊥)
+transport_on ∶ 𝔎 α → (Code → Code) → (Code → Code) → (Code → 𝔹) → Modulus → 𝔎 α      ⍝ … with a modulus: all codes of the class have positions at most this
+⍝ number, so the laws are checked on every code and the class is certified
+transport_on λ φ ψ χ μ ≔ ((ρ ε δ ↦ (cl (nmᴷ λ) ρ (ξ ↦ (ε (enᴷ λ ξ))) (ζ ↦ (deᴷ λ (δ ζ))) (eqᴷ λ) (prᴷ λ) (faᴷ λ) (∧ⱽ (ctᴷ λ) (lwᴰ (nmᴷ λ) (rgᴷ λ) ε δ ρ μ)))) (ζ ↦ (χ (kᵏ ζ))) (ζ ↦ (nfᵏ (◀ (φ (kᵏ ζ))))) (ζ ↦ (nfᵏ (◀ (ψ (kᵏ ζ))))))
+lwᴰ ∶ 𝕊 → (𝔇 → 𝔹) → (𝔇 → 𝔇) → (𝔇 → 𝔇) → (𝔇 → 𝔹) → Modulus → Verdict      ⍝ the laws of Definition 7.6 on the codes up to the modulus, or on a sample of 64
+lwᴰ τ ρ ε δ χ μ ≔ ((l₂ᴰ τ ρ ε δ χ (sucᵏ (μ (ν κ ↦ (bnⱽ ν)) (◀ 111111))) ⊥) (μ (ν κ ↦ 𝐓) 𝐔) 𝐅)
+l₂ᴰ ∶ 𝕊 → (𝔇 → 𝔹) → (𝔇 → 𝔇) → (𝔇 → 𝔇) → (𝔇 → 𝔹) → 𝔇 → 𝔇 → 𝔹
+l₂ᴰ τ ρ ε δ χ ν κ ≔ ((eqᵏ ν κ) ⊤ ((l₃ᴰ τ κ (l₄ᴰ (ρ κ) χ δ κ (ε κ) "the new code " " is not in the representation set" " is decoded to another code") (l₄ᴰ (χ κ) ρ ε κ (δ κ) "the decoded code " " is not in the class that it is made from" " is encoded to another code")) (l₂ᴰ τ ρ ε δ χ ν (sucᵏ κ)) ⊥))
+l₃ᴰ ∶ 𝕊 → 𝔇 → 𝕊 → 𝕊 → 𝔹      ⍝ the laws at the code ζ, when nothing is said against them
+l₃ᴰ τ ζ φ ψ ≔ (∧ (l₅ᴰ τ ζ φ) (l₅ᴰ τ ζ ψ))
+l₅ᴰ ∶ 𝕊 → 𝔇 → 𝕊 → 𝔹
+l₅ᴰ τ ζ φ ≔ ((∅ φ) ⊤ (errᴷ (⧺ "the class that is made from " (⧺ τ (⧺ " by transport breaks its law at the code " (⧺ (dgᴷ ζ) (⧺ ": " φ)))))))
+l₄ᴰ ∶ 𝔹 → (𝔇 → 𝔹) → (𝔇 → 𝔇) → 𝔇 → 𝔇 → 𝕊 → 𝕊 → 𝕊 → 𝕊      ⍝ what is wrong with the image η of the code ζ, if ζ is in the set at all: it is outside the other set, or it does not come back
+l₄ᴰ β χ δ ζ η φ ψ ω ≔ (β ((χ η) ((eqᵏ (δ η) ζ) ⊥ (⧺ φ (⧺ (dgᴷ η) ω))) (⧺ φ (⧺ (dgᴷ η) ψ))) ⊥)
+code_record ∶ (Code → 𝔹) → 𝔎 Code      ⍝ a class of raw codes with this representation set
+code_record χ ≔ (subclass codeᴷ χ)
+print_with ∶ 𝔎 α → (α → 𝕊) → 𝔎 α      ⍝ the same record with another printer
+print_with λ φ ≔ (cl (nmᴷ λ) (rgᴷ λ) (enᴷ λ) (deᴷ λ) (eqᴷ λ) (μ ξ ↦ (φ ξ)) (faᴷ λ) (ctᴷ λ))
+is_certified ∶ 𝔎 α → α → Verdict      ⍝ are the laws of the class of this value proved or checked on all its codes?
+is_certified λ ξ ≔ (ctᴷ λ)
+is_faithful ∶ 𝔎 α → α → 𝔹      ⍝ has every value of the class of this value one code only?
+is_faithful λ ξ ≔ (faᴷ λ)
+⍝ ---- static parameters (Definition 14.10): the record of a numeral that is written in a class carries its code
+stᴷ ∶ ℤ[i] → 𝔎 α
+stᴷ ν ≔ (cl (dgᴷ (nfᵏ (◀ ν))) (ζ ↦ ⊥) (ξ ↦ (nfᵏ (◀ ν))) (ζ ↦ ⊥) (β ξ η ↦ 𝐓) (μ ξ ↦ ⊥) ⊤ 𝐓)
+scᴷ ∶ 𝔎 α → 𝔇      ⍝ the code of a static parameter
+scᴷ λ ≔ (enᴷ λ ⊥)
+snᴷ ∶ 𝔎 α → ℕ      ⍝ its value as a number
+snᴷ λ ≔ (⊗ (scᴷ λ) (◀ 1))
+siᴷ ∶ 𝔎 α → 𝕊
+siᴷ λ ≔ (showc (snᴷ λ))
+⍝ ---- rings and fields (Definition 14.18, for the standard signature): the operations of a class, found by the checker as the records of classes are.
+⍝ The inverse is a list, empty when there is none; the verdict says whether the ring is a field
+𝕽 ∶ 𝒦 → 𝒦
+rr ∶ α → α → (α → α → α) → (α → α) → (α → α → α) → (α → 𝔏 α) → Verdict → 𝕽 α
+rr ζ ε σ ν π ι φ ≔ (ω ↦ (ω ζ ε σ ν π ι φ))
+zrᴿ ∶ 𝕽 α → α
+zrᴿ ρ ≔ (ρ (ζ ε σ ν π ι φ ↦ ζ))
+unᴿ ∶ 𝕽 α → α
+unᴿ ρ ≔ (ρ (ζ ε σ ν π ι φ ↦ ε))
+adᴿ ∶ 𝕽 α → α → α → α
+adᴿ ρ ≔ (ρ (ζ ε σ ν π ι φ ↦ σ))
+ngᴿ ∶ 𝕽 α → α → α
+ngᴿ ρ ≔ (ρ (ζ ε σ ν π ι φ ↦ ν))
+muᴿ ∶ 𝕽 α → α → α → α
+muᴿ ρ ≔ (ρ (ζ ε σ ν π ι φ ↦ π))
+ivᴿ ∶ 𝕽 α → α → 𝔏 α
+ivᴿ ρ ≔ (ρ (ζ ε σ ν π ι φ ↦ ι))
+fiᴿ ∶ 𝕽 α → Verdict
+fiᴿ ρ ≔ (ρ (ζ ε σ ν π ι φ ↦ φ))
+one_of ∶ ℚ[i] → 𝔹
+one_of ξ ≔ (≐ (⊠ ξ (∗ ξ)) 1)
+integerᴿ ∶ 𝕽 ℤ
+integerᴿ ≔ (rr 0 1 ⊞ ⊖ ⊠ (ξ ↦ ((one_of ξ) (∷ ξ ⊥) ⊥)) 𝐅)
+(⊩ integerᴿ)
+rationalᴿ ∶ 𝕽 ℚ
+rationalᴿ ≔ (rr 0 1 ⊞ ⊖ ⊠ (ξ ↦ ((≐ ξ 0) ⊥ (∷ (⊜ (÷ 1 ξ)) ⊥))) 𝐓)
+(⊩ rationalᴿ)
+gaussianᴿ ∶ 𝕽 ℤ[i]
+gaussianᴿ ≔ (rr 0 1 ⊞ ⊖ ⊠ (ξ ↦ ((one_of ξ) (∷ (∗ ξ) ⊥) ⊥)) 𝐅)
+(⊩ gaussianᴿ)
+grationalᴿ ∶ 𝕽 ℚ[i]
+grationalᴿ ≔ (rr 0 1 ⊞ ⊖ ⊠ (ξ ↦ ((≐ ξ 0) ⊥ (∷ (⊜ (÷ 1 ξ)) ⊥))) 𝐓)
+(⊩ grationalᴿ)
+⍝ the arithmetic of a class with such operations, for + − * / ^ of the human notation
+⊕ᴷ ∶ 𝔎 α → 𝕽 α → α → α → α
+⊕ᴷ λ ρ ξ η ≔ (adᴿ ρ ξ η)
+⊟ᴷ ∶ 𝔎 α → 𝕽 α → α → α → α
+⊟ᴷ λ ρ ξ η ≔ (adᴿ ρ ξ (ngᴿ ρ η))
+⊖ᴷ ∶ 𝔎 α → 𝕽 α → α → α
+⊖ᴷ λ ρ ξ ≔ (ngᴿ ρ ξ)
+⊗ᴷ ∶ 𝔎 α → 𝕽 α → α → α → α
+⊗ᴷ λ ρ ξ η ≔ (muᴿ ρ ξ η)
+÷ᴷ ∶ 𝔎 α → 𝕽 α → α → α → α      ⍝ x/0 = 0 as for the numbers; an element without an inverse is refused
+÷ᴷ λ ρ ξ η ≔ ((zeᴿ λ ρ η) (zrᴿ ρ) ((ivᴿ ρ η) (θ ι ↦ (muᴿ ρ ξ θ)) (errᴷ (⧺ (prᴷ λ ⊤ η) (⧺ " has no inverse in " (nmᴷ λ))))))
+↑ᴷ ∶ 𝔎 α → 𝕽 α → α → ℤ → α      ⍝ a power; a negative one takes the inverse first
+↑ᴷ λ ρ ξ ν ≔ ((≺ ν 0) (pwᴿ ρ (÷ᴷ λ ρ (unᴿ ρ) ξ) (▶ (tbᵏ (↓ᶻ (⊖ ν))))) (pwᴿ ρ ξ (▶ (tbᵏ (↓ᶻ ν)))))
+pwᴿ ∶ 𝕽 α → α → 𝔇 → α      ⍝ by the binary digits of the exponent, the lowest first
+pwᴿ ρ ξ ν ≔ (ν (δ ι ↦ ((π ↦ (δ (muᴿ ρ ξ π) π)) ((∅ ι) (unᴿ ρ) (pwᴿ ρ (muᴿ ρ ξ ξ) ι)))) (unᴿ ρ))
+zeᴿ ∶ 𝔎 α → 𝕽 α → α → 𝔹      ⍝ is it zero?  (decided by the equality of the class)
+zeᴿ λ ρ ξ ≔ ((eqᴷ λ ⊥ ξ (zrᴿ ρ)) ⊤ ⊥ (errᴷ (⧺ "it is not decided whether an element of " (⧺ (nmᴷ λ) " is zero"))))
+of_int ∶ 𝔎 α → 𝕽 α → ℤ → α      ⍝ the integer n as an element of a ring, n times 1; the class of the result is the declared one
+of_int λ ρ ν ≔ ((≺ ν 0) (ngᴿ ρ (niᴿ ρ (unᴿ ρ) (▶ (tbᵏ (↓ᶻ (⊖ ν)))))) (niᴿ ρ (unᴿ ρ) (▶ (tbᵏ (↓ᶻ ν)))))
+niᴿ ∶ 𝕽 α → α → 𝔇 → α
+niᴿ ρ ξ ν ≔ (ν (δ ι ↦ ((σ ↦ (δ (adᴿ ρ ξ σ) σ)) ((∅ ι) (zrᴿ ρ) (niᴿ ρ (adᴿ ρ ξ ξ) ι)))) (zrᴿ ρ))
+inverse_of ∶ 𝔎 α → 𝕽 α → α → 𝔏 α      ⍝ the list of the inverse of an element of a ring, empty when it has none
+inverse_of λ ρ ξ ≔ (ivᴿ ρ ξ)
+is_field ∶ 𝔎 α → 𝕽 α → α → Verdict      ⍝ is the class of this value registered as a field?
+is_field λ ρ ξ ≔ (fiᴿ ρ)
+⍝ ---- ℤ/n (Example 14.13 (i)): the numbers below n
+Zmod ∶ 𝒩 → 𝒦
+mnᴷ ∶ 𝔎 α → ℕ      ⍝ the modulus, at least 1
+mnᴷ λ ≔ ((≺ (snᴷ λ) 1) (errᴷ "Zmod(n): the modulus is at least 1") (snᴷ λ))
+zmodᴷ ∶ 𝔎 α → 𝔎 (Zmod α)
+zmodᴷ λ ≔ (fcᴷ (⧺ "Zmod(" (⧺ (siᴷ λ) ")")) (ζ ↦ (∧ (rgᴷ natᴷ ζ) (≺ (⊗ ζ (◀ 1)) (mnᴷ λ)))) (enᴷ natᴷ) (deᴷ natᴷ) (μ ξ ↦ (naᴷ μ "zmod" (∷ (prᴷ natᴷ μ ξ) ⊥))))
+(⊩ zmodᴷ)
+mdᴷ ∶ 𝔎 α → ℤ → ℕ      ⍝ the remainder, from 0 to n − 1
+mdᴷ λ ξ ≔ ((μ ↦ (mod ξ μ)) (mnᴷ λ))
+zmod ∶ 𝔎 α → ℤ → Zmod α      ⍝ the residue class of an integer; its modulus is that of the declared class
+zmod λ ξ ≔ (mdᴷ λ ξ)
+residue ∶ Zmod α → ℕ      ⍝ the least natural number in a residue class
+residue ξ ≔ ξ
+zmodᴿ ∶ 𝔎 α → 𝕽 (Zmod α)
+zmodᴿ λ ≔ (rr 0 (mdᴷ λ 1) (ξ η ↦ (mdᴷ λ (⊞ ξ η))) (ξ ↦ (mdᴷ λ (⊖ ξ))) (ξ η ↦ (mdᴷ λ (⊠ ξ η))) (ξ ↦ ((≐ (gcd ξ (mnᴷ λ)) 1) (∷ (mdᴷ λ (modinv ξ (mnᴷ λ))) ⊥) ⊥)) (vd (isprime (mnᴷ λ))))
+(⊩ zmodᴿ)
+⍝ ---- polynomials in one indeterminate over a class with ring operations (Example 14.13 (ii), Proposition 15.9): the coefficients, lowest degree first, without a
+⍝ zero at the end.  (The class Poly without an argument, ℚ[i][x], is the class of the coefficient lists over ℚ[i] of lib/poly.imo)
+𝕻 ∶ 𝒦 → 𝒦
+(↗ 𝕻)
+polyᴷ ∶ 𝔎 α → 𝕽 α → 𝔎 (𝕻 α)
+polyᴷ λ ρ ≔ (cl (nm₃ᴷ "Poly" λ) (ζ ↦ ((β ↦ (∧ (◀ β) (∧ (∀ₗ (rgᴷ λ) (▶ β)) ((∅ (▶ β)) ⊤ (¬ (zeᴿ λ ρ (deᴷ λ (last₀ (▶ β))))))))) (paᵏ ζ))) (ξ ↦ (jnᵏ (⫶ (enᴷ λ) ξ))) (ζ ↦ (⫶ (deᴷ λ) (psᵏ ζ))) (leᴷ λ) (μ ξ ↦ (naᴷ μ "polynomial" (∷ (lsᴷ μ (⫶ (prᴷ λ μ) ξ)) ⊥))) (faᴷ λ) (ctᴷ λ))
+(⊩ polyᴷ)
+trᴾ ∶ 𝔎 α → 𝕽 α → 𝔏 α → 𝕻 α      ⍝ without the zeros at the end
+trᴾ λ ρ ξ ≔ (foldr (θ ι ↦ ((∅ ι) ((zeᴿ λ ρ θ) ⊥ (∷ θ ⊥)) (∷ θ ι))) ⊥ ξ)
+polynomial ∶ 𝔎 α → 𝕽 α → 𝔏 α → 𝕻 α      ⍝ the polynomial with these coefficients, lowest degree first
+polynomial λ ρ ξ ≔ (trᴾ λ ρ ξ)
+coefficients ∶ 𝕻 α → 𝔏 α      ⍝ the coefficients of a polynomial, lowest degree first
+coefficients ξ ≔ ξ
+poly_x ∶ 𝔎 α → 𝕽 α → 𝕻 α      ⍝ the indeterminate x; its class is the declared one
+poly_x λ ρ ≔ (trᴾ λ ρ (∷ (zrᴿ ρ) (∷ (unᴿ ρ) ⊥)))
+poly_const ∶ 𝔎 α → 𝕽 α → α → 𝕻 α      ⍝ a constant polynomial
+poly_const λ ρ ξ ≔ (trᴾ λ ρ (∷ ξ ⊥))
+poly_degree ∶ 𝕻 α → ℤ      ⍝ the degree; −1 for the zero polynomial
+poly_degree ξ ≔ (⊟ (ℓ ξ) 1)
+poly_value ∶ 𝔎 α → 𝕽 α → 𝕻 α → α → α      ⍝ the value of a polynomial at an element of the ring
+poly_value λ ρ ξ η ≔ (foldr (θ ι ↦ (adᴿ ρ θ (muᴿ ρ η ι))) (zrᴿ ρ) ξ)
+aaᴾ ∶ 𝕽 α → 𝔏 α → 𝔏 α → 𝔏 α
+aaᴾ ρ ξ η ≔ (ξ (θ ι ↦ (η (κ ω ↦ (∷ (adᴿ ρ θ κ) (aaᴾ ρ ι ω))) ξ)) η)
+mmᴾ ∶ 𝕽 α → 𝔏 α → 𝔏 α → 𝔏 α
+mmᴾ ρ ξ η ≔ ((∅ η) ⊥ (ξ (θ ι ↦ (aaᴾ ρ (⫶ (muᴿ ρ θ) η) (∷ (zrᴿ ρ) (mmᴾ ρ ι η)))) ⊥))
+polyᴿ ∶ 𝔎 α → 𝕽 α → 𝕽 (𝕻 α)
+polyᴿ λ ρ ≔ (rr ⊥ (poly_const λ ρ (unᴿ ρ)) (ξ η ↦ (trᴾ λ ρ (aaᴾ ρ ξ η))) (⫶ (ngᴿ ρ)) (ξ η ↦ (trᴾ λ ρ (mmᴾ ρ ξ η))) (ξ ↦ ((eqᵏ (lnᴰ ξ) (◀ 1)) (⫶ (θ ↦ (∷ θ ⊥)) (ivᴿ ρ (⌃ ξ))) ⊥)) 𝐅)
+(⊩ polyᴿ)
+poly_divmod ∶ 𝔎 α → 𝕽 α → 𝕻 α → 𝕻 α → 𝔓 (𝕻 α) (𝕻 α)      ⍝ quotient and remainder by a polynomial whose leading coefficient has an inverse; (0, p) for a division by 0
+poly_divmod λ ρ ξ η ≔ ((∅ η) (⊗ ⊥ ξ) ((ivᴿ ρ (last₀ η)) (θ ι ↦ (dmᴾ λ ρ (rvᵏ η ⊥) θ (rvᵏ ξ ⊥) (subᴾ ξ η) ⊥)) (errᴷ (⧺ "the leading coefficient " (⧺ (prᴷ λ ⊤ (last₀ η)) (⧺ " has no inverse in " (nmᴷ λ)))))))
+subᴾ ∶ 𝔏 α → 𝔏 α → 𝔏 α      ⍝ ξ from the place #η on: one entry for each step of the division after the first
+subᴾ ξ η ≔ (η (θ ι ↦ (ξ (κ ω ↦ (subᴾ ω ι)) ⊥)) (∷ ⊥ ξ))
+dmᴾ ∶ 𝔎 α → 𝕽 α → 𝔏 α → α → 𝔏 α → 𝔏 α → 𝔏 α → 𝔓 (𝕻 α) (𝕻 α)      ⍝ on the reversed lists: one step for each entry of the counter σ
+dmᴾ λ ρ η υ ξ σ κ ≔ (σ (θ ι ↦ ((τ ↦ (dmᴾ λ ρ η υ (sbᴾ ρ τ (⌄ ξ) (⌄ η)) ι (∷ τ κ))) (muᴿ ρ (⌃ ξ) υ))) (⊗ (trᴾ λ ρ κ) (trᴾ λ ρ (rvᵏ ξ ⊥))))
+sbᴾ ∶ 𝕽 α → α → 𝔏 α → 𝔏 α → 𝔏 α
+sbᴾ ρ τ ξ η ≔ (η (θ ι ↦ (ξ (κ ω ↦ (∷ (adᴿ ρ κ (ngᴿ ρ (muᴿ ρ τ θ))) (sbᴾ ρ τ ω ι))) ⊥)) ξ)
+poly_quo ∶ 𝔎 α → 𝕽 α → 𝕻 α → 𝕻 α → 𝕻 α      ⍝ the quotient
+poly_quo λ ρ ξ η ≔ (◀ (poly_divmod λ ρ ξ η))
+poly_rem ∶ 𝔎 α → 𝕽 α → 𝕻 α → 𝕻 α → 𝕻 α      ⍝ the remainder
+poly_rem λ ρ ξ η ≔ (▶ (poly_divmod λ ρ ξ η))
+poly_monic ∶ 𝔎 α → 𝕽 α → 𝕻 α → 𝕻 α      ⍝ divided by the leading coefficient
+poly_monic λ ρ ξ ≔ ((∅ ξ) ⊥ ((ivᴿ ρ (last₀ ξ)) (θ ι ↦ (trᴾ λ ρ (⫶ (muᴿ ρ θ) ξ))) (errᴷ "the leading coefficient has no inverse")))
+poly_gcd ∶ 𝔎 α → 𝕽 α → 𝕻 α → 𝕻 α → 𝕻 α      ⍝ the monic greatest common divisor over a field; 0 for two zeros
+poly_gcd λ ρ ξ η ≔ ((∅ η) (poly_monic λ ρ ξ) (poly_gcd λ ρ η (poly_rem λ ρ ξ η)))
+poly_egcd ∶ 𝔎 α → 𝕽 α → 𝕻 α → 𝕻 α → 𝔓 (𝕻 α) (𝕻 α)      ⍝ (g, s) with g a greatest common divisor of a and m and s·a = g modulo m
+poly_egcd λ ρ ξ η ≔ (exᴾ λ ρ (polyᴿ λ ρ) ξ η (poly_const λ ρ (unᴿ ρ)) ⊥)
+exᴾ ∶ 𝔎 α → 𝕽 α → 𝕽 (𝕻 α) → 𝕻 α → 𝕻 α → 𝕻 α → 𝕻 α → 𝔓 (𝕻 α) (𝕻 α)
+exᴾ λ ρ π ξ η σ τ ≔ ((∅ η) (⊗ ξ σ) ((δ ↦ (exᴾ λ ρ π η (▶ δ) τ (adᴿ π σ (ngᴿ π (muᴿ π (◀ δ) τ))))) (poly_divmod λ ρ ξ η)))
+poly_derivative ∶ 𝔎 α → 𝕽 α → 𝕻 α → 𝕻 α      ⍝ the formal derivative
+poly_derivative λ ρ ξ ≔ (trᴾ λ ρ (dvᴾ λ ρ (⌄ ξ) 1))
+dvᴾ ∶ 𝔎 α → 𝕽 α → 𝔏 α → ℕ → 𝔏 α
+dvᴾ λ ρ ξ ν ≔ (ξ (θ ι ↦ (∷ (muᴿ ρ (of_int λ ρ ν) θ) (dvᴾ λ ρ ι (⊞ ν 1)))) ⊥)
+⍝ ---- C[x]/(m) for a static monic polynomial m (Example 14.13 (iii), (iv)): the polynomials of degree below that of m
+PolyMod ∶ 𝒦 → 𝒩 → 𝒦      ⍝ PolyMod(C, [a, b, 1]): the polynomials over C modulo x² + b·x + a; the entries are integers
+msᴾ ∶ 𝔎 α → 𝕽 α → 𝔎 β → 𝕻 α      ⍝ the modulus from its static code
+msᴾ λ ρ μ ≔ ((π ↦ ((∧ (¬ (∅ (⌄ π))) (zeᴿ λ ρ (adᴿ ρ (last₀ π) (ngᴿ ρ (unᴿ ρ))))) π (errᴷ "the modulus of a quotient of polynomials is monic, of degree at least 1"))) (trᴾ λ ρ (⫶ (ζ ↦ (of_int λ ρ (deᴷ intᴷ ζ))) (psᵏ (scᴷ μ)))))
+pmᴷ ∶ 𝕊 → 𝕊 → 𝔎 α → 𝕽 α → 𝕻 α → 𝔎 γ      ⍝ (the record, for a name, the name of the constructor, and the modulus)
+pmᴷ ν κ λ ρ μ ≔ ((π ↦ (cl ν (ζ ↦ (∧ (rgᴷ π ζ) (stᴾ (deᴷ π ζ) μ))) (enᴷ π) (deᴷ π) (eqᴷ π) (β ξ ↦ (naᴷ β κ (∷ (lsᴷ β (⫶ (prᴷ λ β) ξ)) ⊥))) (faᴷ λ) (ctᴷ λ))) (polyᴷ λ ρ))
+stᴾ ∶ 𝔏 α → 𝔏 α → 𝔹      ⍝ is the first list shorter?
+stᴾ ξ η ≔ (η (θ ι ↦ (ξ (κ ω ↦ (stᴾ ω ι)) ⊤)) ⊥)
+pmᴿ ∶ 𝔎 α → 𝕽 α → 𝕻 α → Verdict → 𝕽 γ
+pmᴿ λ ρ μ φ ≔ ((π ↦ (rr ⊥ (poly_rem λ ρ (unᴿ π) μ) (adᴿ π) (ngᴿ π) (ξ η ↦ (poly_rem λ ρ (muᴿ π ξ η) μ)) (ξ ↦ ((∅ ξ) ⊥ ((δ ↦ ((eqᵏ (lnᴰ (◀ δ)) (◀ 1)) (⫶ (θ ↦ (poly_rem λ ρ (muᴿ π (poly_const λ ρ θ) (▶ δ)) μ)) (ivᴿ ρ (⌃ (◀ δ)))) ⊥)) (poly_egcd λ ρ ξ μ)))) φ)) (polyᴿ λ ρ))
+polymodᴷ ∶ 𝔎 α → 𝕽 α → 𝔎 β → 𝔎 (PolyMod α β)
+polymodᴷ λ ρ μ ≔ (pmᴷ (⧺ "PolyMod(" (⧺ (nmᴷ λ) (⧺ ", " (⧺ (lsᴷ ⊤ (⫶ (ζ ↦ (prᴷ intᴷ ⊤ (deᴷ intᴷ ζ))) (psᵏ (scᴷ μ)))) ")")))) "polymod" λ ρ (msᴾ λ ρ μ))
+(⊩ polymodᴷ)
+polymodᴿ ∶ 𝔎 α → 𝕽 α → 𝔎 β → 𝕽 (PolyMod α β)
+polymodᴿ λ ρ μ ≔ (pmᴿ λ ρ (msᴾ λ ρ μ) 𝐔)
+(⊩ polymodᴿ)
+polymod ∶ 𝔎 α → 𝕽 α → 𝔎 β → 𝔏 α → PolyMod α β      ⍝ the class of a polynomial modulo the modulus of the declared class
+polymod λ ρ μ ξ ≔ (poly_rem λ ρ (trᴾ λ ρ ξ) (msᴾ λ ρ μ))
+lift_polynomial ∶ PolyMod α β → 𝕻 α      ⍝ the representative of least degree
+lift_polynomial ξ ≔ ξ
+GF ∶ 𝒩 → 𝒩 → 𝒦      ⍝ GF(p, n), GF(p, [a, b, …, 1]): the polynomials over ℤ/p modulo the given one; a field exactly when it is irreducible
+gmᴾ ∶ 𝔎 α → 𝔎 β → 𝕻 (Zmod α)
+gmᴾ λ μ ≔ ((isprime (snᴷ λ)) (msᴾ (zmodᴷ λ) (zmodᴿ λ) μ) (errᴷ (⧺ "GF(p, m): " (⧺ (siᴷ λ) " is not a prime"))))
+gfᴷ ∶ 𝔎 α → 𝔎 β → 𝔎 (GF α β)
+gfᴷ λ μ ≔ ((ν ↦ (cl (nmᴷ ν) (rgᴷ ν) (enᴷ ν) (deᴷ ν) (eqᴷ ν) (β ξ ↦ (naᴷ β "gf_element" (∷ (lsᴷ β (⫶ (prᴷ natᴷ β) ξ)) ⊥))) (faᴷ ν) (ctᴷ ν))) (pmᴷ (⧺ "GF(" (⧺ (siᴷ λ) (⧺ ", " (⧺ (lsᴷ ⊤ (⫶ (ζ ↦ (showc (deᴷ natᴷ ζ))) (psᵏ (scᴷ μ)))) ")")))) "gf_element" (zmodᴷ λ) (zmodᴿ λ) (gmᴾ λ μ)))
+(⊩ gfᴷ)
+gfᴿ ∶ 𝔎 α → 𝔎 β → 𝕽 (GF α β)
+gfᴿ λ μ ≔ (pmᴿ (zmodᴷ λ) (zmodᴿ λ) (gmᴾ λ μ) (vd (fpirreducible′ (snᴷ λ) (gmᴾ λ μ))))
+(⊩ gfᴿ)
+gf_element ∶ 𝔎 α → 𝔎 β → 𝔏 ℤ → GF α β      ⍝ the element of a finite field with these coefficients, lowest degree first
+gf_element λ μ ξ ≔ (poly_rem (zmodᴷ λ) (zmodᴿ λ) (trᴾ (zmodᴷ λ) (zmodᴿ λ) (⫶ (mdᴷ λ) ξ)) (gmᴾ λ μ))
+gf_coefficients ∶ GF α β → 𝔏 ℕ      ⍝ the coefficients of an element, lowest degree first
+gf_coefficients ξ ≔ ξ
+all_elements ∶ 𝔎 α → ℕ → 𝔏 α      ⍝ the elements of a class whose codes have positions at most this number, in the order of the codes
+all_elements λ β ≔ (aeᴷ λ (sucᵏ (bnⱽ β)) ⊥)
+aeᴷ ∶ 𝔎 α → 𝔇 → 𝔇 → 𝔏 α
+aeᴷ λ ν κ ≔ ((eqᵏ ν κ) ⊥ ((ζ ↦ ((rgᴷ λ ζ) (∷ (deᴷ λ ζ) (aeᴷ λ ν (sucᵏ κ))) (aeᴷ λ ν (sucᵏ κ)))) κ))
+⍝ ---- matrices of a static size (Definition 14.14): the entries in row-major order
+Mat ∶ 𝒩 → 𝒩 → 𝒦 → 𝒦
+(↗ Mat)
+matᴷ ∶ 𝔎 α → 𝔎 β → 𝔎 γ → 𝔎 (Mat α β γ)
+matᴷ μ ν λ ≔ (cl (⧺ "Mat(" (⧺ (siᴷ μ) (⧺ ", " (⧺ (siᴷ ν) (⧺ ", " (⧺ (nmᴷ λ) ")")))))) (ζ ↦ ((β ↦ (∧ (◀ β) (∧ (≐ (ℓ (▶ β)) (⊠ (snᴷ μ) (snᴷ ν))) (∀ₗ (rgᴷ λ) (▶ β))))) (paᵏ ζ))) (ξ ↦ (jnᵏ (⫶ (enᴷ λ) ξ))) (ζ ↦ (⫶ (deᴷ λ) (psᵏ ζ))) (leᴷ λ) (β ξ ↦ (naᴷ β "matrix" (∷ (lsᴷ β (⫶ (θ ↦ (lsᴷ β (⫶ (prᴷ λ β) θ))) (rwᴹ (snᴷ μ) (snᴷ ν) ξ))) ⊥))) (faᴷ λ) (ctᴷ λ))
+(⊩ matᴷ)
+rwᴹ ∶ ℕ → ℕ → 𝔏 α → 𝔏 (𝔏 α)      ⍝ the rows
+rwᴹ μ ν ξ ≔ ((≐ μ 0) ⊥ (∷ (take ν ξ) (rwᴹ (⊟ μ 1) ν (drop ν ξ))))
+matrix ∶ 𝔎 α → 𝔎 β → 𝔎 γ → 𝔏 (𝔏 γ) → Mat α β γ      ⍝ the matrix with these rows; its size is that of the declared class
+matrix μ ν λ ξ ≔ ((∧ (≐ (ℓ ξ) (snᴷ μ)) (∀ₗ (θ ↦ (≐ (ℓ θ) (snᴷ ν))) ξ)) (concat ξ) (errᴷ (⧺ "these rows are not those of a matrix of " (nmᴷ (matᴷ μ ν λ)))))
+matrix_rows ∶ 𝔎 α → 𝔎 β → Mat α β γ → 𝔏 (𝔏 γ)      ⍝ the rows of a matrix
+matrix_rows μ ν ξ ≔ (rwᴹ (snᴷ μ) (snᴷ ν) ξ)
+matrix_transpose ∶ 𝔎 α → 𝔎 β → Mat α β γ → Mat β α γ      ⍝ the transposed matrix
+matrix_transpose μ ν ξ ≔ ((≐ (snᴷ μ) 0) ⊥ (concat (transpose (rwᴹ (snᴷ μ) (snᴷ ν) ξ))))
+matrix_product ∶ 𝔎 α → 𝔎 β → 𝔎 γ → 𝕽 δ → Mat α β δ → Mat β γ δ → Mat α γ δ      ⍝ the product of an m×n matrix and an n×k matrix
+matrix_product μ ν κ ρ ξ η ≔ ((χ ↦ (concat (⫶ (θ ↦ (⫶ (dtᴹ ρ θ) χ)) (rwᴹ (snᴷ μ) (snᴷ ν) ξ)))) (clᴹ (snᴷ ν) (snᴷ κ) η))
+clᴹ ∶ ℕ → ℕ → 𝔏 α → 𝔏 (𝔏 α)      ⍝ the columns; empty ones when there is no row
+clᴹ ν κ η ≔ ((≐ ν 0) (replicate κ ⊥) (transpose (rwᴹ ν κ η)))
+dtᴹ ∶ 𝕽 α → 𝔏 α → 𝔏 α → α
+dtᴹ ρ ξ η ≔ (ξ (θ ι ↦ (η (κ ω ↦ (adᴿ ρ (muᴿ ρ θ κ) (dtᴹ ρ ι ω))) (zrᴿ ρ))) (zrᴿ ρ))
+idᴹ ∶ 𝕽 α → ℕ → 𝔏 α      ⍝ the entries of the identity matrix
+idᴹ ρ ν ≔ (concat (⫶ (κ ↦ (⫶ (ω ↦ ((≐ κ ω) (unᴿ ρ) (zrᴿ ρ))) (untilⁿ ν))) (untilⁿ ν)))
+matᴿ ∶ 𝔎 α → 𝔎 β → 𝕽 β → 𝕽 (Mat α α β)      ⍝ the square matrices are a ring; inverses are found by elimination when the entries are in a field
+matᴿ μ λ ρ ≔ (rr (replicate (⊠ (snᴷ μ) (snᴷ μ)) (zrᴿ ρ)) (idᴹ ρ (snᴷ μ)) (zipwith (adᴿ ρ)) (⫶ (ngᴿ ρ)) (matrix_product μ μ μ ρ) (ivᴹ λ ρ (snᴷ μ)) (vd (≐ (snᴷ μ) 0) (vd (≐ (snᴷ μ) 0)) 𝐅))
+(⊩ matᴿ)
+ivᴹ ∶ 𝔎 β → 𝕽 β → ℕ → 𝔏 β → 𝔏 (𝔏 β)
+ivᴹ λ ρ ν ξ ≔ ((σ ↦ ((≐ (ℓ (◀ σ)) ν) (∷ (concat (⫶ (drop ν) (▶ σ))) ⊥) ⊥)) (row_reduce λ ρ ν (zipwith ⧺ (rwᴹ ν ν ξ) (rwᴹ ν ν (idᴹ ρ ν)))))
+⍝ exact elimination over a class with decidable zeros (Proposition 15.16): (the pivot columns, the reduced rows without zero rows) of the first ν columns
+row_reduce ∶ 𝔎 α → 𝕽 α → ℕ → 𝔏 (𝔏 α) → 𝔓 (𝔏 ℕ) (𝔏 (𝔏 α))
+row_reduce λ ρ ν ξ ≔ ((σ ↦ (⊗ (rvᵏ (◀ σ) ⊥) (rvᵏ (▶ σ) ⊥))) (rdᴹ λ ρ ν 0 ξ ⊥ ⊥))
+rdᴹ ∶ 𝔎 α → 𝕽 α → ℕ → ℕ → 𝔏 (𝔏 α) → 𝔏 ℕ → 𝔏 (𝔏 α) → 𝔓 (𝔏 ℕ) (𝔏 (𝔏 α))      ⍝ κ the column, π the pivots found, δ the rows done (last first)
+rdᴹ λ ρ ν κ ξ π δ ≔ ((≐ κ ν) (⊗ π δ) ((fpᴹ λ ρ κ ξ ⊥) (θ ι ↦ ((υ ↦ ((σ ↦ (rdᴹ λ ρ ν (⊞ κ 1) (⫶ σ ι) (∷ κ π) (∷ υ (⫶ σ δ)))) (ω ↦ (zipwith (α β ↦ (adᴿ ρ α (ngᴿ ρ (muᴿ ρ (nth₀ ω κ) β)))) ω υ)))) (⫶ (muᴿ ρ ((ivᴿ ρ (nth₀ θ κ)) (α β ↦ α) (errᴷ (⧺ (prᴷ λ ⊤ (nth₀ θ κ)) (⧺ " has no inverse in " (nmᴷ λ)))))) θ))) (rdᴹ λ ρ ν (⊞ κ 1) ξ π δ)))
+fpᴹ ∶ 𝔎 α → 𝕽 α → ℕ → 𝔏 (𝔏 α) → 𝔏 (𝔏 α) → 𝔏 (𝔏 α)      ⍝ a row with a nonzero entry in the column, in front of the others; empty when there is none
+fpᴹ λ ρ κ ξ α ≔ (ξ (θ ι ↦ ((zeᴿ λ ρ (nth₀ θ κ)) (fpᴹ λ ρ κ ι (∷ θ α)) (∷ θ (rvᵏ α ι)))) ⊥)

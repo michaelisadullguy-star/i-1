@@ -1,4 +1,6 @@
 x ∶ ℝ
+x ≔ (sym "x")
 m ∶ ℕ
+m ≔ (sym "m")
 main ∶ Ω
 main ≔ (∧Ω (≺ᴿ x (⇡ 1)) (≐ m 1100))

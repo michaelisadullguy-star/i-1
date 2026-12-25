@@ -1,0 +1,3 @@
+PASS  pseudo-random numbers: 62/62 tests (72.6s)
+
+62/62 passed  (72.6s)

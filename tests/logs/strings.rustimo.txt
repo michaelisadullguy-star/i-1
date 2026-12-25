@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  characters and strings: 767/767 tests (3.2s)
+
+767/767 passed  (3.2s)

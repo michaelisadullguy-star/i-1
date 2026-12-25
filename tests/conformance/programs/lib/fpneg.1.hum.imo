@@ -1,1 +1,1 @@
-main in List(\NN) := fpneg(12, [9, -2, 6])
+main in List(\NN) := fpneg(7, [9, -2, 6])

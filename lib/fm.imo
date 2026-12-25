@@ -20,7 +20,7 @@ fmvarp ξ ≔ (filter (θ ↦ (¬ (∅ (▶ θ)))) ξ)
 fmisconst ∶ 𝔓 Poly ℕ → 𝔹      ⍝ a row without a variable (the terms come in decreasing degree and a constant comes last)
 fmisconst ξ ≔ ((◀ ξ) (θ ι ↦ (∅ (▶ θ))) ⊤)
 fmscale ∶ 𝔓 Poly ℕ → 𝔓 Poly ℕ
-fmscale ξ ≔ ((fmisconst ξ) ξ ((c ↦ (⊗ (pscale (÷ 1 c) (◀ ξ)) (▶ ξ))) ((∨ (≐ (▶ ξ) 1100) (≻ (◀ (hd (◀ ξ))) 0)) (◀ (hd (◀ ξ))) (⊖ (◀ (hd (◀ ξ)))))))
+fmscale ξ ≔ ((fmisconst ξ) ξ ((c ↦ (⊗ (pscale (÷ 1 c) (◀ ξ)) (▶ ξ))) ((∨ (≐ (▶ ξ) 1100) (≻ (◀ (⌃ (◀ ξ))) 0)) (◀ (⌃ (◀ ξ))) (⊖ (◀ (⌃ (◀ ξ)))))))
 fmcheck ∶ 𝔓 Poly ℕ → 𝔹      ⍝ does a row without a variable hold
 fmcheck ξ ≔ ((≐ (▶ ξ) 1100) (≐ (pconst (◀ ξ)) 0) ((≐ (▶ ξ) 0) (≻ (pconst (◀ ξ)) 0) (⩾ (pconst (◀ ξ)) 0)))
 fmbad ∶ 𝔏 (𝔓 Poly ℕ)      ⍝ the rows that say 0 > 0
@@ -50,7 +50,7 @@ fmpick ξ η ≔ (◀ (minimumby (a b ↦ (⩽ (▶ a) (▶ b))) (⫶ (m ↦ (�
 fmelim ∶ 𝔓 Poly ℕ → 𝔏 (𝔓 Poly ℕ) → 𝔏 (𝔓 Poly ℕ)      ⍝ solve the equality for a monomial and put it into the other rows
 fmelim ξ η ≔ ((m ↦ ((c ↦ (⫶ (r ↦ (⊗ (padd (◀ r) (pscale (⊖ (÷ (pcoef (◀ r) m) c)) (◀ ξ))) (▶ r))) η)) (pcoef (◀ ξ) m))) (fmpick ξ η))
 fmsubst ∶ ℕ → 𝔏 (𝔓 Poly ℕ) → 𝔏 (𝔓 Poly ℕ)      ⍝ eliminate the equality at this index
-fmsubst ξ η ≔ ((sp ↦ (fmelim (hd (▶ sp)) (⧺ (◀ sp) (⌄ (▶ sp))))) (splitat ξ η))
+fmsubst ξ η ≔ ((sp ↦ (fmelim (⌃ (▶ sp)) (⧺ (◀ sp) (⌄ (▶ sp))))) (splitat ξ η))
 fmfeasible ∶ 𝔏 (𝔓 Poly ℕ) → 𝔹      ⍝ can all the rows hold at the same time (over the ordered field of the rationals, each monomial a variable)
 fmfeasible ξ ≔ (fmfeasibleb ⊥ ξ)
 ⍝ ---- integer variables (the theories peano and integers).  A row whose atoms are all variables is scaled to integer coefficients without a common factor and its constant is tightened:
@@ -64,7 +64,7 @@ fmtight ξ ≔ ((q ↦ ((g ↦ (fmtight′ (pscale (÷ 1 g) q) (▶ ξ))) (gcdli
 fmtight′ ∶ Poly → ℕ → 𝔓 Poly ℕ
 fmtight′ ξ η ≔ ((c ↦ ((≐ η 1100) ((≐ (denom c) 1) (fmsign (⊗ ξ 1100)) (⊗ ⊘ 0)) ((≐ η 1) (⊗ (padd (fmvarp ξ) (pcst (⌊ c))) 1) (⊗ (padd (fmvarp ξ) (pcst (⊟ (⌈ c) 1))) 1)))) (pconst ξ))
 fmsign ∶ 𝔓 Poly ℕ → 𝔓 Poly ℕ      ⍝ an equation with a positive first coefficient
-fmsign ξ ≔ ((≻ (◀ (hd (◀ ξ))) 0) ξ (⊗ (pneg (◀ ξ)) (▶ ξ)))
+fmsign ξ ≔ ((≻ (◀ (⌃ (◀ ξ))) 0) ξ (⊗ (pneg (◀ ξ)) (▶ ξ)))
 fmscaleb ∶ 𝔹 → 𝔓 Poly ℕ → 𝔓 Poly ℕ
 fmscaleb ξ η ≔ ((∧ ξ (fmvarsonly η)) (fmtight η) (fmscale η))
 fmnormb ∶ 𝔹 → 𝔏 (𝔓 Poly ℕ) → 𝔏 (𝔓 Poly ℕ)
@@ -72,15 +72,15 @@ fmnormb ξ η ≔ ((rs ↦ ((fmisbad rs) fmbad (foldl fmadd ⊘ (filter (r ↦ (
 fmfeasibleb ∶ 𝔹 → 𝔏 (𝔓 Poly ℕ) → 𝔹      ⍝ with True: the variables are integers
 fmfeasibleb ξ η ≔ (fmloopb ξ (fmnormb ξ η))
 fmloopb ∶ 𝔹 → 𝔏 (𝔓 Poly ℕ) → 𝔹
-fmloopb ξ η ≔ ((fmisbad η) ⊥ ((∨ (∅ η) (⩾ (ℓ η) 10001000111000000)) ⊤ ((ix ↦ ((∅ ix) (fmloopb′ ξ η) (fmloopb ξ (fmnormb ξ (fmsubst (hd ix) η))))) (findindex (c ↦ (≐ (▶ c) 1100)) η))))
+fmloopb ξ η ≔ ((fmisbad η) ⊥ ((∨ (∅ η) (⩾ (ℓ η) 10001000111000000)) ⊤ ((ix ↦ ((∅ ix) (fmloopb′ ξ η) (fmloopb ξ (fmnormb ξ (fmsubst (⌃ ix) η))))) (findindex (c ↦ (≐ (▶ c) 1100)) η))))
 fmloopb′ ∶ 𝔹 → 𝔏 (𝔓 Poly ℕ) → 𝔹
-fmloopb′ ξ η ≔ ((ms ↦ ((ix ↦ ((∅ ix) (fmloopb ξ (fmnormb ξ (fmfm (fmbest ms η) η))) (fmloopb ξ (fmdrop (nth ms (hd ix)) η)))) (findindex (m ↦ (fmispure m η)) ms))) (nubby meq (concatmap (c ↦ (pmonos (◀ c))) η)))
+fmloopb′ ξ η ≔ ((ms ↦ ((ix ↦ ((∅ ix) (fmloopb ξ (fmnormb ξ (fmfm (fmbest ms η) η))) (fmloopb ξ (fmdrop (nth₀ ms (⌃ ix)) η)))) (findindex (m ↦ (fmispure m η)) ms))) (nubby meq (concatmap (c ↦ (pmonos (◀ c))) η)))
 ⍝ ---- the constraints of an atom with a truth value
 atomalts ∶ Term → 𝔹 → 𝔏 (𝔏 (𝔓 Poly ℕ))      ⍝ the alternatives (each a list of constraints) that make the atom have the value; [] if it is not a relation
-atomalts ξ η ≔ ((∨ (¬ (tisapp ξ)) (¬ (≐ (ℓ (targs ξ)) 1100))) ⊘ ((d ↦ ((≐ (thead ξ) sylt) (η (∷ (∷ (⊗ d 0) ⊘) ⊘) (∷ (∷ (⊗ (pneg d) 1) ⊘) ⊘)) ((≐ (thead ξ) syle) (η (∷ (∷ (⊗ d 1) ⊘) ⊘) (∷ (∷ (⊗ (pneg d) 0) ⊘) ⊘)) ((≐ (thead ξ) syeq) (η (∷ (∷ (⊗ d 1100) ⊘) ⊘) (∷ (∷ (⊗ d 0) ⊘) (∷ (∷ (⊗ (pneg d) 0) ⊘) ⊘))) ⊘)))) (padd (topoly (hd (⌄ (targs ξ)))) (pneg (topoly (hd (targs ξ)))))))
+atomalts ξ η ≔ ((∨ (¬ (tisapp ξ)) (¬ (≐ (ℓ (targs ξ)) 1100))) ⊘ ((d ↦ ((≐ (thead ξ) sylt) (η (∷ (∷ (⊗ d 0) ⊘) ⊘) (∷ (∷ (⊗ (pneg d) 1) ⊘) ⊘)) ((≐ (thead ξ) syle) (η (∷ (∷ (⊗ d 1) ⊘) ⊘) (∷ (∷ (⊗ (pneg d) 0) ⊘) ⊘)) ((≐ (thead ξ) syeq) (η (∷ (∷ (⊗ d 1100) ⊘) ⊘) (∷ (∷ (⊗ d 0) ⊘) (∷ (∷ (⊗ (pneg d) 0) ⊘) ⊘))) ⊘)))) (padd (topoly (⌃ (⌄ (targs ξ)))) (pneg (topoly (⌃ (targs ξ)))))))
 ⍝ the alternatives of a whole path: the product of the alternatives of its atoms
 pathalts ∶ 𝔏 Term → 𝔏 (𝔓 ℕ 𝔹) → 𝔏 (𝔏 (𝔓 Poly ℕ))
-pathalts ξ η ≔ (foldl (ζ ω ↦ ((as ↦ ((∅ as) ζ (concatmap (a ↦ (⫶ (b ↦ (⧺ a b)) as)) ζ))) (atomalts (nth ξ (◀ ω)) (▶ ω)))) (∷ ⊘ ⊘) η)
+pathalts ξ η ≔ (foldl (ζ ω ↦ ((as ↦ ((∅ as) ζ (concatmap (a ↦ (⫶ (b ↦ (⧺ a b)) as)) ζ))) (atomalts (nth₀ ξ (◀ ω)) (▶ ω)))) (∷ ⊘ ⊘) η)
 ⍝ the facts about the variables themselves: over the naturals every monomial is ≥ 0, over the reals every monomial with only even exponents is
 domaincons ∶ 𝔹 → 𝔏 (𝔓 Poly ℕ) → 𝔏 (𝔓 Poly ℕ)
 domaincons ξ η ≔ (⫶ (m ↦ (⊗ (∷ (⊗ 1 m) ⊘) 1)) (filter (m ↦ (∨ ξ (∨ (∀ₗ (e ↦ (≐ (mod (▶ e) 1100) 0)) m) (∀ₗ (e ↦ (tishead sminterm (◀ e))) m)))) (nubby meq (concatmap (c ↦ (pmonos (◀ c))) η))))
@@ -95,15 +95,15 @@ ssubset ≔ (symid "subset")
 smem ∶ ℕ
 smem ≔ (symid "mem")
 issetatom ∶ Env → Term → 𝔹      ⍝ subset(S, T), or eq(S, T) with a Boolean expression on a side, or any eq if the sets are the only domain (no arithmetic)
-issetatom ξ η ≔ (∧ (tisapp η) (∧ (≐ (ℓ (targs η)) 1100) (∨ (≐ (thead η) ssubset) (∧ (≐ (thead η) syeq) (∨ (isbool (hd (targs η))) (∨ (isbool (hd (⌄ (targs η)))) (∧ (isactive "sets" ξ) (¬ (isactive "arith" ξ)))))))))
+issetatom ξ η ≔ (∧ (tisapp η) (∧ (≐ (ℓ (targs η)) 1100) (∨ (≐ (thead η) ssubset) (∧ (≐ (thead η) syeq) (∨ (isbool (⌃ (targs η))) (∨ (isbool (⌃ (⌄ (targs η)))) (∧ (isactive "sets" ξ) (¬ (isactive "arith" ξ)))))))))
 tomem ∶ Term → Term → Term      ⍝ the Boolean formula "element w is in the set S"
 tomem ξ η ≔ ((isbool η) (tapp (thead η) (⫶ (tomem ξ) (targs η))) (tapp₂ smem ξ η))
 ⍝ the statement of a set atom about the element w
 setrel ∶ Term → Term → Term
-setrel ξ η ≔ ((≐ (thead ξ) ssubset) (tapp₂ s⇒ (tomem η (hd (targs ξ))) (tomem η (hd (⌄ (targs ξ))))) (tapp₂ s⇔ (tomem η (hd (targs ξ))) (tomem η (hd (⌄ (targs ξ))))))
+setrel ξ η ≔ ((≐ (thead ξ) ssubset) (tapp₂ s⇒ (tomem η (⌃ (targs ξ))) (tomem η (⌃ (⌄ (targs ξ))))) (tapp₂ s⇔ (tomem η (⌃ (targs ξ))) (tomem η (⌃ (⌄ (targs ξ))))))
 ⍝ the same, false: an element in one set and not in the other
 setrelneg ∶ Term → Term → Term
-setrelneg ξ η ≔ ((≐ (thead ξ) ssubset) (tapp₂ s∧ (tomem η (hd (targs ξ))) (tapp₁ s¬ (tomem η (hd (⌄ (targs ξ)))))) (tapp₂ s⊻ (tomem η (hd (targs ξ))) (tomem η (hd (⌄ (targs ξ))))))
+setrelneg ξ η ≔ ((≐ (thead ξ) ssubset) (tapp₂ s∧ (tomem η (⌃ (targs ξ))) (tapp₁ s¬ (tomem η (⌃ (⌄ (targs ξ)))))) (tapp₂ s⊻ (tomem η (⌃ (targs ξ))) (tomem η (⌃ (⌄ (targs ξ))))))
 bsatisfiable ∶ Term → 𝔹
 bsatisfiable ξ ≔ (¬ (beq (tobdd (bnorm (batoms ξ)) ξ) bf))
 ⍝ 1 if the statement holds for every element (so the sets are related for every interpretation), 0 if for none, 2 otherwise (a universe with an element is assumed)
@@ -113,7 +113,7 @@ bsetatom ∶ Env → Term → 𝔏 Term      ⍝ the hook of the sets: a set ato
 bsetatom ξ η ≔ ((issetatom ξ η) ((v ↦ ((≐ v 1) (∷ ttrue ⊘) ((≐ v 0) (∷ tfalse ⊘) ⊘))) (bsetverdict η)) ⊘)
 ⍝ is a path consistent for the sets: a witness element for every non-inclusion, every inclusion and equality checked on every witness
 setsok ∶ Env → 𝔏 Term → 𝔏 (𝔓 ℕ 𝔹) → 𝔹
-setsok ξ η ζ ≔ ((sa ↦ ((∅ sa) ⊤ (setscheck sa))) (⫶ (e ↦ (⊗ (nth η (◀ e)) (▶ e))) (filter (e ↦ (issetatom ξ (nth η (◀ e)))) ζ)))
+setsok ξ η ζ ≔ ((sa ↦ ((∅ sa) ⊤ (setscheck sa))) (⫶ (e ↦ (⊗ (nth₀ η (◀ e)) (▶ e))) (filter (e ↦ (issetatom ξ (nth₀ η (◀ e)))) ζ)))
 setscheck ∶ 𝔏 (𝔓 Term 𝔹) → 𝔹
 setscheck ξ ≔ ((negs ↦ ((ws ↦ (bsatisfiable (foldl (f c ↦ (tapp₂ s∧ f c)) ttrue (⧺ (concatmap (e ↦ ((▶ e) (⫶ (w ↦ (setrel (◀ e) w)) ws) ⊘)) ξ) (⫶ (p ↦ (setrelneg (◀ (▶ p)) (tnum (◀ p)))) (zip (⍳ (ℓ negs)) negs)))))) (⫶ tnum (⍳ (ℓ negs))))) (filter (e ↦ (¬ (▶ e))) ξ))
 pathconsistent ∶ Env → 𝔏 Term → 𝔏 (𝔓 ℕ 𝔹) → 𝔹

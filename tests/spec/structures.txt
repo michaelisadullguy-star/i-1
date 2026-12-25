@@ -1,0 +1,17 @@
+# structures, modelhood, certificates, axiomatic systems (T16, T20, T21)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+Verdict ## models(ring_structure(zmod_elements in Set(Zmod(6))), ring_axioms) ## true
+Verdict ## models(ring_structure(zmod_elements in Set(Zmod(6))), field_axioms) ## false
+Verdict ## models(ring_structure(zmod_elements in Set(Zmod(7))), field_axioms) ## true
+List(Pair(String, List(Zmod(6)))) ## counterexamples(ring_structure(zmod_elements in Set(Zmod(6))), field_axioms) ## [pair("x = zero or (exists y . x * y = one)", [zmod(2)]), pair("x = zero or (exists y . x * y = one)", [zmod(3)]), pair("x = zero or (exists y . x * y = one)", [zmod(4)])]
+Set(GF(2, 2)) ## gf_elements ## {gf_element([]), gf_element([1]), gf_element([0, 1]), gf_element([1, 1])}
+Verdict ## models(ring_structure(gf_elements in Set(GF(2, 2))), field_axioms) ## true
+Verdict ## models(ring_structure(gf_elements in Set(GF(2, [1, 0, 1]))), field_axioms) ## false
+Verdict ## models(ring_structure(gf_elements in Set(GF(2, [1, 0, 1]))), commutative_ring_axioms) ## true
+Verdict ## models(structure({0, 1}, [pair("e", 0)], [pair("inv", n in \NN |-> n)], [pair("op", m in \NN |-> n in \NN |-> (m + n) mod 2)]), abelian_group_axioms) ## true
+Verdict ## models(structure({0, 1, 2}, [pair("e", 0)], [pair("inv", n in \NN |-> n)], [pair("op", m in \NN |-> n in \NN |-> (m + n) mod 2)]), monoid_axioms) ## false
+Verdict ## models(structure({0, 3}, [pair("e", 0)], [pair("inv", n in \NN |-> n)], [pair("op", m in \NN |-> n in \NN |-> m + n)]), monoid_axioms) ## !the carrier of a structure contains its constants and is closed under its operations [1]
+List(String) ## trust_base([theorem(proof_system("parity", n in \NN |-> c in Code |-> n mod 2 == 0), 4, ((? 0) in Code))]) ## ["parity"]
+Theorem(\NN) ## theorem(proof_system("parity", n in \NN |-> c in Code |-> n mod 2 == 0), 3, ((? 0) in Code)) ## !the proof system parity rejects the certificate of 3 [1]
+\NN ## 1 ## class Shape: Foo is neither a class nor a set that is declared [1] ## ## data Shape = Circle(\QQ) | Rect(\QQ, Foo)
+\NN ## 1 ## class Shape: Foo is neither a class nor a set that is declared / class Shape: Bar is neither a class nor a set that is declared [1] ## ## data Shape = Circle(\QQ) | Rect(\QQ, Foo) | Tri(Foo, Bar)

@@ -5,9 +5,9 @@ PASS  17 Gaussian integers: parsebits against the python base-(i-1) twin, bits, 
 PASS  the operations on pairs are those of the Gaussian integers: (a, b) + (c, d), (a, b) - (c, d), -(a, b), k·(a, b), == — through the human + - * == [] 
 PASS  qpair writes p/q as the pair (p, q) in lowest terms, fracz reads a pair (a, b) as a/b: fracz(qpair x) = x for 6 fractions; fracz of (a, 0) is 0 (total division) [] 
 PASS  strnat is the bijective numeration over the 1114112 code points (python integer arithmetic) and natstr inverts it, for 8 strings with accents and a non-BMP character [] 
-PASS  natstr 0 is the empty string, natstr 1 is the string of the code point 0, natstr 2 that of the code point 1, strnat of the empty string is 0 
+PASS  natstr 0 is the empty string, natstr 1 is the string of the code point 1, natstr 2 that of the code point 2, strnat of the empty string is 0, of the character 0 it is 1114112 
 PASS  strpair("Hi", "yo") is the Gaussian integer strnat(Hi) + strnat(yo)·i; strfst, strsnd, decode and bits read it; ("", "a") is purely imaginary; the numbers 2 and -1 decode as String^2 by |real| and |imaginary| part ("Hi", "yo") 
-PASS  the example pair ("Hello, world!", "Welcome to i - 1!") is ONE binary string of 658 digits — the Gaussian integer 75-digit + 99-digit·i, equal to the python base-(i-1) expansion — and String^2 decodes it back 1100000100010000000111010001110111011100... 
+PASS  the example pair ("Hello, world!", "Welcome to i - 1!") is ONE binary string of 658 digits — the Gaussian integer 75-digit + 99-digit·i, equal to the python base-(i-1) expansion — and String^2 decodes it back 1100000100011100110100000000000000000000... 
 PASS  the class checker keeps the keys apart: a String^2 is not a Z^2, a Z^2 is not a String^2, fstz does not read a string pair (gaussian changes the key), strfst does not read a plain string [] 
 
-11/11 passed  (66.3s)
+11/11 passed  (10.4s)

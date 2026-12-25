@@ -1,14 +1,16 @@
-//! syntax.rs -- the SPEC notation reader of i-1 (port of haskimo/src/I1/Syntax.hs and pymo/syntax.py).
+//! syntax.rs -- the SPEC notation reader of i-1 (counterpart of pymo/syntax.py).
 //!
 //! spec text  ->  statements:
 //!   Def name params body        name x y ≔ term
-//!   Decl name type              name ∶ type
+//!   Decl name class             name ∶ class
 //!   Fact term                   (⊆ A B)   (≣ A B)   (↪ f)
-//! Named term AST: Num Chr Str Var App Lam (Asc and Quote are made by the human reader and the class checker).
-//! Types:  K name args  class constructor application;  V name  class variable;  '→' is the constructor of functions.
+//! Named term AST: Num Chr Str Var App Lam (Asc, Embed and Quote are made by the human reader and the class checker).
+//! Classes:  K name args  class constructor application;  V name  class variable;  '→' is the constructor of functions.
 //! Comment: everything after the name ⍝ up to the end of the line.
 use crate::base::*;
 use crate::bigint::Int;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 // ---------------------------------------------------------------- the data
 /// a class: constructor application, class variable, or the flexible class ⊥ of an unconstrained polymorphic constant
@@ -31,6 +33,8 @@ pub enum Term {
     App(Box<Term>, Vec<Term>),
     Lam(Vec<(String, Option<Ty>)>, Box<Term>),
     Asc(Box<Term>, Ty),
+    /// [{(sym "x") in D, …}] φ: an embedded declaration in front of a statement
+    Embed(Vec<(String, Ty)>, Box<Term>),
     /// a statement (class Ω) with the classes of the variables bound outside it
     Quote(Box<Term>, Loc),
 }
@@ -87,11 +91,16 @@ pub fn loc_names(loc: &Loc) -> Vec<String> {
 
 pub const CLASS_VARS: [&str; 5] = ["α", "β", "γ", "δ", "ε"];
 
+/// is n the name of a static parameter, that is, a numeral?
+pub fn is_static(n: &str) -> bool {
+    !n.is_empty() && n.chars().all(|c| c == '0' || c == '1')
+}
+
 pub fn is_class_var(n: &str) -> bool {
     CLASS_VARS.contains(&n)
 }
 
-// ---------------------------------------------------------------- Haskell-style `show` (the messages of Haskimo quote it)
+// ---------------------------------------------------------------- `show` of the tokens and terms that a message quotes
 fn hs_show_str(s: &str) -> String {
     const NAMES: [&str; 32] = [
         "NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "a", "b", "t", "n", "v", "f", "r", "SO", "SI", "DLE", "DC1", "DC2", "DC3", "DC4",
@@ -152,6 +161,8 @@ pub enum Tok {
     Num(String),
     Chr(u32),
     Str(String),
+    /// a string literal with a surrogate in it
+    Points(Vec<u32>),
     Name(String),
 }
 
@@ -163,6 +174,7 @@ fn hs_show_tok(t: &Tok) -> String {
         Tok::Num(s) => format!("TkNum {}", hs_show_str(s)),
         Tok::Chr(c) => format!("TkChr {}", c),
         Tok::Str(s) => format!("TkStr {}", hs_show_str(s)),
+        Tok::Points(ks) => format!("TkPoints {:?}", ks),
         Tok::Name(s) => format!("TkName {}", hs_show_str(s)),
     }
 }
@@ -203,7 +215,7 @@ pub fn lex_spec(text: &str) -> R<Vec<Tok>> {
             i = j;
         } else if c == '\'' || c == '"' {
             // literal: up to the closing quote; a backslash escapes the next character (n, t as in Python)
-            let mut body: Vec<char> = vec![];
+            let mut body: Vec<u32> = vec![];
             let mut j = i + 1;
             loop {
                 if j >= cs.len() {
@@ -217,32 +229,37 @@ pub fn lex_spec(text: &str) -> R<Vec<Tok>> {
                     if j + 1 >= cs.len() {
                         return parse_err("string index out of range");
                     }
-                    let y = cs[j + 1];
-                    body.push(match y {
-                        'n' => '\n',
-                        't' => '\t',
-                        _ => y,
-                    });
-                    j += 2;
+                    let (k, n) = escaped(&cs[j + 1..]);
+                    body.push(k);
+                    j += 1 + n;
                 } else {
-                    body.push(x);
+                    body.push(x as u32);
                     j += 1;
                 }
             }
             if c == '\'' {
-                if body.len() == 1 {
-                    out.push(Tok::Chr(body[0] as u32));
+                if body.len() <= 1 {
+                    out.push(Tok::Chr(body.first().copied().unwrap_or(NO_CHAR)));
                 } else {
-                    let s: String = body.iter().collect();
+                    let s: String = body.iter().filter_map(|k| char::from_u32(*k)).collect();
                     return parse_err(format!("char literal needs exactly one character: {}", py_repr(&s)));
                 }
             } else {
-                out.push(Tok::Str(body.iter().collect()));
+                out.push(match body.iter().map(|k| char::from_u32(*k)).collect::<Option<String>>() {
+                    Some(s) => Tok::Str(s),
+                    None => Tok::Points(body),
+                });
             }
             i = j;
         } else {
             let mut j = i;
-            while j < cs.len() && !DELIM.contains(cs[j]) {
+            let mut inside = 0; // a class in a name, x‹∈(𝔓 ℕ ℕ)›, belongs to it with its spaces and parentheses
+            while j < cs.len() && cs[j] != '\n' && (inside > 0 || !DELIM.contains(cs[j])) {
+                match cs[j] {
+                    '‹' => inside += 1,
+                    '›' if inside > 0 => inside -= 1,
+                    _ => {}
+                }
                 j += 1;
             }
             let name: String = cs[i..j].iter().collect();
@@ -338,6 +355,7 @@ fn parse_item(t: &TT) -> R<Term> {
         TT::Atom(Tok::Num(s)) => Ok(Term::Num(s.clone())),
         TT::Atom(Tok::Chr(c)) => Ok(Term::Chr(*c)),
         TT::Atom(Tok::Str(s)) => Ok(Term::Str(s.clone())),
+        TT::Atom(Tok::Points(ks)) => Ok(ks.iter().rev().fold(var("⊘"), |e, k| app("∷", vec![Term::Chr(*k), e]))),
         TT::Atom(Tok::Name(n)) => Ok(Term::Var(n.clone())),
         TT::Atom(k) => parse_err(format!("unexpected {}", hs_show_tok(k))),
         TT::Grp(inner) => {
@@ -383,12 +401,45 @@ fn parse_seq(ts: &[TT]) -> R<Term> {
     }
 }
 
-// ---------------------------------------------------------------- types
+// ---------------------------------------------------------------- classes
+thread_local! {
+    /// the sets that stand in the place of a class, by the name of their label
+    static SETS: RefCell<HashMap<String, Term>> = RefCell::new(HashMap::new());
+}
+
+/// a set in the place of a class: the label (docs/spec Definition 7.1) of the class of its elements with its guard.  It is a class name,
+/// ∈ with the text of the set, that the checker resolves (classes.rs, settle)
+pub fn label_class(text: &str, set: Term) -> Ty {
+    SETS.with(|m| {
+        let mut m = m.borrow_mut();
+        let mut name = format!("∈ {}", text);
+        while m.get(&name).map_or(false, |t| *t != set) {
+            name.push('′');
+        }
+        m.insert(name.clone(), set);
+        kk(&name)
+    })
+}
+
+/// the text of the set of a label, as it is written
+pub fn label_text(c: &Ty) -> String {
+    show_type(c).trim_start_matches("∈ ").trim_end_matches('′').to_string()
+}
+
+/// the set of a label
+pub fn label_set(c: &Ty) -> Option<Term> {
+    match c {
+        Ty::K(n, a) if a.is_empty() && n.starts_with("∈ ") => SETS.with(|m| m.borrow().get(n).cloned()),
+        _ => None,
+    }
+}
+
 fn parse_type_atom(ts: &[TT]) -> R<(Ty, &[TT])> {
     match ts.first() {
         Some(TT::Atom(Tok::Name(n))) => Ok((if is_class_var(n) { Ty::V(n.clone()) } else { Ty::K(n.clone(), vec![]) }, &ts[1..])),
+        Some(TT::Atom(Tok::Num(n))) if is_static(n) => Ok((Ty::K(n.clone(), vec![]), &ts[1..])),
         Some(TT::Grp(inner)) => Ok((parse_type_seq(inner)?, &ts[1..])),
-        Some(t) => parse_err(format!("bad type {}", hs_show_tt(t))),
+        Some(t) => parse_err(format!("bad class {}", hs_show_tt(t))),
         None => parse_err("list index out of range"),
     }
 }
@@ -405,7 +456,11 @@ fn type_atoms(mut ts: &[TT]) -> R<Vec<Ty>> {
 
 pub fn parse_type_seq(inner: &[TT]) -> R<Ty> {
     if inner.is_empty() {
-        return parse_err("empty type");
+        return parse_err("empty class");
+    }
+    if is_name(&inner[0], "∈") && inner.len() > 1 {
+        let set = parse_seq(&inner[1..])?;
+        return Ok(label_class(&pp_term(&set), set));
     }
     if is_name(&inner[0], "→") {
         let mut a = type_atoms(&inner[1..])?;
@@ -430,6 +485,11 @@ pub fn parse_type_seq(inner: &[TT]) -> R<Ty> {
         Ty::K(n, a) if a.is_empty() => Ok(Ty::K(n, args)),
         other => parse_err(format!("bad class application {}", hs_show_ty(&other))),
     }
+}
+
+/// the class that a text names
+pub fn parse_class(text: &str) -> R<Ty> {
+    parse_type_seq(&trees(&lex_spec(text)?)?)
 }
 
 pub fn show_type(t: &Ty) -> String {
@@ -525,6 +585,56 @@ fn int_ast(s: &str) -> Core {
     r
 }
 
+/// the text of a string literal — written "…", or as the binary notation writes it (∷ (𝕔 n) … ⊘) — and None for any other term
+pub fn str_literal(t0: &Term) -> Option<String> {
+    let mut out = String::new();
+    let mut t = t0;
+    loop {
+        match t {
+            Term::Str(s) => return Some(out + s),
+            Term::Var(n) if n == "⊘" || n == "hum:nil" => return Some(out),
+            Term::App(f, args) if args.len() == 2 && matches!(&**f, Term::Var(n) if n == "∷" || n == "hum:cons") => {
+                let code = match &args[0] {
+                    Term::Chr(c) => *c,
+                    Term::App(g, a) if a.len() == 1 && **g == var("𝕔") => match &a[0] {
+                        Term::Num(s) if !s.contains('.') => {
+                            let (re, im) = val_digits_small(&s.chars().rev().map(|c| (c == '1') as u8).collect::<Vec<_>>())?;
+                            if im != 0 || !(0..=0x10FFFF).contains(&re) {
+                                return None;
+                            }
+                            re as u32
+                        }
+                        _ => return None,
+                    },
+                    _ => return None,
+                };
+                out.push(char::from_u32(code)?);
+                t = &args[1];
+            }
+            _ => return None,
+        }
+    }
+}
+
+/// the argument of the term (f a), written with the spec or the human name of f; None when t is not of that form
+pub fn applied_to<'a>(t: &'a Term, f: &str) -> Option<&'a Term> {
+    match t {
+        Term::App(g, args) if args.len() == 1 => match &**g {
+            Term::Var(n) if n == f || n.strip_prefix("hum:") == Some(f) => Some(&args[0]),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The primitive  unknown  (lib/param.imo; rule (unknown), docs/spec §10.1): the checker allows it only on the literal of a declared
+/// name, so every (unknown "x") is a global of its own, UNKNOWN + x, whose value is the error  x unknown.
+pub const UNKNOWN: &str = "unknown ";
+
+fn placeholder(t: &Term) -> Option<String> {
+    applied_to(t, "unknown").and_then(str_literal)
+}
+
 /// scope: the binders in scope, innermost LAST
 pub fn erase(scope: &mut Vec<String>, t: &Term) -> R<Core> {
     Ok(match t {
@@ -542,6 +652,10 @@ pub fn erase(scope: &mut Vec<String>, t: &Term) -> R<Core> {
             Some(idx) => Core::V(scope.len() - idx),
             None => Core::G(nm.clone()),
         },
+        Term::App(f, args) if placeholder(t).is_some() && !scope.iter().any(|x| x == "unknown") => {
+            let _ = (f, args);
+            Core::G(format!("{}{}", UNKNOWN, placeholder(t).unwrap_or_default()))
+        }
         Term::App(f, args) => {
             let mut acc = erase(scope, f)?;
             for a in args {
@@ -564,8 +678,7 @@ pub fn erase(scope: &mut Vec<String>, t: &Term) -> R<Core> {
             }
             body
         }
-        Term::Asc(e, _) => erase(scope, e)?,
-        Term::Quote(e, _) => erase(scope, e)?,
+        Term::Asc(e, _) | Term::Embed(_, e) | Term::Quote(e, _) => erase(scope, e)?,
     })
 }
 
@@ -584,8 +697,39 @@ pub fn pp_type(t: &Ty) -> String {
         Ty::V(n) => n.clone(),
         Ty::F => "⊥".to_string(),
         Ty::K(n, args) if n == "→" && args.len() == 2 => format!("(→ {} {})", pp_type(&args[0]), pp_type(&args[1])),
-        Ty::K(n, args) if args.is_empty() => n.clone(),
+        Ty::K(n, args) if args.is_empty() => label_set(t).map_or(n.clone(), |s| format!("(∈ {})", pp_term(&s))),
         Ty::K(n, args) => format!("({} {})", n, args.iter().map(pp_type).collect::<Vec<_>>().join(" ")),
+    }
+}
+
+/// the empty character '' (docs/spec Definition 11.5): the number after the last code point
+pub const NO_CHAR: u32 = 0x110000;
+
+/// what stands after a backslash in a literal: the code point, and the number of characters read.  \u{D800} is a code point by its number
+/// (the only way to write a surrogate), \n and \t are the line feed and the tabulator, any other character is itself
+pub fn escaped(cs: &[char]) -> (u32, usize) {
+    if cs[0] == 'u' && cs.get(1) == Some(&'{') {
+        let hex: String = cs[2..].iter().take_while(|c| c.is_ascii_hexdigit()).collect();
+        if !hex.is_empty() && hex.len() <= 6 && cs.get(2 + hex.len()) == Some(&'}') {
+            if let Some(k) = u32::from_str_radix(&hex, 16).ok().filter(|k| *k <= 0x10FFFF) {
+                return (k, 3 + hex.len());
+            }
+        }
+    }
+    let k = match cs[0] {
+        'n' => '\n',
+        't' => '\t',
+        y => y,
+    };
+    (k as u32, 1)
+}
+
+/// a character as it is written between the quotes q
+pub fn char_text(q: char, c: u32) -> String {
+    match char::from_u32(c) {
+        Some(ch) => esc_with(&ch.to_string(), q),
+        None if c == NO_CHAR => String::new(),
+        None => format!("\\u{{{:X}}}", c),
     }
 }
 
@@ -608,7 +752,7 @@ fn esc_with(s: &str, q: char) -> String {
 pub fn pp_term(t: &Term) -> String {
     match t {
         Term::Num(s) => s.clone(),
-        Term::Chr(c) => format!("'{}'", esc_with(&char::from_u32(*c).unwrap_or('\u{fffd}').to_string(), '\'')),
+        Term::Chr(c) => format!("'{}'", char_text('\'', *c)),
         Term::Str(s) => format!("\"{}\"", esc_with(s, '"')),
         Term::Var(n) => n.clone(),
         Term::App(f, args) => {
@@ -626,8 +770,7 @@ pub fn pp_term(t: &Term) -> String {
                 .collect();
             format!("({} ↦ {})", p.join(" "), pp_term(b))
         }
-        Term::Asc(e, _) => pp_term(e),
-        Term::Quote(e, _) => pp_term(e),
+        Term::Asc(e, _) | Term::Embed(_, e) | Term::Quote(e, _) => pp_term(e),
     }
 }
 
@@ -680,6 +823,7 @@ pub fn repr_term(t: &Term) -> String {
             repr_term(b),
         ]),
         Term::Asc(e, ty) => tup(vec!["'asc'".into(), repr_term(e), repr_ty(ty)]),
+        Term::Embed(_, e) => tup(vec!["'embed'".into(), "[]".into(), repr_term(e)]),
         Term::Quote(e, _) => tup(vec!["'quote'".into(), repr_term(e)]),
     }
 }

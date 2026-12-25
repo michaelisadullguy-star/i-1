@@ -1,1 +1,1 @@
-main in List(List(\NN)) := orbits([[12, 5, 7], [5, 7, 3], [7, 3, 9]])
+main in List(List(\NN)) := orbits([[1, 2, 0, 3, 4]])

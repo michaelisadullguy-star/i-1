@@ -61,7 +61,7 @@ checkvalues in List(Bool) := [((crossp(pair(1/2, 5), pair(5/2, -4))) == (-29/2))
   ((signedarea2([pair(-5/2, -9/2), pair(4, 5)])) == (0)),
   ((polyarea2([pair(-5/2, -9/2), pair(4, 5)])) == (0)),
   ((polyarea([pair(-5/2, -9/2), pair(4, 5)])) == (0)),
-  eqlist((euga in \QQ |-> (evga in \QQ |-> ((euga) == (evga)))), polyperimeter2([pair(-5/2, -9/2), pair(4, 5)]), [265/2, 265/2]),
+  eqlist((eugk in \QQ |-> (evgk in \QQ |-> ((eugk) == (evgk)))), polyperimeter2([pair(-5/2, -9/2), pair(4, 5)]), [265/2, 265/2]),
   ((closestpair2([pair(-5/2, -9/2), pair(4, 5)])) == (265/2)),
   ((dist2(pair(-6, 0), pair(11/2, -9/2))) == (305/2)),
   ((dotp(pair(-6, 0), pair(11/2, -9/2))) == (-33)),

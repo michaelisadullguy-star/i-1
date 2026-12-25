@@ -6,6 +6,7 @@
 //! decoders get back from a value in weak head normal form is a `Val`.
 use crate::base::*;
 use crate::gen::{generate_prelude, generate_program, Def};
+use crate::results::*;
 use crate::syntax::{erase_def, Core, Term};
 use std::collections::{HashMap, HashSet};
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
@@ -13,6 +14,8 @@ use std::ffi::{c_char, c_int, c_void, CStr, CString};
 pub enum Source {
     Core(Core),
     Term(Vec<String>, Term),
+    /// the same, of a module that implements primitive operations of the calculus
+    Primitive(Vec<String>, Term),
 }
 
 // ---------------------------------------------------------------- the C interface
@@ -36,6 +39,10 @@ struct Rt {
     fail_thunk: unsafe extern "C" fn(c_int, *const c_char) -> u32,
     set_global: unsafe extern "C" fn(*const c_char, u32),
     lookup: unsafe extern "C" fn(*const c_char) -> u32,
+    host_prim: unsafe extern "C" fn(c_int) -> u32,
+    get_unsure: unsafe extern "C" fn() -> u64,
+    set_unsure: unsafe extern "C" fn(u64),
+    settings: unsafe extern "C" fn(u64, c_int),
 }
 
 static mut RT: Option<Rt> = None;
@@ -70,7 +77,7 @@ impl Drop for V {
 /// a value in weak head normal form, or what a decoder gets back from one
 #[derive(Clone)]
 pub enum Val {
-    Fun(V),
+    Fun,
     T,
     F,
     Cons(V, V),
@@ -86,7 +93,7 @@ pub enum Val {
 
 fn val_of(r: RtVal) -> Val {
     match r.kind {
-        0 => Val::Fun(V(r.a)),
+        0 => Val::Fun,
         1 => Val::T,
         2 => Val::F,
         3 => Val::Nil,
@@ -98,6 +105,49 @@ fn val_of(r: RtVal) -> Val {
         9 => Val::CA(V(r.a), V(r.b)),
         10 => Val::CL(V(r.a)),
         _ => Val::CV(V(r.a)),
+    }
+}
+
+fn kind_of(e: &Err) -> c_int {
+    match e {
+        Err::Demand(_) => 1,
+        Err::Placeholder(_) => 2,
+        Err::Refused(_) => 3,
+        Err::Undefined => 4,
+        Err::Halted(_) => 5,
+        _ => 0,
+    }
+}
+
+fn set_global(name: &str, v: &V) {
+    let n = CString::new(name).unwrap_or_default();
+    unsafe { (rt().set_global)(n.as_ptr(), v.0) };
+}
+
+// ---------------------------------------------------------------- the primitives of the results (results.rs), called by the compiled code
+type HostFn = extern "C" fn(c_int, c_int, *const u32, *mut u32, *mut *mut c_char) -> c_int;
+
+/// apply primitive number `prim` of `HOSTS` (the number after them: evaluate two numbers); -1: *out is the handle of the result (0: there is
+/// none), otherwise the kind of the error
+extern "C" fn host(prim: c_int, n: c_int, args: *const u32, out: *mut u32, msg: *mut *mut c_char) -> c_int {
+    let m = Machine::new();
+    let args: Vec<V> = (0..n as usize).map(|i| V(unsafe { (rt().dup)(*args.add(i)) })).collect();
+    let r = match HOSTS.get(prim as usize) {
+        Some((_, p, _)) => m.host(*p, &args).map(Some),
+        None => m.both(&args[0], &args[1]).map(|_| None),
+    };
+    match r {
+        Ok(v) => {
+            if let Some(v) = v {
+                unsafe { *out = v.0 };
+                std::mem::forget(v);
+            }
+            -1
+        }
+        Err(e) => {
+            unsafe { *msg = CString::new(e.text()).unwrap_or_default().into_raw() };
+            kind_of(&e)
+        }
     }
 }
 
@@ -113,7 +163,7 @@ pub struct Machine {
 }
 
 /// the names that the printer and the commands apply by name
-const ROOTS: &[&str] = &["main", "⊜", "showq", "showc", "ℜ", "ℑ", "≐", "decimals", "⊗", "◀", "▶", "⊤", "⊥", "∷", "⊘"];
+const ROOTS: &[&str] = &["main", "⊜", "showq", "showc", "ℜ", "ℑ", "≐", "decimals", "⊗", "◀", "▶", "⊤", "⊥", "∷", "⊘", "enᴷ", "prᴷ", "indexᴷ"];
 
 fn fnv(h: &mut u64, bytes: &[u8]) {
     for b in bytes {
@@ -170,11 +220,12 @@ fn open_lib(path: &std::path::Path, global: bool) -> R<*mut c_void> {
 fn build_prelude(dir: &std::path::Path, h: u64, pflags: &str, defs: Vec<(String, Source)>) -> R<()> {
     let mut gdefs: Vec<Def> = vec![];
     for (n, s) in defs {
+        let primitive = matches!(s, Source::Primitive(..));
         let core = match s {
-            Source::Term(ps, b) => erase_def(&n, &ps, &b)?.1,
+            Source::Term(ps, b) | Source::Primitive(ps, b) => erase_def(&n, &ps, &b)?.1,
             Source::Core(c) => c,
         };
-        gdefs.push(Def { name: n, core: Some(core) });
+        gdefs.push(Def { name: n, core: Some(core), primitive });
     }
     let ncpu = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2);
     let nshards = (ncpu * 4).max(8);
@@ -238,7 +289,7 @@ fn build_prelude(dir: &std::path::Path, h: u64, pflags: &str, defs: Vec<(String,
 }
 
 impl Machine {
-    /// translate, compile and load.  `defs`: every definition of the prelude and of the program; `extra`: globals that fail when they are used (unknowns).
+    /// translate, compile and load.  `defs`: every definition of the prelude and of the program; `extra`: globals that fail when they are used (the free parameters and the placeholders).
     /// The prelude is compiled once into a library (cached); the program is compiled on its own.
     pub fn build(defs: Vec<(String, Source)>, extra: Vec<(String, Err)>, roots: &[String]) -> R<Machine> {
         let dir = cache_dir();
@@ -257,7 +308,7 @@ impl Machine {
         fnv(&mut h, RT_H.as_bytes());
         fnv(&mut h, GEN_RS.as_bytes());
         fnv(&mut h, pflags.as_bytes());
-        for var in ["COMPIMO_NOCASE", "COMPIMO_NOINLINE", "COMPIMO_INL_LIMIT", "COMPIMO_INL_LOW", "COMPIMO_INL_ONLY"] {
+        for var in ["I1_SKIP_LIB", "COMPIMO_NOCASE", "COMPIMO_NOINLINE", "COMPIMO_INL_LIMIT", "COMPIMO_INL_LOW", "COMPIMO_INL_ONLY"] {
             if let Ok(v) = std::env::var(var) {
                 fnv(&mut h, var.as_bytes());
                 fnv(&mut h, v.as_bytes());
@@ -265,11 +316,13 @@ impl Machine {
         }
         let pso = dir.join(format!("prelude-{:016x}.so", h));
         let pidx = dir.join(format!("prelude-{:016x}.idx", h));
+        // the library gives the primitives of the results placeholder definitions
+        let defs = defs.into_iter().filter(|(n, _)| *n != UNDEFINED && !HOSTS.iter().any(|h| h.0 == n));
         let mut term_defs: Vec<(String, Source)> = vec![];
         let mut user_defs: Vec<(String, Core)> = vec![];
         for (n, s) in defs {
             match s {
-                Source::Term(..) => term_defs.push((n, s)),
+                Source::Term(..) | Source::Primitive(..) => term_defs.push((n, s)),
                 Source::Core(c) => user_defs.push((n, c)),
             }
         }
@@ -302,20 +355,27 @@ impl Machine {
             fail_thunk: sym!(plib, "rt_fail_thunk"),
             set_global: sym!(plib, "rt_set_global"),
             lookup: sym!(plib, "rt_lookup"),
+            host_prim: sym!(plib, "rt_host_prim"),
+            get_unsure: sym!(plib, "rt_get_unsure"),
+            set_unsure: sym!(plib, "rt_set_unsure"),
+            settings: sym!(plib, "rt_settings"),
         };
+        let set_host: unsafe extern "C" fn(HostFn) = sym!(plib, "rt_set_host");
         unsafe {
             RT = Some(r);
             init();
             reg();
+            set_host(host);
         }
-        // ---- 3. the program: what is reachable from its own definitions (and the roots), against the prelude's names
+        // ---- 3. the program: what is reachable from the roots (main, the names the printer calls, the name to evaluate), against the prelude's names;
+        // a program can define the whole library itself (lib/prelude.bin.imo), and a definition that nothing uses is not compiled
         let pre = crate::gen::Table::from_sidecar(&sidecar);
         let mut table: HashMap<String, Core> = user_defs.into_iter().collect();
         let mut order: Vec<String> = table.keys().cloned().collect();
         order.sort();
         let mut seen: HashSet<String> = HashSet::new();
         let mut work: Vec<String> = vec![];
-        let want: Vec<String> = order.iter().cloned().chain(roots.iter().cloned()).collect();
+        let want: Vec<String> = ROOTS.iter().map(|n| n.to_string()).chain(roots.iter().cloned()).collect();
         for r in want {
             if seen.insert(r.clone()) {
                 work.push(r);
@@ -340,11 +400,11 @@ impl Machine {
         let mut gdefs: Vec<Def> = vec![];
         for n in &order {
             if let Some(c) = kept.remove(n) {
-                gdefs.push(Def { name: n.clone(), core: Some(c) });
+                gdefs.push(Def { name: n.clone(), core: Some(c), primitive: false });
             }
         }
         for (n, _) in &extra {
-            gdefs.push(Def { name: n.clone(), core: None });
+            gdefs.push(Def { name: n.clone(), core: None, primitive: false });
         }
         let csrc = generate_program(&sidecar, gdefs);
         if let Ok(path) = std::env::var("COMPIMO_DUMP") {
@@ -379,19 +439,71 @@ impl Machine {
         let ulib = open_lib(&uso, false)?;
         let uinit: unsafe extern "C" fn() = sym!(ulib, "imo_init_usr");
         unsafe { uinit() };
-        for (name, e) in &extra {
-            let (kind, msg) = match e {
-                Err::Unknown(m) => (1, m.clone()),
-                other => (0, other.text().to_string()),
-            };
-            let c = CString::new(msg).unwrap_or_default();
-            let n = CString::new(name.as_str()).unwrap();
-            let hnd = unsafe { (rt().fail_thunk)(kind, c.as_ptr()) };
-            unsafe { (rt().set_global)(n.as_ptr(), hnd) };
-            unsafe { (rt().drop)(hnd) };
+        for (i, (name, _, _)) in HOSTS.iter().enumerate() {
+            set_global(name, &V(unsafe { (rt().host_prim)(i as c_int) }));
         }
+        let undefined = (UNDEFINED.to_string(), Err::Undefined);
+        for (name, e) in extra.iter().chain([&undefined]) {
+            let c = CString::new(e.text()).unwrap_or_default();
+            set_global(name, &V(unsafe { (rt().fail_thunk)(kind_of(e), c.as_ptr()) }));
+        }
+        Ok(Machine::new())
+    }
+
+    fn new() -> Machine {
         let mk = |w: c_int| V(unsafe { (rt().marker)(w) });
-        Ok(Machine { vt: mk(3), vf: mk(4), vnil: mk(5), cons_cb: mk(9), pair_cb: mk(10), ints: [mk(6), mk(7), mk(8)], code_cbs: [mk(11), mk(12), mk(13), mk(14), mk(15)] })
+        Machine { vt: mk(3), vf: mk(4), vnil: mk(5), cons_cb: mk(9), pair_cb: mk(10), ints: [mk(6), mk(7), mk(8)], code_cbs: [mk(11), mk(12), mk(13), mk(14), mk(15)] }
+    }
+
+    /// the step bound of the run, and whether the strict operations evaluate all their arguments (see `STRICT`)
+    pub fn settings(&self, bound: Option<u64>, dominate: bool) {
+        unsafe { (rt().settings)(bound.unwrap_or(u64::MAX), dominate as c_int) }
+    }
+
+    /// evaluate with a certified bit of its own; the bit of the evaluation around it is not touched
+    pub fn apart<T>(&self, f: impl FnOnce() -> R<T>) -> R<(T, bool)> {
+        let outer = unsafe { (rt().get_unsure)() };
+        let r = f();
+        let inner = unsafe { (rt().get_unsure)() } != outer;
+        unsafe { (rt().set_unsure)(outer) };
+        r.map(|x| (x, inner))
+    }
+
+    pub fn mark_unsure(&self) {
+        unsafe { (rt().set_unsure)((rt().get_unsure)() + 1) }
+    }
+
+    /// is the certified bit of what has been evaluated since the last call U?  (the bit is T again afterwards)
+    pub fn take_unsure(&self) -> bool {
+        let n = unsafe { (rt().get_unsure)() };
+        unsafe { (rt().set_unsure)(0) };
+        n != 0
+    }
+
+    /// the value of a closed term without lambdas over the globals of the program
+    pub fn term(&self, t: &Term) -> R<V> {
+        self.closed(&erase_def("", &[], t)?.1)
+    }
+
+    fn closed(&self, c: &Core) -> R<V> {
+        let mut args = vec![];
+        let mut cur = c;
+        while let Core::A(f, x) = cur {
+            args.push(self.closed(x)?);
+            cur = f;
+        }
+        args.reverse();
+        match cur {
+            Core::G(n) if args.is_empty() => self.global(n),
+            Core::G(n) => Ok(self.app(&self.global(n)?, &args)),
+            _ => Err(Err::Eval("i-1: internal error: a term with a lambda was not compiled".to_string())),
+        }
+    }
+
+    /// the index of the approximation that the printers of the library use (indexᴷ of lib/struct.imo)
+    pub fn set_index(&self, n: usize) -> R<()> {
+        set_global("indexᴷ", &self.term(&Term::Num(int_numeral_text(n as u64)))?);
+        Ok(())
     }
 
     pub fn global(&self, g: &str) -> R<V> {
@@ -426,22 +538,20 @@ impl Machine {
         let rc = unsafe { (rt().apply_whnf)(f.0, hs.len() as c_int, hs.as_ptr(), &mut out) };
         if rc != 0 {
             let msg = unsafe { CStr::from_ptr((rt().error_msg)()) }.to_string_lossy().to_string();
-            return Err(if unsafe { (rt().error_kind)() } == 1 { Err::Unknown(msg) } else { Err::Eval(msg) });
+            return Err(match unsafe { (rt().error_kind)() } {
+                1 => Err::Demand(msg),
+                2 => Err::Placeholder(msg),
+                3 => Err::Refused(msg),
+                4 => Err::Undefined,
+                5 => Err::Halted(msg),
+                _ => Err::Eval(msg),
+            });
         }
         Ok(val_of(out))
     }
 
     pub fn to_bool(&self, v: &V) -> R<bool> {
         Ok(matches!(self.apply_whnf(v, &[self.vt.clone(), self.vf.clone()])?, Val::T))
-    }
-
-    /// the truth value that a Boolean selects between the markers: Some(true), Some(false), or None for anything else (⍰)
-    pub fn tri(&self, v: &V) -> R<Option<bool>> {
-        Ok(match self.apply_whnf(v, &[self.vt.clone(), self.vf.clone()])? {
-            Val::T => Some(true),
-            Val::F => Some(false),
-            _ => None,
-        })
     }
 
     /// take a list cell apart: Cons, Nil, or (for an undetermined value) something else
@@ -519,11 +629,5 @@ impl Machine {
     /// the Gaussian integer of a digit-list value
     pub fn gi_of(&self, v: &V) -> R<GI> {
         Ok(val_digits(&self.to_list(v)?))
-    }
-}
-
-fn err_text(e: &Err) -> String {
-    match e {
-        other => other.text().to_string(),
     }
 }

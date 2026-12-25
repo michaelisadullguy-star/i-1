@@ -26,7 +26,7 @@ used; a constant gives the trivial group on 0 points).  It factors the square-fr
 | one cubic g | C₃ if disc(g) is a rational square, else S₃ | G ⊆ A₃ ⇔ disc is a square |
 | one quartic g (monic form x⁴ + a x³ + b x² + c x + d) | see below | the resolvent cubic |
 | two quadratics | C₂ if disc₁·disc₂ is a rational square (the same quadratic field), else V₄ = C₂ × C₂ acting on the two pairs of roots | |
-| degree ≥ 5 (a factor or the total) | `[]` | outside the cases handled |
+| anything else (a factor of degree ≥ 5, or more non-linear factors) | an error | not computed |
 
 For an **irreducible quartic**, let R(y) = y³ − b y² + (ac − 4d) y − (a²d − 4bd + c²) be the resolvent cubic (roots α₁α₂ + α₃α₄,
 α₁α₃ + α₂α₄, α₁α₄ + α₂α₃; `resolventcubic`; disc R = disc g) and Δ = disc g.  Then:
@@ -39,8 +39,8 @@ For an **irreducible quartic**, let R(y) = y³ − b y² + (ac − 4d) y − (a�
 | name | class | meaning |
 |:--|:--|:--|
 | `galoisgroup(f)` | `List(\QQ) -> List(List(\NN))` | the Galois group of the splitting field of f over ℚ, as above |
-| `galoisname(f)` | `... -> String` | its isomorphism type: `"1"`, `"C2"`, `"C3"`, `"S3"`, `"V4"`, `"C4"`, `"D4"`, `"A4"`, `"S4"`; `""` outside the cases handled |
-| `galoisorder(f)` | `... -> \NN` | its order = the degree [K : ℚ] of the splitting field K; 0 outside the cases handled |
+| `galoisname(f)` | `... -> String` | its isomorphism type: `"1"`, `"C2"`, `"C3"`, `"S3"`, `"V4"`, `"C4"`, `"D4"`, `"A4"`, `"S4"` |
+| `galoisorder(f)` | `... -> \NN` | its order = the degree [K : ℚ] of the splitting field K |
 | `intermediatefielddegrees(f)` | `... -> List(\NN)` | the degrees [F : ℚ] = [G : H] of the intermediate fields of K/ℚ, one for each subgroup H of G (Galois correspondence), ascending |
 | `isdiscsquare(f)` | `... -> Bool` | is disc(f) a rational square (then G ⊆ Aₙ)? false for disc ≤ 0 |
 | `resolventcubic(f)` | `... -> List(\QQ)` | the resolvent cubic of a quartic (monic form), `[]` for other degrees |

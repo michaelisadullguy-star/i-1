@@ -54,14 +54,14 @@ psubst ξ η ≔ (foldl padd ⊘ (⫶ (t ↦ (pscale (◀ t) (foldl pmul (pcst 1
 topoly ∶ Term → Poly
 topoly ξ ≔ (ξ (η ↦ (patom ξ)) (η ζ ↦ (topolyapp ξ η ζ)) (η ↦ (pcst η)))
 topolyapp ∶ Term → ℕ → 𝔏 Term → Poly
-topolyapp ξ η ζ ≔ ((≐ η sadd) (foldl padd ⊘ (⫶ topoly ζ)) ((≐ η ssub) (padd (topoly (hd ζ)) (pneg (topoly (hd (⌄ ζ))))) ((≐ η sneg) (pneg (topoly (hd ζ))) ((≐ η smul) (foldl pmul (pcst 1) (⫶ topoly ζ)) ((≐ η spow) ((∧ (tisnum (hd (⌄ ζ))) (∧ (≐ (ℑ (tnumval (hd (⌄ ζ)))) 0) (∧ (≐ (denom (tnumval (hd (⌄ ζ)))) 1) (∧ (⩾ (tnumval (hd (⌄ ζ))) 0) (⩽ (tnumval (hd (⌄ ζ))) 11101000000000000))))) (pfpow (topoly (hd ζ)) (tnumval (hd (⌄ ζ)))) (patom ξ)) ((≐ η srdiv) ((∧ (tisnum (hd (⌄ ζ))) (¬ (≐ (tnumval (hd (⌄ ζ))) 0))) (pscale (÷ 1 (tnumval (hd (⌄ ζ)))) (topoly (hd ζ))) (patom ξ)) (patom ξ)))))))
+topolyapp ξ η ζ ≔ ((≐ η sadd) (foldl padd ⊘ (⫶ topoly ζ)) ((≐ η ssub) (padd (topoly (⌃ ζ)) (pneg (topoly (⌃ (⌄ ζ))))) ((≐ η sneg) (pneg (topoly (⌃ ζ))) ((≐ η smul) (foldl pmul (pcst 1) (⫶ topoly ζ)) ((≐ η spow) ((∧ (tisnum (⌃ (⌄ ζ))) (∧ (≐ (ℑ (tnumval (⌃ (⌄ ζ)))) 0) (∧ (≐ (denom (tnumval (⌃ (⌄ ζ)))) 1) (∧ (⩾ (tnumval (⌃ (⌄ ζ))) 0) (⩽ (tnumval (⌃ (⌄ ζ))) 11101000000000000))))) (pfpow (topoly (⌃ ζ)) (tnumval (⌃ (⌄ ζ)))) (patom ξ)) ((≐ η srdiv) ((∧ (tisnum (⌃ (⌄ ζ))) (¬ (≐ (tnumval (⌃ (⌄ ζ))) 0))) (pscale (÷ 1 (tnumval (⌃ (⌄ ζ)))) (topoly (⌃ ζ))) (patom ξ)) (patom ξ)))))))
 ⍝ the term of a polynomial (not yet in the order of the operators: use acdeep)
 frompoly ∶ Poly → Term
 frompoly ξ ≔ (ξ (θ ι ↦ ((∅ ι) (fromterm θ) (tapp sadd (⫶ fromterm ξ)))) (tnum 0))
 fromterm ∶ α → Term
 fromterm ξ ≔ ((∅ (▶ ξ)) (tnum (◀ ξ)) ((≐ (◀ ξ) 1) (frommono (▶ ξ)) (tapp smul (∷ (tnum (◀ ξ)) (⫶ fromfactor (▶ ξ))))))
 frommono ∶ 𝔏 α → Term
-frommono ξ ≔ ((≐ (ℓ ξ) 1) (fromfactor (hd ξ)) (tapp smul (⫶ fromfactor ξ)))
+frommono ξ ≔ ((≐ (ℓ ξ) 1) (fromfactor (⌃ ξ)) (tapp smul (⫶ fromfactor ξ)))
 fromfactor ∶ α → Term
 fromfactor ξ ≔ ((≐ (▶ ξ) 1) (◀ ξ) (tapp₂ spow (◀ ξ) (tnum (▶ ξ))))
 acdeep ∶ Env → Term → Term      ⍝ the laws of the operators applied everywhere, bottom-up
@@ -75,18 +75,18 @@ natmode ξ ≔ (elemby ≐ˢ "peano" (enames ξ))
 monosign ∶ 𝔹 → α → ℕ      ⍝ the sign of one term c·m: 2 non-negative, 1 non-positive, 4 unknown (a zero-degree term is a number)
 monosign ξ η ≔ ((∅ (▶ η)) ((≐ (ℑ (◀ η)) 0) ((⩾ (◀ η) 0) 1100 1) 111010000) ((∧ (≐ (ℑ (◀ η)) 0) (∨ ξ (∀ₗ (θ ↦ (≐ (mod (▶ θ) 1100) 0)) (▶ η)))) ((⩾ (◀ η) 0) 1100 1) 111010000))
 pfsign′ ∶ Env → Poly → ℕ      ⍝ the sign by the signs of the monomials: 3 positive, 2 non-negative, 1 non-positive, 0 negative, 4 unknown (a polynomial that is not zero)
-pfsign′ ξ η ≔ ((ss ↦ ((∀ₗ (θ ↦ (≐ θ 1100)) ss) ((∧ (hasconst η) (≻ (◀ (last η)) 0)) 1101 1100) ((∀ₗ (θ ↦ (≐ θ 1)) ss) ((∧ (hasconst η) (≺ (◀ (last η)) 0)) 0 1) 111010000))) (⫶ (monosign (natmode ξ)) η))
+pfsign′ ξ η ≔ ((ss ↦ ((∀ₗ (θ ↦ (≐ θ 1100)) ss) ((∧ (hasconst η) (≻ (◀ (last₀ η)) 0)) 1101 1100) ((∀ₗ (θ ↦ (≐ θ 1)) ss) ((∧ (hasconst η) (≺ (◀ (last₀ η)) 0)) 0 1) 111010000))) (⫶ (monosign (natmode ξ)) η))
 pfsign ∶ Env → Poly → ℕ      ⍝ the sign of a polynomial that is not zero: by its monomials, and for polynomials of degree 2 by an exact positive semidefiniteness test (lib/psd.imo)
 pfsign ξ η ≔ ((r ↦ ((≐ r 111010000) (quadsign η) r)) (pfsign′ ξ η))
 hasconst ∶ Poly → 𝔹      ⍝ is there a term of degree 0 (it comes last)
-hasconst ξ ≔ (∧ (¬ (∅ ξ)) (∅ (▶ (last ξ))))
+hasconst ξ ≔ (∧ (¬ (∅ ξ)) (∅ (▶ (last₀ ξ))))
 ⍝ ---- the relations.  d = b − a:  eq(a, b), lt(a, b), le(a, b) are decided by the sign of d, or put in the canonical form  P ∘ N  (P the terms of d with positive coefficient, N those with negative ones, negated)
 splitpos ∶ Poly → Poly
 splitpos ξ ≔ (filter (θ ↦ (≻ (ℜ (◀ θ)) 0)) ξ)
 splitneg ∶ Poly → Poly
 splitneg ξ ≔ (pneg (filter (θ ↦ (¬ (≻ (ℜ (◀ θ)) 0))) ξ))
 relhook ∶ Env → Term → 𝔏 Term
-relhook ξ η ≔ ((f ↦ ((d ↦ ((s ↦ (relhook′ ξ η f d s)) (pfsign ξ d))) (padd (topoly (hd (⌄ (targs η)))) (pneg (topoly (hd (targs η))))))) (thead η))
+relhook ξ η ≔ ((f ↦ ((d ↦ ((s ↦ (relhook′ ξ η f d s)) (pfsign ξ d))) (padd (topoly (⌃ (⌄ (targs η)))) (pneg (topoly (⌃ (targs η))))))) (thead η))
 relhook′ ∶ Env → Term → ℕ → Poly → ℕ → 𝔏 Term
 relhook′ ξ η ζ ω ν ≔ ((∅ ω) (∷ ((≐ ζ sylt) tfalse ttrue) ⊘) ((≐ ν 1101) (∷ ((≐ ζ syeq) tfalse ttrue) ⊘) ((≐ ν 0) (∷ tfalse ⊘) ((∧ (≐ ν 1100) (≐ ζ syle)) (∷ ttrue ⊘) ((∧ (≐ ν 1) (≐ ζ sylt)) (∷ tfalse ⊘) (relcanon ξ η ζ ω))))))
 relcanon ∶ Env → Term → ℕ → Poly → 𝔏 Term

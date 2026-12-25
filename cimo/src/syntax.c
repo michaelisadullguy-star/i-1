@@ -1,4 +1,4 @@
-/* syntax.c -- the SPEC notation reader of i-1 (port of ocamimo/src/syntax.ml). */
+/* syntax.c -- the SPEC notation reader of i-1 (counterpart of pymo/syntax.py). */
 #include "cimo.h"
 
 /* ------------------------------------------------------------------ constructors */
@@ -26,6 +26,7 @@ Term *t_var(const char *n) { Term *t = mkterm(T_VAR); t->s = n; return t; }
 Term *t_app(Term *f, L *args) { Term *t = mkterm(T_APP); t->f = f; t->args = args; return t; }
 Term *t_lam(L *ps, Term *body) { Term *t = mkterm(T_LAM); t->ps = ps; t->body = body; return t; }
 Term *t_asc(Term *e, Ty *ty) { Term *t = mkterm(T_ASC); t->body = e; t->ty = ty; return t; }
+Term *t_embed(L *names, Term *body) { Term *t = NEW(Term); t->tag = T_EMBED; t->ps = names; t->body = body; return t; }
 Term *t_quote(Term *e, L *loc) { Term *t = mkterm(T_QUOTE); t->body = e; t->loc = loc; return t; }
 Term *app_s(const char *f, L *args) { return t_app(t_var(f), args); }
 static int terms_eq(L *a, L *b) {
@@ -72,12 +73,42 @@ Ty *loc_lookup(L *loc, const char *n) { for (; loc; loc = loc->t) if (!strcmp(((
 int loc_member(L *loc, const char *n) { for (; loc; loc = loc->t) if (!strcmp(((LocEnt *)loc->h)->name, n)) return 1; return 0; }
 int is_class_var(const char *n) { return !strcmp(n, "α") || !strcmp(n, "β") || !strcmp(n, "γ") || !strcmp(n, "δ") || !strcmp(n, "ε"); }
 
+int is_static(const char *n) { if (!*n) return 0; for (; *n; n++) if (*n != '0' && *n != '1') return 0; return 1; }
+/* \u{D800} is a code point by its number (the only way to write a surrogate), \n and \t are the line feed and the tabulator, any other character is itself */
+int escaped(const int *cs, int n, int j, int *next) {
+  if (cs[j] == 'u' && j + 1 < n && cs[j + 1] == '{') {
+    int k = j + 2, v = 0;
+    for (; k < n && k < j + 8 && cs[k] < 128 && strchr("0123456789abcdefABCDEF", cs[k]) && cs[k]; k++) v = v * 16 + (cs[k] <= '9' ? cs[k] - '0' : (cs[k] | 32) - 'a' + 10);
+    if (k > j + 2 && k < n && cs[k] == '}' && v <= 0x10FFFF) { *next = k + 1; return v; }
+  }
+  *next = j + 1;
+  return cs[j] == 'n' ? '\n' : cs[j] == 't' ? '\t' : cs[j];
+}
+/* is there no way to write the code point c as a character of a text?  (a surrogate has no UTF-8 encoding, and a C string ends at 0) */
+static int by_number(int c) { return c == 0 || (c >= 0xD800 && c <= 0xDFFF); }
+/* a string literal; one with such a code point in it is written as the list of its characters */
+Term *text_term(const int *cs, int n, const char *nil, const char *conss) {
+  int listed = 0;
+  for (int i = 0; i < n; i++) if (by_number(cs[i])) listed = 1;
+  if (!listed) return t_str(encode_range(cs, 0, n));
+  Term *e = t_var(nil);
+  for (int i = n - 1; i >= 0; i--) e = app_s(conss, l2(t_chr(cs[i]), e));
+  return e;
+}
+char *char_text(int q, int c) {
+  if (c == NO_CHAR) return "";
+  if (by_number(c)) return xfmt("\\u{%X}", c);
+  if (c == '\\') return "\\\\";
+  if (c == '\n') return "\\n";
+  return c == q ? xfmt("\\%c", c) : cp_string(c);
+}
+
 #define ARROW "→"
 #define MAPSTO "↦"
 #define COLON "∶"
 #define ASSIGN "≔"
 
-/* ------------------------------------------------------------------ Haskell-style `show` (the messages of Haskimo quote it) */
+/* ------------------------------------------------------------------ `show` of the tokens and terms that a message quotes */
 static const char *hs_names[32] = {"NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "a", "b", "t", "n", "v", "f", "r", "SO", "SI", "DLE", "DC1", "DC2", "DC3", "DC4",
                                    "NAK", "SYN", "ETB", "CAN", "EM", "SUB", "ESC", "FS", "GS", "RS", "US"};
 static char *hs_show_str(const char *s) {
@@ -144,28 +175,30 @@ L *lex_spec(const char *text) {
       out = cons(mktok(K_NUM, s, 0), out);
       i = j;
     } else if (c == '\'' || c == '"') {
-      Buf *body = bnew();
-      int blen = 0, first = 0, j = i + 1;
+      int *body = NEWN(int, n - i);
+      int blen = 0, j = i + 1;
       for (;;) {
         if (j >= n) parse_err("unterminated literal");
         int x = cs[j];
         if (x == c) { j++; break; }
         if (x == '\\') {
           if (j + 1 >= n) parse_err("string index out of range");
-          int y = cs[j + 1];
-          if (y == 'n') y = '\n'; else if (y == 't') y = '\t';
-          if (blen == 0) first = y;
-          baddcp(body, y); blen++; j += 2;
-        } else { if (blen == 0) first = x; baddcp(body, x); blen++; j++; }
+          body[blen++] = escaped(cs, n, j + 1, &j);
+        } else { body[blen++] = x; j++; }
       }
       if (c == '\'') {
-        if (blen == 1) out = cons(mktok(K_CHR, NULL, first), out);
-        else parse_err(xfmt("char literal needs exactly one character: %s", py_repr(bstr(body))));
-      } else out = cons(mktok(K_STR, bstr(body), 0), out);
+        if (blen > 1) parse_err(xfmt("char literal needs exactly one character: %s", py_repr(encode_range(body, 0, blen))));
+        out = cons(mktok(K_CHR, NULL, blen ? body[0] : NO_CHAR), out);
+      } else {
+        Tok *t = mktok(K_STR, encode_range(body, 0, blen), 0);
+        t->cs = body; t->n = blen;
+        out = cons(t, out);
+      }
       i = j;
     } else {
       int j = i;
-      while (j < n && !is_delim(cs[j])) j++;
+      int inside = 0;                             /* a class in a name, x‹∈(𝔓 ℕ ℕ)›, belongs to it with its spaces and parentheses */
+      for (; j < n && cs[j] != '\n' && (inside || !is_delim(cs[j])); j++) inside += cs[j] == 0x2039 ? 1 : cs[j] == 0x203A && inside ? -1 : 0;
       char *name = encode_range(cs, i, j);
       if (!strcmp(name, "⍝")) {
         int k = j;
@@ -249,7 +282,7 @@ static Term *parse_item(TT *t) {
     switch (k->kind) {
       case K_NUM: return t_num(k->s);
       case K_CHR: return t_chr(k->c);
-      case K_STR: return t_str(k->s);
+      case K_STR: return text_term(k->cs, k->n, "⊘", "∷");
       case K_NAME: return t_var(k->s);
       default: parse_err(scat("unexpected ", hs_show_tok(k)));
     }
@@ -268,13 +301,31 @@ static Term *parse_seq(L *ts) {
   return t_app(f, lrev(args));
 }
 
-/* ------------------------------------------------------------------ types */
+/* ------------------------------------------------------------------ classes */
+/* a set in the place of a class: the label (docs/spec Definition 7.1) of the class of its elements with its guard.  It is a class name, ∈ with the text
+   of the set, that the checker resolves (classes.c, settle) */
+static Hash *label_sets;                     /* the sets that stand in the place of a class, by the name of their label */
+Ty *label_class(const char *text, Term *set) {
+  if (!label_sets) label_sets = hnew();
+  char *name = scat("∈ ", text);
+  for (Term *t; (t = (Term *)hget(label_sets, name)) && !term_eq(t, set);) name = scat(name, "′");
+  hset(label_sets, name, set);
+  return kk(name);
+}
+Term *label_set(Ty *c) { return c && c->tag == TY_K && !c->args && label_sets && starts_with(c->name, "∈ ") ? (Term *)hget(label_sets, c->name) : NULL; }
+char *label_text(Ty *c) {
+  const char *s = c->name + strlen("∈ ");
+  int n = (int)strlen(s), k = (int)strlen("′");
+  while (n >= k && !memcmp(s + n - k, "′", (size_t)k)) n -= k;
+  return ssub(s, 0, n);
+}
 static Ty *parse_type_atom(L *ts, L **rest) {
   if (!ts) parse_err("list index out of range");
   TT *t = (TT *)ts->h;
   if (!t->grp && t->tok->kind == K_NAME) { *rest = ts->t; return is_class_var(t->tok->s) ? ty_v(t->tok->s) : kk(t->tok->s); }
+  if (!t->grp && t->tok->kind == K_NUM && is_static(t->tok->s)) { *rest = ts->t; return kk(t->tok->s); }     /* a static parameter */
   if (t->grp) { *rest = ts->t; return parse_type_seq(t->items); }
-  parse_err(scat("bad type ", hs_show_tt(t)));
+  parse_err(scat("bad class ", hs_show_tt(t)));
 }
 static L *type_atoms(L *ts) {
   L *out = NULL;
@@ -282,7 +333,8 @@ static L *type_atoms(L *ts) {
   return lrev(out);
 }
 static Ty *parse_type_seq(L *inner) {
-  if (!inner) parse_err("empty type");
+  if (!inner) parse_err("empty class");
+  if (is_name((TT *)inner->h, "∈") && inner->t) { Term *s = parse_seq(inner->t); return label_class(pp_term(s), s); }      /* a set in the place of a class */
   if (is_name((TT *)inner->h, ARROW)) {
     L *a = type_atoms(inner->t);
     if (llen(a) == 2) return ty_k(ARROW, a);
@@ -302,6 +354,8 @@ static Ty *parse_type_seq(L *inner) {
   if (hd->tag == TY_K && !hd->args) return ty_k(hd->name, args);
   parse_err(scat("bad class application ", hs_show_ty(hd)));
 }
+/* the class that a text names */
+Ty *parse_class(const char *text) { return parse_type_seq(trees(lex_spec(text))); }
 char *show_type(Ty *t) {
   if (t->tag == TY_V) return (char *)t->name;
   if (t->tag == TY_F) return "⊥";
@@ -371,6 +425,38 @@ static Core *num_ast(const char *s) {
   for (int i = 0; i < (int)strlen(y); i++) baddc(b, '0');
   return c_a(c_a(c_g("⊗"), int_ast(bits)), int_ast(bstr(b)));
 }
+static int lit_char(Term *c) {
+  if (c->tag == T_CHR) return c->c == NO_CHAR ? -1 : c->c;
+  if (c->tag == T_APP && c->f->tag == T_VAR && !strcmp(c->f->s, "𝕔") && llen(c->args) == 1 && ((Term *)c->args->h)->tag == T_NUM) {
+    const char *s = ((Term *)c->args->h)->s;
+    if (strchr(s, '.')) return -1;
+    int n = (int)strlen(s);
+    Digits ds; ds.n = n; ds.d = (unsigned char *)GC_MALLOC_ATOMIC((size_t)n + 1);
+    for (int i = 0; i < n; i++) ds.d[i] = s[n - 1 - i] == '1';
+    int64_t re, im;
+    if (val_digits_small(ds, &re, &im) && im == 0 && re >= 0 && re <= 0x10FFFF) return (int)re;
+  }
+  return -1;
+}
+char *str_literal(Term *t) {
+  Buf *b = bnew();
+  for (;;) {
+    if (t->tag == T_STR) { badd(b, t->s); return bstr(b); }
+    if (t->tag == T_VAR && (!strcmp(t->s, "⊘") || !strcmp(t->s, "hum:nil"))) return bstr(b);
+    if (!(t->tag == T_APP && t->f->tag == T_VAR && (!strcmp(t->f->s, "∷") || !strcmp(t->f->s, "hum:cons")) && llen(t->args) == 2)) return NULL;
+    int c = lit_char((Term *)t->args->h);
+    if (c < 0) return NULL;
+    baddcp(b, c);
+    t = (Term *)t->args->t->h;
+  }
+}
+Term *applied_to(Term *t, const char *f) {
+  if (t->tag != T_APP || t->f->tag != T_VAR || llen(t->args) != 1) return NULL;
+  const char *g = t->f->s;
+  return !strcmp(g, f) || (starts_with(g, "hum:") && !strcmp(g + 4, f)) ? (Term *)t->args->h : NULL;
+}
+/* The primitive  unknown  (lib/param.imo; rule (unknown), docs/spec §10.1): the checker allows it only on the literal of a declared name, so
+   every (unknown "x") is a global of its own, whose value is the error  x unknown. */
 Core *erase(L *scope, Term *t) {
   switch (t->tag) {
     case T_NUM: return num_ast(t->s);
@@ -387,6 +473,9 @@ Core *erase(L *scope, Term *t) {
       return c_g(t->s);
     }
     case T_APP: {
+      Term *a0 = applied_to(t, "unknown");
+      char *x = a0 && !lmem_str("unknown", scope) ? str_literal(a0) : NULL;
+      if (x) return c_g(scat(UNKNOWN_G, x));
       Core *acc = erase(scope, t->f);
       for (L *a = t->args; a; a = a->t) acc = c_a(acc, erase(scope, (Term *)a->h));
       return acc;
@@ -398,7 +487,7 @@ Core *erase(L *scope, Term *t) {
       for (L *p = t->ps; p; p = p->t) body = c_l(body);
       return body;
     }
-    default: return erase(scope, t->body);   /* Asc, Quote */
+    default: return erase(scope, t->body);   /* Asc, Embed, Quote */
   }
 }
 Core *erase_def(L *params, Term *body) {
@@ -414,7 +503,7 @@ char *pp_type(Ty *t) {
   if (t->tag == TY_V) return (char *)t->name;
   if (t->tag == TY_F) return "⊥";
   if (!strcmp(t->name, ARROW) && llen(t->args) == 2) return xfmt("(→ %s %s)", pp_type((Ty *)t->args->h), pp_type((Ty *)t->args->t->h));
-  if (!t->args) return (char *)t->name;
+  if (!t->args) return label_set(t) ? xfmt("(∈ %s)", pp_term(label_set(t))) : (char *)t->name;
   Buf *b = bnew();
   for (L *a = t->args; a; a = a->t) { if (a != t->args) baddc(b, ' '); badd(b, pp_type((Ty *)a->h)); }
   return xfmt("(%s %s)", t->name, bstr(b));
@@ -422,19 +511,13 @@ char *pp_type(Ty *t) {
 static char *esc_with(const char *s, int q) {
   int n; int *cs = decode(s, &n);
   Buf *b = bnew();
-  for (int i = 0; i < n; i++) {
-    int c = cs[i];
-    if (c == '\\') badd(b, "\\\\");
-    else if (c == '\n') badd(b, "\\n");
-    else if (c == q) { baddc(b, '\\'); baddcp(b, c); }
-    else baddcp(b, c);
-  }
+  for (int i = 0; i < n; i++) badd(b, char_text(q, cs[i]));
   return bstr(b);
 }
 char *pp_term(Term *t) {
   switch (t->tag) {
     case T_NUM: case T_VAR: return (char *)t->s;
-    case T_CHR: return xfmt("'%s'", esc_with(cp_string(t->c), '\''));
+    case T_CHR: return xfmt("'%s'", char_text('\'', t->c));
     case T_STR: return xfmt("\"%s\"", esc_with(t->s, '"'));
     case T_APP: {
       Buf *b = bnew();
@@ -503,6 +586,7 @@ char *repr_term(Term *t) {
       return xfmt("('lam', [%s], %s)", sjoin(lrev(a), ", "), repr_term(t->body));
     }
     case T_ASC: return xfmt("('asc', %s, %s)", repr_term(t->body), repr_ty(t->ty));
+    case T_EMBED: return xfmt("('embed', [], %s)", repr_term(t->body));
     default: return xfmt("('quote', %s)", repr_term(t->body));
   }
 }

@@ -1,0 +1,9 @@
+-- a set-builder binds its name: it never meets another symbol of the same name, and is printed with another name when both occur
+x in \RR := sym "x"
+v in \RR := sym "v"
+Above(m) in \RR -> Cls(\RR) := {x in \RR | x gt m}
+q in Prop := x gt 1
+a in List(Prop) := [member(v, {u in \RR | member(5, {v in \RR | v == u})}), member(3, Above(x)), member(x, Above(x)), member(3, union({x in \RR | x^2 == 4}, {t in \RR | t == x}))]
+b in List(Cls(\RR)) := [Above(x), Above(v), Above(2), union({x in \RR | x^2 == 4}, {t in \RR | t == x}), inter({t in \RR | t gt x}, {x in \RR | x lt 1}), union({1, x}, {x in \RR | x == 2})]
+c in List(Cls(\RR)) := [{x in \RR | member(x, Above(x))}, {x in \RR | member(3, Above(x))}, {x in \RR | q and x lt 3}, setb(x, x gt v), {x_2 in \RR | x_2 gt x}]
+main in Pair(List(Prop), Pair(List(Cls(\RR)), List(Cls(\RR)))) := pair(a, pair(b, c))

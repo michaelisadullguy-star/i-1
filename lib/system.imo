@@ -1,0 +1,132 @@
+⍝ lib/system.imo — spec notation — trusted prelude: axiomatic systems (docs/spec Definitions 10.15, 10.16, 13.4, Axiom A23)
+⍝ A system is a list of packages: name, required names, names in conflict, signature, axioms, rewrite rules and hooks.  A program installs one with the line
+⍝ @system NAME; without that line the system in force is default_system.  A grounded system (class System) decides the closed statements by evaluation, before its rules;
+⍝ a formal one (class FormalSystem) knows only its rules and hooks, and what is found under it has a relative class Rel(C), which no conversion turns into C.
+⍝ The rules are written as statements of the language: their free parameters stand for every value of their domains.
+Rule ∶ 𝒦
+Axiom ∶ 𝒦
+Hook ∶ 𝒦
+Package ∶ 𝒦
+System ∶ 𝒦
+FormalSystem ∶ 𝒦
+Rel ∶ 𝒦 → 𝒦
+relᴷ ∶ 𝔎 α → 𝔎 (Rel α)      ⍝ the values, the codes, the equality and the printer of C, under another nominal tag
+relᴷ λ ≔ λ
+(⊩ relᴷ)
+relative ∶ α → Rel α      ⍝ a value as a result relative to the system in force
+relative ξ ≔ ξ
+absolute ∶ Rel α → α      ⍝ the explicit cast back: a claim about the numbers themselves, so its result is not certified
+absolute ξ ≔ (unsureᴷ ξ)
+⍝ ---- rules.  The compiler gives these functions the table ε of the definitions and the statements as they are written
+rewrite ∶ Ω → Ω → Rule      ⍝ the first statement may be replaced by the second, for all values of the parameters
+rewrite ξ η ≔ ⍰
+rewrite_if ∶ Ω → Ω → Ω → Rule      ⍝ … when the first statement, the condition, comes out true
+rewrite_if χ ξ η ≔ ⍰
+rewrite_equation ∶ Ω → Rule      ⍝ an equation l == r as a rule for terms: l becomes r
+rewrite_equation ξ ≔ ⍰
+axiom ∶ Ω → Axiom      ⍝ a statement that the system asserts, for all values of its parameters
+axiom ξ ≔ ⍰
+rule_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔 → Rule
+rule_sy ε ξ η ≔ (rulc_sy ε tr_sv ξ η)
+rulc_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔 → 𝔔 → Rule
+rulc_sy ε χ ξ η ≔ (⊗ (exp_sv ε dep_sv χ) (⊗ (exp_sv ε dep_sv ξ) (exp_sv ε dep_sv η)))
+rule_eq_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → Rule
+rule_eq_sy ε ξ ≔ ((σ ↦ ((≐ (ℓ (▶ σ)) 1100) (⊗ tr_sv (⊗ (⌃ (▶ σ)) (⌃ (⌄ (▶ σ))))) (errᴷ "rewrite_equation takes an equation  l == r"))) (spine (exp_sv ε dep_sv ξ)))
+axiom_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → Axiom
+axiom_sy ε ξ ≔ (exp_sv ε dep_sv ξ)
+hook ∶ (Ω → Ω) → Hook      ⍝ a function that brings a statement nearer to its normal form; its author vouches for it
+hook φ ≔ (ε ↦ φ)
+decision_hook ∶ Hook      ⍝ the decision procedures (C1)–(C4) of Axiom A30 and the propositional normal form
+decision_hook ≔ (ε ξ ↦ (nf_dc ε (qe_dc ε ξ)))
+⍝ ---- packages and systems
+package ∶ 𝕊 → 𝔏 𝕊 → 𝔏 𝕊 → 𝔏 𝕊 → 𝔏 Axiom → 𝔏 Rule → 𝔏 Hook → Package      ⍝ name, requires, conflicts, signature, axioms, rules, hooks
+package ν ρ κ σ α τ η ≔ (⊗ ν (⊗ ρ (⊗ κ (⊗ σ (⊗ α (⊗ τ η))))))
+rule_package ∶ 𝕊 → 𝔏 Axiom → 𝔏 Rule → Package      ⍝ a package of axioms and rules only
+rule_package ν α τ ≔ (package ν ⊥ ⊥ ⊥ α τ ⊥)
+core_package ∶ Package
+core_package ≔ (package "core" ⊥ ⊥ (lines "==\n/=\n<\n<=\n>\n>=\nand\nor\nnot\nimplies\niff\nforall\nexists") ⊥ ⊥ (∷ decision_hook ⊥))
+package_name ∶ Package → 𝕊
+package_name π ≔ (◀ π)
+ax_sy ∶ Package → 𝔏 𝔔
+ax_sy π ≔ (◀ (▶ (▶ (▶ (▶ π)))))
+ru_sy ∶ Package → 𝔏 α
+ru_sy π ≔ (◀ (▶ (▶ (▶ (▶ (▶ π))))))
+hk_sy ∶ Package → 𝔏 α
+hk_sy π ≔ (▶ (▶ (▶ (▶ (▶ (▶ π))))))
+⍝ the list is well formed: every required name is there, and no two packages conflict; the answer is an empty text, or what is wrong
+wf_sy ∶ 𝔏 Package → 𝕊
+wf_sy ξ ≔ ((ns ↦ ((ms ↦ (⌃ (⧺ ms (∷ "" ⊥)))) (concatmap (π ↦ (⧺ (concatmap (ν ↦ ((∃ₗ (seq_md ν) ns) ⊥ (∷ (⧺ "the package " (⧺ (◀ π) (⧺ " requires " (⧺ ν ", which is not in the system")))) ⊥))) (◀ (▶ π))) (concatmap (ν ↦ ((∃ₗ (seq_md ν) ns) (∷ (⧺ "the package " (⧺ (◀ π) (⧺ " conflicts with " ν))) ⊥) ⊥)) (◀ (▶ (▶ π)))))) ξ))) (⫶ ◀ ξ))
+grounded_system ∶ 𝕊 → 𝔏 Package → System      ⍝ its closed axioms are evaluated once, here: a false one is a failure
+grounded_system ν ξ ≔ ⍰
+gsys_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝕊 → 𝔏 Package → System
+gsys_sy ε ν ξ ≔ ((μ ↦ ((∅ μ) (⊗ ν (⊗ ⊤ ξ)) (errᴷ μ))) ((μ ↦ ((∅ μ) (gx_sy ε ξ) μ)) (wf_sy ξ)))
+gx_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔏 Package → 𝕊
+gx_sy ε ξ ≔ (⌃ (⧺ (concatmap (π ↦ (concatmap (θ ↦ ((isf_dc (nf_dc ε (qe_dc ε (▶ θ)))) (∷ (⧺ "axiom " (⧺ (prᴷ natᴷ ⊤ (◀ θ)) (⧺ " of the package " (⧺ (◀ π) " is false")))) ⊥) ⊥)) (filter (θ ↦ (∅ (unk_sv ε (▶ θ)))) (zip (from_dc 1) (ax_sy π))))) ξ) (∷ "" ⊥)))
+formal_system ∶ 𝕊 → 𝔏 Package → FormalSystem      ⍝ a purely formal theory
+formal_system ν ξ ≔ ((μ ↦ ((∅ μ) (⊗ ν (⊗ ⊥ ξ)) (errᴷ μ))) (wf_sy ξ))
+default_system ∶ System      ⍝ the system in force when a program installs none
+default_system ≔ (⊗ "default" (⊗ ⊤ (∷ core_package ⊥)))
+packages ∶ System → 𝔏 Package
+packages σ ≔ (▶ (▶ σ))
+formal_packages ∶ FormalSystem → 𝔏 Package
+formal_packages σ ≔ (▶ (▶ σ))
+⍝ ---- matching.  A parameter of the rule stands for a term whose domain lies in its own; of the domain 𝔹, for a statement
+sup_sy ∶ ℚ[i] → 𝔏 ℚ[i]      ⍝ the domains that contain a domain
+sup_sy δ ≔ (nth₀ (∷ (∷ 0 ⊥) (∷ (∷ 0 (∷ 1 ⊥)) (∷ (∷ 0 (∷ 1100 ⊥)) (∷ (∷ 0 (∷ 1 (∷ 1100 (∷ 1101 ⊥)))) (∷ (∷ 0 (∷ 1100 (∷ 111010000 ⊥))) (∷ (∷ 0 (∷ 1 (∷ 1100 (∷ 1101 (∷ 111010000 (∷ 111010001 ⊥)))))) (∷ (∷ 0 (∷ 1 (∷ 1100 (∷ 1101 (∷ 111010000 (∷ 111010001 (∷ 111011100 ⊥))))))) (∷ (∷ 111011101 ⊥) ⊥)))))))) δ)
+in_sy ∶ ℚ[i] → ℚ[i] → 𝔹      ⍝ is the first domain contained in the second?
+in_sy δ γ ≔ (∃ₗ (≐ γ) (sup_sy δ))
+nd_sy ∶ ℚ[i] → ℚ[i]      ⍝ the least domain of a number
+nd_sy ξ ≔ ((≐ (ℑ ξ) 0) ((iq_sy ξ) ((⩾ ξ 0) 111011100 111010001) 1101) ((∧ (iq_sy (ℜ ξ)) (iq_sy (ℑ ξ))) 111010000 1100))
+iq_sy ∶ ℚ → 𝔹
+iq_sy ξ ≔ (≐ (⌊ ξ) ξ)
+jo_sy ∶ ℚ[i] → ℚ[i] → ℚ[i]      ⍝ the least domain that contains both
+jo_sy δ γ ≔ ((in_sy δ γ) γ ((in_sy γ δ) δ (foldl max 0 (filter (θ ↦ (∃ₗ (≐ θ) (sup_sy γ))) (sup_sy δ)))))
+dm_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → ℚ[i]      ⍝ a domain that surely contains the values of a term: ℂ when nothing better is known
+dm_sy ε ξ ≔ (ξ nd_sy (σ ↦ ((τ ↦ ((∧ (◀ τ) (isU_sv (▶ τ))) (domU_sv (▶ τ)) 0)) (look ε σ))) (φ ψ ↦ ((τ ↦ ((κ as ↦ ((mem_sv κ (∷ ᶜ⊞ (∷ ᶜ⊠ (∷ ᶜ⊕ (∷ ᶜ⊛ ⊥))))) (foldr (θ ↦ (jo_sy (dm_sy ε θ))) 111011100 as) ((mem_sv κ (∷ ᶜ⊟ (∷ ᶜ⊖ (∷ ᶜ⊟ᴿ (∷ ᶜ⊖ᴿ ⊥))))) (foldr (θ ↦ (jo_sy (dm_sy ε θ))) 111010001 as) 0))) (symᶜ (◀ τ)) (▶ τ))) (spine ξ))) (β ↦ 0) (ν ↦ 0))
+dv_sy ∶ 𝔇 → 𝔔 → 𝔹      ⍝ has the term a bound variable whose binder is outside it?
+dv_sy δ ξ ≔ (ξ (θ ↦ ⊥) (σ ↦ ⊥) (φ ψ ↦ (∨ (dv_sy δ φ) (dv_sy δ ψ))) (β ↦ (dv_sy (⊞ᶻ δ (◀ 1)) β)) (ν ↦ (⩾ᶻ ν δ)))
+⍝ the values of the parameters of the pattern π at the term ξ, added to σ; ⊥ when they do not match, else a list with one element
+mt_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔 → 𝔏 (𝔏 (𝔓 𝔇 𝔔))
+mt_sy ε σ π ξ ≔ ((τ ↦ ((∧ (◀ τ) (isU_sv (▶ τ))) (bd_sy ε σ (symᶜ π) (domU_sv (▶ τ)) ξ) (π (θ ↦ ((≡ᶜ π ξ) (∷ σ ⊥) ⊥)) (θ ↦ ((≡ᶜ π ξ) (∷ σ ⊥) ⊥)) (φ ψ ↦ (ξ (θ ↦ ⊥) (θ ↦ ⊥) (φ′ ψ′ ↦ (concatmap (ρ ↦ (mt_sy ε ρ ψ ψ′)) (mt_sy ε σ φ φ′))) (θ ↦ ⊥) (θ ↦ ⊥))) (β ↦ (ξ (θ ↦ ⊥) (θ ↦ ⊥) (φ′ ψ′ ↦ ⊥) (β′ ↦ (mt_sy ε σ β β′)) (θ ↦ ⊥))) (θ ↦ ((≡ᶜ π ξ) (∷ σ ⊥) ⊥))))) (look ε (symᶜ π)))
+bd_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℚ[i] → 𝔔 → 𝔏 (𝔏 (𝔓 𝔇 𝔔))
+bd_sy ε σ κ δ ξ ≔ ((τ ↦ ((◀ τ) ((≡ᶜ (▶ τ) ξ) (∷ σ ⊥) ⊥) ((∧ (¬ (dv_sy (◀ 1) ξ)) (∨ (≐ δ 111011101) (in_sy (dm_sy ε ξ) δ))) (∷ (∷ (⊗ κ ξ) σ) ⊥) ⊥))) (look σ κ))
+sb_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔      ⍝ the values put in (they have no bound variable of the outside, so no index moves)
+sb_sy σ ξ ≔ (ξ (θ ↦ ξ) (κ ↦ ((τ ↦ ((◀ τ) (▶ τ) ξ)) (look σ κ))) (φ ψ ↦ (𝔮ᵃ (sb_sy σ φ) (sb_sy σ ψ))) (β ↦ (𝔮ˡ (sb_sy σ β))) (θ ↦ ξ))
+⍝ ---- one step, leftmost and outermost: at each place the rules in the order of the system.  ζ decides a condition; the answer is ⊥ when no rule applies
+st_sy ∶ (𝔔 → 𝔹) → 𝔏 (𝔓 𝔇 𝔔) → 𝔏 α → 𝔔 → 𝔏 𝔔
+st_sy ζ ε ρ ξ ≔ ((at_sy ζ ε ρ ξ) (θ ι ↦ (∷ θ ⊥)) (ξ (θ ↦ ⊥) (θ ↦ ⊥) (φ ψ ↦ ((st_sy ζ ε ρ φ) (θ ι ↦ (∷ (𝔮ᵃ θ ψ) ⊥)) (⫶ (𝔮ᵃ φ) (st_sy ζ ε ρ ψ)))) (β ↦ (⫶ 𝔮ˡ (st_sy ζ ε ρ β))) (θ ↦ ⊥)))
+at_sy ∶ (𝔔 → 𝔹) → 𝔏 (𝔓 𝔇 𝔔) → 𝔏 α → 𝔔 → 𝔏 𝔔
+at_sy ζ ε ρ ξ ≔ (concatmap (θ ↦ (concatmap (σ ↦ ((∨ (ist_dc (◀ θ)) (ζ (sb_sy σ (◀ θ)))) (∷ (sb_sy σ (▶ (▶ θ))) ⊥) ⊥)) (mt_sy ε ⊥ (◀ (▶ θ)) ξ))) ρ)
+⍝ closed statements inside a statement, evaluated: the hook that a grounded system tries before every rule
+gr_sy ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+gr_sy ε ξ ≔ ((τ ↦ ((mem_sv (symᶜ (◀ τ)) (∷ ᶜ∧ (∷ ᶜ∨ (∷ ᶜ¬ (∷ ᶜ⇒ (∷ ᶜ⇔ ⊥)))))) ((as ↦ (tf_sy (apps (◀ τ) as))) (⫶ (gr_sy ε) (▶ τ))) ((∧ (∅ (unk_sv ε ξ)) (¬ (dv_sy (◀ 1) ξ))) (nf_dc ε ξ) ξ))) (spine ξ))
+⍝ the connectives with a constant argument (the strong Kleene tables)
+tf_sy ∶ 𝔔 → 𝔔
+tf_sy ξ ≔ ((τ ↦ ((κ α β ↦ ((=ᶻ κ ᶜ∧) ((∨ (isf_dc α) (isf_dc β)) fl_sv ((ist_dc α) β ((ist_dc β) α ξ))) ((=ᶻ κ ᶜ∨) ((∨ (ist_dc α) (ist_dc β)) tr_sv ((isf_dc α) β ((isf_dc β) α ξ))) ((=ᶻ κ ᶜ¬) ((ist_dc α) fl_sv ((isf_dc α) tr_sv ξ)) ((=ᶻ κ ᶜ⇒) ((∨ (isf_dc α) (ist_dc β)) tr_sv ((ist_dc α) β ((isf_dc β) (nt_dc ⊤ α) ξ))) ((=ᶻ κ ᶜ⇔) ((ist_dc α) β ((ist_dc β) α ((isf_dc α) (nt_dc ⊤ β) ((isf_dc β) (nt_dc ⊤ α) ξ)))) ξ)))))) (symᶜ (◀ τ)) (⌃ (⧺ (▶ τ) (∷ ξ ⊥))) (⌃ (⧺ (⌄ (▶ τ)) (∷ ξ ⊥))))) (spine ξ))
+tfs_sy ∶ 𝔔 → 𝔔      ⍝ … everywhere
+tfs_sy ξ ≔ ((τ ↦ ((mem_sv (symᶜ (◀ τ)) (∷ ᶜ∧ (∷ ᶜ∨ (∷ ᶜ¬ (∷ ᶜ⇒ (∷ ᶜ⇔ ⊥)))))) (tf_sy (apps (◀ τ) (⫶ tfs_sy (▶ τ)))) ξ)) (spine ξ))
+cq_sy ∶ 𝔔 → 𝔔 → 𝔒      ⍝ a fixed total order of the codes of statements
+cq_sy ξ η ≔ ((α β ↦ ((≺ α β) ⋖ ((≺ β α) ⋗ (ξ (θ ↦ (η (θ′ ↦ (cn_or (cpq_sy (ℜ θ) (ℜ θ′)) (cpq_sy (ℑ θ) (ℑ θ′)))) (θ′ ↦ ≖) (φ′ ψ′ ↦ ≖) (θ′ ↦ ≖) (θ′ ↦ ≖))) (θ ↦ (cpq_sy (vaᴮ θ) (vaᴮ (symᶜ η)))) (φ ψ ↦ (η (θ′ ↦ ≖) (θ′ ↦ ≖) (φ′ ψ′ ↦ (cn_or ((∧ (hv_gd φ) (hv_gd φ′)) ≖ (cq_sy φ φ′)) (cq_sy ψ ψ′))) (θ′ ↦ ≖) (θ′ ↦ ≖))) (θ ↦ (η (θ′ ↦ ≖) (θ′ ↦ ≖) (φ′ ψ′ ↦ ≖) (θ′ ↦ (cq_sy θ θ′)) (θ′ ↦ ≖))) (θ ↦ (η (θ′ ↦ ≖) (θ′ ↦ ≖) (φ′ ψ′ ↦ ≖) (θ′ ↦ ≖) (θ′ ↦ (cpq_sy (vaᴮ θ) (vaᴮ θ′)))))))) ) (tg_sy ξ) (tg_sy η))
+cn_or ∶ 𝔒 → 𝔒 → 𝔒
+cn_or ξ η ≔ (ξ ⋖ η ⋗)
+cpq_sy ∶ ℚ → ℚ → 𝔒
+cpq_sy ξ η ≔ ((≺ ξ η) ⋖ ((≺ η ξ) ⋗ ≖))
+tg_sy ∶ 𝔔 → ℕ
+tg_sy ξ ≔ (ξ (θ ↦ 0) (θ ↦ 1) (φ ψ ↦ 1100) (θ ↦ 1101) (θ ↦ 111010000))
+⍝ ---- the normal form of a statement under a system (Definition 13.4)
+simplify_under ∶ α → 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → Ω
+simplify_under σ ε ξ ≔ (nfs_sy σ ε (exp_sv ε dep_sv ξ))
+nfs_sy ∶ α → 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+nfs_sy σ ε ξ ≔ ((γ ρ η ↦ (lo_sy (θ ↦ (cn_gd ε ((∅ η) (tfs_sy θ) (foldl (ω φ ↦ (φ ε ω)) θ η)))) (γ (gr_sy ε) (θ ↦ θ)) (st_sy (θ ↦ (ist_dc (nfs_sy σ ε θ))) ε ρ) ξ)) (◀ (▶ σ)) (concatmap ru_sy (▶ (▶ σ))) (concatmap hk_sy (▶ (▶ σ))))
+lo_sy ∶ (𝔔 → 𝔔) → (𝔔 → 𝔔) → (𝔔 → 𝔏 𝔔) → 𝔔 → 𝔔      ⍝ the ground hook, then the rules, as long as one applies; then the canonical form, and again if a rule applies to it
+lo_sy κ γ ζ ξ ≔ ((ω ↦ ((ψ ↦ ((ζ (γ ψ)) (θ ι ↦ (lo_sy κ γ ζ θ)) ψ)) (κ ω))) (ex_sy γ ζ (γ ξ)))
+ex_sy ∶ (𝔔 → 𝔔) → (𝔔 → 𝔏 𝔔) → 𝔔 → 𝔔
+ex_sy γ ζ ξ ≔ ((ζ ξ) (θ ι ↦ (ex_sy γ ζ (γ θ))) ξ)
+⍝ the verdict pair under a system
+pair_sy ∶ α → 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 Verdict Verdict
+pair_sy σ ε ξ ≔ (pairn_sy σ ε ξ indexᴷ)
+pairn_sy ∶ α → 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → ℕ → 𝔓 Verdict Verdict
+pairn_sy σ ε ξ ν ≔ ((ψ ↦ ((ist_dc ψ) (⊗ 𝐓 𝐓) ((isf_dc ψ) (⊗ 𝐅 𝐅) ((∃ₗ (π ↦ (seq_md (◀ π) "core")) (▶ (▶ σ))) (pairn_dc ε ψ ν) ((us ↦ ((∅ us) (⊗ 𝐔 𝐔) (in_dc ⊥ (⫶ (τ ↦ (nfs_sy σ ε (foldr (υ ι ↦ (op_st (cl_st (◀ υ) ι) (▶ υ))) ψ τ))) (take ν (tup_dc (⫶ (υ ↦ (⊗ (◀ υ) (▶ (va_gd ε υ)))) us))))))) (srt_sv ε (unk_sv ε ψ))))))) (nfs_sy σ ε (exp_sv ε dep_sv ξ)))
+⍝ a set under a system: with the decision core it is solved; else its condition is brought to the normal form of the system
+set_under ∶ α → 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → Cls β
+set_under σ ε ξ ≔ ((∃ₗ (π ↦ (seq_md (◀ π) "core")) (▶ (▶ σ))) (set′ ε ξ) ((τ ↦ ((=ᶻ (symᶜ (◀ τ)) ᶜsetb) (bi_sv ᶜsetb (⌃ (▶ τ)) (cl_st (symᶜ (⌃ (▶ τ))) (nfs_sy σ ε (op_st (⌃ (⌄ (▶ τ))) (⌃ (▶ τ)))))) ξ)) (spine (exp_sv ε dep_sv ξ))))

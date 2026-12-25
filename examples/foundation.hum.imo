@@ -1,0 +1,18 @@
+-- The language has no types.  Every declaration places a value in a set of mathematics:  x in S  says that x is an element of S.
+Even in Cls(\ZZ) := {n in \ZZ | n mod 2 == 0}          -- a set, given by a statement about its elements
+half(n) in Even -> \ZZ := n div 2                       -- a function on that set, and nowhere else
+x in \RR := sym "x"                                     -- x is an arbitrary real number, y an arbitrary rational number
+y in \QQ := sym "y"
+square in Map(\NN, \NN) := {1 |-> 1, 2 |-> 4, 3 |-> 9}  -- a finite mapping: a set of pairs
+class Hour from \NN := quotient(n in \NN |-> n mod 24)  -- the numbers modulo 24: a set made from another one
+data Shape = Disc(\QQ) | Box(\QQ, \QQ)                  -- the disjoint union of \QQ and \QQ x \QQ
+main in List(Prop) := [
+  half(10) == 5,
+  x^2 == 6,                                             -- over the field \RR: two solutions
+  y^2 == 6,                                             -- over the field \QQ: none
+  {n in \ZZ | n^2 < 5} == {-2, -1, 0, 1, 2},
+  forall t in \RR . t^2 - 2*t + 1 >= 0,                 -- a theorem about the field \RR, decided
+  exists t in \QQ . t > 3 and t < 22/7,
+  square(3) == 9,
+  to_Hour(27) == to_Hour(3),
+  Disc(1/2) == Box(1, 1/2) ]

@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  pseudo-random numbers: 195/195 tests (50.9s)
+
+195/195 passed  (50.9s)

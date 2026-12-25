@@ -2,7 +2,7 @@
 --   python3 pymo/i1.py examples/prove.hum.imo
 pi in \RR := sum(2, k in \QQ |-> k / (2 * k + 1))
 e in \RR := sum(1, k in \QQ |-> 1 / k)
-main in List(String) := [
+main in String := unlines([
   "pi + e - pi == e                    " ++ showb(pi + e - pi == e),
   "exp(1) == e                         " ++ showb(exp(1) == e),
   "4 * atan(1) == pi                   " ++ showb(4 * atan(1) == pi),
@@ -11,5 +11,5 @@ main in List(String) := [
   "exp(i/2) == cos(1/2) + i*sin(1/2)   " ++ showb(exp(i / 2) == cos(1/2) + i * sin(1/2)),
   "sqrt(3) * sqrt(2) == sqrt(6)        " ++ showb(sqrt(3) * sqrt(2) == sqrt(6)),
   "pi == e                             " ++ showb(pi == e),
-  "pi lt 22/7                          " ++ showb(pi lt 22 / 7),
-  "true + false, 1 + true              " ++ showb(true + false) ++ ", " ++ str(1 + true)]
+  "pi < 22/7                           " ++ showb(pi < 22 / 7),
+  "true + false, 1 + true              " ++ showb(true + false) ++ ", " ++ str(1 + true)])

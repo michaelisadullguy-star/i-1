@@ -9,9 +9,9 @@ iand ξ ≔ (tishead s∧ ξ)
 ior ∶ Term → 𝔹
 ior ξ ≔ (tishead s∨ ξ)
 ia ∶ Term → Term      ⍝ first argument
-ia ξ ≔ (hd (targs ξ))
+ia ξ ≔ (⌃ (targs ξ))
 ib ∶ Term → Term      ⍝ second argument
-ib ξ ≔ (hd (⌄ (targs ξ)))
+ib ξ ≔ (⌃ (⌄ (targs ξ)))
 iimp ∶ Term → Term → Term
 iimp ξ η ≔ (tapp₂ s⇒ ξ η)
 iatom ∶ Term → 𝔹      ⍝ not a connective and not a constant
@@ -20,7 +20,7 @@ iatom ξ ≔ (¬ (∨ (iand ξ) (∨ (ior ξ) (∨ (isimp ξ) (∨ (teq ξ ttrue
 inorm ∶ Term → Term
 inorm ξ ≔ ((tishead s¬ ξ) (iimp (inorm (ia ξ)) tfalse) ((tishead s⇔ ξ) (tapp₂ s∧ (iimp (inorm (ia ξ)) (inorm (ib ξ))) (iimp (inorm (ib ξ)) (inorm (ia ξ)))) ((tishead s⊻ ξ) (inorm (tapp₂ s∨ (tapp₂ s∧ (ia ξ) (tapp₁ s¬ (ib ξ))) (tapp₂ s∧ (ib ξ) (tapp₁ s¬ (ia ξ))))) ((∨ (iand ξ) (∨ (ior ξ) (isimp ξ))) (inorm′ (thead ξ) (⫶ inorm (targs ξ))) ξ))))
 inorm′ ∶ ℕ → 𝔏 Term → Term      ⍝ a connective applied to several arguments: nested to the right
-inorm′ ξ η ≔ ((≐ (ℓ η) 1100) (tapp ξ η) ((≺ (ℓ η) 1100) (hd η) (tapp₂ ξ (hd η) (inorm′ ξ (⌄ η)))))
+inorm′ ξ η ≔ ((≐ (ℓ η) 1100) (tapp ξ η) ((≺ (ℓ η) 1100) (⌃ η) (tapp₂ ξ (⌃ η) (inorm′ ξ (⌄ η)))))
 elemT ∶ Term → 𝔏 Term → 𝔹
 elemT ξ η ≔ (∃ₗ (θ ↦ (teq ξ θ)) η)
 ⍝ may the formula f be decomposed without losing anything (an invertible left rule)?
@@ -32,7 +32,7 @@ iprove ξ η ≔ ((∨ (elemT tfalse ξ) (∨ (elemT η ξ) (teq η ttrue))) ⊤
 iprove′ ∶ 𝔏 Term → Term → 𝔹
 iprove′ ξ η ≔ ((iand η) (∧ (iprove ξ (ia η)) (iprove ξ (ib η))) ((isimp η) (iprove (∷ (ia η) ξ) (ib η)) (ileft ξ η)))
 ileft ∶ 𝔏 Term → Term → 𝔹
-ileft ξ η ≔ ((sp ↦ ((∅ (▶ sp)) (inon ξ η) (iapply (hd (▶ sp)) (⧺ (◀ sp) (⌄ (▶ sp))) η))) (span (θ ↦ (¬ (iinvl ξ θ))) ξ))
+ileft ξ η ≔ ((sp ↦ ((∅ (▶ sp)) (inon ξ η) (iapply (⌃ (▶ sp)) (⧺ (◀ sp) (⌄ (▶ sp))) η))) (span (θ ↦ (¬ (iinvl ξ θ))) ξ))
 ⍝ apply an invertible rule to f; rest = the other hypotheses
 iapply ∶ Term → 𝔏 Term → Term → 𝔹
 iapply ξ η ζ ≔ ((iand ξ) (iprove (∷ (ia ξ) (∷ (ib ξ) η)) ζ) ((ior ξ) (∧ (iprove (∷ (ia ξ) η) ζ) (iprove (∷ (ib ξ) η) ζ)) ((teq ξ ttrue) (iprove η ζ) (iapplyimp (ia ξ) (ib ξ) η ζ))))

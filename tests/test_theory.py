@@ -1,6 +1,6 @@
 """test_theory.py -- the theories (lib/theory.imo, theories.imo, th_*.imo): the simplifier and the decision of statements under axiomatic packages.
 
-  python3 tests/test_theory.py [--core pymo|haskimo|rustimo]
+  python3 tests/test_theory.py [--core pymo|rustimo]
 
 What is tested
   * every theory: its embedded theorems hold (checktheory), and the mechanism of packages (defaults, use, unuse, requirements, conflicts);

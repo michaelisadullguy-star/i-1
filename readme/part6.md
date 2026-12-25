@@ -3,7 +3,7 @@
 
 ## 9. Evaluation model
 
-The core of the language is an **untyped lambda calculus evaluated by need** (call-by-need: an argument is evaluated at most once, and only if it is used).  Classes, notations and literals all disappear before evaluation.
+The core of the language is a **pure lambda calculus evaluated by need** (call-by-need: an argument is evaluated at most once, and only if it is used).  Notations and literals disappear before evaluation.  Of the set that a value was declared in, only its conditions remain: they are checked when the value is used.
 
 | Notion | Encoding |
 |:--|:--|
@@ -19,9 +19,11 @@ The core of the language is an **untyped lambda calculus evaluated by need** (ca
 * **Definitions** are global and may be recursive; a global is evaluated at most once.  A definition `f x y ≔ t` abbreviates `f ≔ (x y ↦ t)`.
 * **Application is curried**: `(f a b)` is `((f a) b)`.
 * **Laziness is what makes ℝ[i] possible**: a stream such as `π` exists as a value although it has infinitely many elements; `stream_nth` / `i1.py eval … N` forces exactly the first N + 1 of them.
-* **No runtime errors, no runtime classes.**  Classes are erased.  A user program that passes the checker cannot misuse the prelude's declared classes, and the operations it can reach are total (`x ÷ 0 = 0`, `x div 0 = 0`, `chr` of a non-character is U+FFFD).  The one exception is deliberate: a predicate may be *undetermined*, as a truth value it is `⍰`, and the printer reports that instead of printing a truth value ([§13](#13-predicates-relations-simplified-to-their-simplest-form)).
-* **i-1 is interpreted.**  All three interpreters (Pymo, Haskimo and Rustimo, [§2.1](#21-three-interpreters-pymo-haskimo-and-rustimo)) take the source of a program every time it runs, check its classes, erase them, and evaluate the resulting lambda terms; no command produces an executable, a bytecode file or machine code for an i-1 program (`translate` only re-spells a program in another notation).  Inside, each interpreter first turns the lambda terms into something its host language runs directly — Python source, Haskell closures, code for a small abstract machine — so that nothing re-reads the terms while they run — an implementation technique, not a compiler for i-1.
-* Pymo turns terms into Python source (one function per definition, saturated calls uncurried, closed sub-terms floated out as constants evaluated once) with memoised thunks, run in a thread with a very large stack (the recursion is deep: a numeral of n digits is a list n cells long).  One step on one digit costs about 10 µs.  Haskimo builds Haskell closures from the terms, lazily, one global at a time; call-by-need is Haskell's own laziness, closed sub-terms are floated out in the same way, and it is several times faster ([§16.5](#165-the-three-cores-and-the-shared-test-suite)).
+* **The outcome of a run** is a value, an error with its reason, no value (the program asked for something undefined, such as a mapping outside its domain), or a halted run (a bound that you set was reached).  The arithmetic is total: `x ÷ 0 = 0`, `x div 0 = 0`, `chr` of a non-character is U+FFFD.  An error arises when a condition fails, for instance when an element is not in the set that was declared for it, and the message names the element and the set.
+* **The certificate.**  Next to the value the evaluator keeps one bit: whether every condition on the way to it was established.  A condition that is *undetermined* does not stop the program, but the result is then not certified.  `--verdict` prints the bit and `--strict` turns an uncertified result into the exit status 1 ([`docs/foundation.md`](docs/foundation.md) §6).
+* **Interpreting and compiling.**  Pymo, Rustimo and Cimo take the source of a program every time it runs, check it, and evaluate the resulting lambda terms.  Inside, each of them first turns the terms into something its host language runs directly.  Compimo translates the terms to C and compiles them ([§2.2](#22-compimo-the-compiler)).
+* Pymo turns terms into Python source (one function per definition, saturated calls uncurried, closed sub-terms floated out as constants evaluated once) with memoised thunks, run in a thread with a very large stack (the recursion is deep: a numeral of n digits is a list n cells long).  Rustimo and Cimo run flat closures on an explicit stack and are many times faster ([§16.5](#165-the-four-implementations-and-the-shared-test-suite)).
+* **Bounds.**  `--steps N` and `--timeout S` halt a run.  A halted run has no result and ends with the exit status 4; it is never reported as `false` or `undetermined`, because those are answers.
 
 ---
 
@@ -38,7 +40,7 @@ A real or complex number is a **stream of ℚ[i] elements** — its approximants
 ⊕ ⊛ ⊖ᴿ ∗ᴿ ⊟ᴿ            addition, multiplication, negation, conjugation, subtraction on ℝ and ℝ[i]
 ```
 
-What a stream *means* is its limit when it converges.  The language **does not carry a Cauchy modulus**, so:
+What a stream *means* is its limit when it converges.  A real number can also be given together with a **modulus**, a function that says how far to go for a given precision (`limit_with(stream, modulus)`, `lib/cauchy.imo`); its approximations then come with a guaranteed error, and `cauchy_less` and `cauchy_equal` compare two such numbers up to a precision: the first can establish x < y, the second can only show that two numbers differ, and otherwise the answer is undetermined.  A plain stream carries no modulus, so:
 
 * it can say what the N-th approximant is, exactly, as a fraction;
 * evaluating streams cannot decide whether two of them denote the same real number — so `==` and the order on ℝ[i] are not evaluated: they are decided from the *definitions* of the two sides by logic ([§13](#13-predicates-relations-simplified-to-their-simplest-form));
@@ -128,7 +130,7 @@ $ python3 pymo/i1.py examples/sedenion.hum.imo
 | sense | question | answer |
 |:--|:--|:--|
 | **totality** | does every closed term denote an element? | **yes** — division is total (x ÷ 0 = 0) and every operation terminates |
-| **closed decidability** | is every closed equation `s == t` (ℚ[i]) and inequation `s lt t` (ℚ) decided? | **yes** — by evaluation, in time polynomial in the number of digits |
+| **closed decidability** | is every closed equation `s == t` (ℚ[i]) and inequation `s < t` (ℚ) decided? | **yes** — by evaluation, in time polynomial in the number of digits |
 | **normal forms** | does every element have exactly one representative? | **yes** — `⊜` (`canon`) gives the canonical z/m |
 | **first-order completeness** | is every sentence *with quantifiers* decided? | **no — and no computable axiom system can do it** |
 
@@ -175,7 +177,7 @@ No instruction is given to the implementation: what is printed is decided by the
 
 | class of `main` | output |
 |:--|:--|
-| `String` (𝕊) | the text itself — the program formats its own output with `str`, `decimals`, `bits`, `unlines`, `join` (`lib/text.imo`) |
+| `String` (𝕊), `Char` (𝕮) | the text itself — the program formats its own output with `str`, `decimals`, `bits`, `unlines`, `join` (`lib/text.imo`) |
 | `List(String)`, `Stream(String)` | one line per element (a stream: as many lines as `--n`) |
 | anything else | the value as a **normal-form term** in the output notation, and a newline |
 
@@ -191,9 +193,11 @@ base-(i−1) digits (b⁸ = 16) and accumulated by Horner's rule on lists of dec
 
 | priority | how | example |
 |:--|:--|:--|
-| 1 | command line | `i1.py run x.hum.imo --out spec` |
-| 2 | a line `@out bin`, `@out spec` or `@out hum` in the program | |
+| 1 | command line: `--out bin`, `spec`, `hum` or `text` | `i1.py run x.hum.imo --out spec` |
+| 2 | a line `@out …` in the program, with the same four words | `@out bin` |
 | 3 | **default: the notation in which `main` is written** | a `.hum.imo` program prints hum, a `.bin.imo` program prints bin |
+
+`text` writes the characters of a `String` or a `Char` and nothing else.  It is the default for such a `main`, and an error for any other.
 
 The default keeps every program closed under its own notation: what it prints can be pasted back into it.  The same value in the
 three notations (`examples/point.hum.imo`):
@@ -211,22 +215,35 @@ $ python3 pymo/i1.py examples/point.hum.imo --out bin
 ```
 
 `(÷ 1111010 111001100)` is (1 + 7i)/10 in canonical form z/m: m = 10 is the least natural number that clears the denominator.  A Boolean prints as `true` / `false` (hum), `⊤` / `⊥` (spec), `.11001.` / `.11010.` (bin); a tree, a pair or a list prints
-part by part.  If a Boolean that has to be printed is *undetermined* (§13.4), nothing is printed for it: `i1.py` reports it and exits
-with status 1.
+part by part.  A `Verdict` prints as `true`, `false` or `undetermined`.  If a *Boolean* that has to be printed is undetermined (§13.4), nothing is printed for
+it: the program reports it and exits with status 1.
+
+### 12.4 Settings and exit statuses
+
+| Setting | Effect |
+|:--|:--|
+| `--out bin\|spec\|hum\|text` | the output notation (§12.3) |
+| `--n N` | the element of a stream, or the approximation of a real number, that is printed (default 10) |
+| `--verdict` | also report `certified: T`, `certified: U` or `certified: undefined` on the error stream |
+| `--strict` | exit status 1, with the message `uncertified`, when the result is not certified or undefined; the result itself is unchanged |
+| `--steps N`, `--timeout S` | halt the run after N steps, after S seconds |
+| `--trace FILE` | write the states of the run to a file, each one a program (Pymo, Rustimo) |
+
+A setting never changes the result.  The exit status is 0 for a result, 1 for an error, 2 for a wrong command line and 4 for a halted run.
 
 ---
 
 ## 13. Predicates: relations simplified to their simplest form
 
-A **predicate** is a function whose value is **true**, **false** or **undetermined**: the relations (`==  !=  lt  leq  gt  geq`), the
+A **predicate** is a function whose value is **true**, **false** or **undetermined**: the relations (`==  /=  <  <=  >  >=`), the
 connectives (`and or not implies iff`) and every function a program declares with the codomain `Bool` or `Prop` are predicates.  Nothing
 has to be asked for.  The output of the system is exactly the evaluated function or value, and a relation is **simplified to its simplest
 form whenever it is evaluated** — an output request included — recursively, with operations on base-(i−1) numbers, until it cannot be
-simplified any further.  The simplest forms include `true` and `false`: if the relation holds for every value of its unknowns (a
+simplified any further.  The simplest forms include `true` and `false`: if the relation holds for every value of its free parameters (a
 tautology) its value is **`true`**; if it holds for none (a contradiction) **`false`**; otherwise it is **undetermined** — it depends on
-its unknowns, or no rule decides it — and what is output is the **simplest equivalent statement**, for one unknown its solution set
+its free parameters, or no rule decides it — and what is output is the **simplest equivalent statement**, for one free parameter its solution set
 written out.  A relation between closed elements of ℚ[i] needs no simplifier: it is decided by evaluation (§11).  A relation that
-involves ℝ[i] ∖ ℚ[i] (series, `exp`, π …) or an unknown is decided by logic, from the definitions.  There is no `reduce`: evaluating a
+involves ℝ[i] ∖ ℚ[i] (series, `exp`, π …) or a free parameter is decided by logic, from the definitions.  There is no `reduce`: evaluating a
 relation already simplifies it, so the operator was removed from the language (a program that writes it is rejected with *undeclared
 symbol reduce*).
 
@@ -245,28 +262,44 @@ and for √7 < x < 3.)  The same program prints in spec and in bin notation (`--
 the notation it is printed in.  The full account is [`docs/predicates.md`](docs/predicates.md); the engine is described in
 [`docs/lib-solve.md`](docs/lib-solve.md); the rules for relations between closed real numbers are [`docs/prove.md`](docs/prove.md).
 
-### 13.1 Unknowns, statements, simplest forms
+### 13.1 Free parameters, statements, simplest forms
 
-* **Unknowns.**  A symbol that is declared and never defined is an *unknown*, and its class is its domain: `x in \RR` (no `:=`) declares
-  x an unknown real.  The domains are ℂ (`\CC`, `\R`), ℝ (`\RR`), ℚ(i) (`\Q`), ℚ (`\QQ`), ℤ[i] (`\Z`), ℤ (`\ZZ`), ℕ (`\NN`).  An unknown has
-  no value: a definition may mention it, but evaluating it as a number is a run-time error.
-* **Statements** are the values of predicates, the class `Prop` (spec `Ω`).  A relation (`==  !=  lt  leq  gt  geq`) with an unknown on either side, or between
+* **Every declaration has a definition.**  `x in \RR := sym "x"` makes x a *free parameter* of the project, an arbitrary real number: `sym` turns the string
+  into a formal name (class `Param`), and the name ascribed to its domain is the symbol x.  It occupies the name.  `[{(sym "x") in \RR, …}] φ` declares x
+  for the statement φ alone.  `x in \RR := unknown "x"` is a *placeholder*: the program compiles, and demanding x ends the run with `x unknown`.  A
+  bare `x in \RR` is an error.  The rules are in [`docs/predicates.md`](docs/predicates.md) §2.
+* **Domains.**  ℂ (`\CC`, `\R`), ℝ (`\RR`), ℚ(i) (`\Q`), ℚ (`\QQ`), ℤ[i] (`\Z`), ℤ (`\ZZ`), ℕ (`\NN`), and the universal domain `Code` (the raw codes, read in base i−1),
+  which an embedded declaration has when it states none.  A free parameter has no value: a definition may mention it, but demanding it as a number is an error.
+* **Statements** are the values of predicates, the class `Prop` (spec `Ω`).  A relation (`==  /=  <  <=  >  >=`) with a free parameter on either side, or between
   elements of ℝ[i], has class `Prop`; `and or not implies iff` with a `Prop` operand combine into one statement (simplified together).
   A relation between closed ℚ[i] values stays a `Bool`, evaluated.  `Bool` ⊆ `Prop` through a canonical coercion (`prop`); where a
   `Bool` is required a statement becomes one by `decide` (true → ⊤, false → ⊥, anything else → undetermined).
-* **Simplest forms.**  One unknown and polynomial relations with ℚ[i] coefficients: the *solution set*.  Over ℂ, ℚ(i), ℤ[i]: `x == a or
-  x == b …` (sorted by (Re, Im)); over ℝ and ℚ: a union of points and intervals (`x lt a`, `a lt x and x lt b`, merged); over ℤ and
-  ℕ: integer bounds (`-3 leq n and n leq 3`).  Roots are written exactly: a numeral in ℚ(i), `u + v*sqrt(d)` for a quadratic factor,
-  `root(p, k)` — the k-th real root of the irreducible factor p, a coefficient list — for higher degrees.  Several unknowns: linear
-  systems are solved by elimination, sums of squares decided (`x^2 + y^2 + 1 gt 0` is `true`, `x^2 + y^2 == 0` is `x == 0 and y == 0`),
-  a complex unknown under `conj` is split into real and imaginary parts (`z*conj(z) + 1 == 0` is `false`); what remains is left as a
-  relation `P rel c` in a normal form.  Connectives are flattened and absorbed (`not (x == a)` is `x != a`).
+* **Simplest forms.**  One free parameter and polynomial relations with ℚ[i] coefficients: the *solution set*.  Over ℂ, ℚ(i), ℤ[i]: `x == a or
+  x == b …` (sorted by (Re, Im)); over ℝ and ℚ: a union of points and intervals (`x < a`, `a < x and x < b`, merged); over ℤ and
+  ℕ: integer bounds (`-3 <= n and n <= 3`).  Roots are written exactly: a numeral in ℚ(i), `u + v*sqrt(d)` for a quadratic factor,
+  `root(p, k)` — the k-th real root of the irreducible factor p, a coefficient list — for higher degrees.  Several free parameters: linear
+  systems are solved by elimination, sums of squares decided (`x^2 + y^2 + 1 > 0` is `true`, `x^2 + y^2 == 0` is `x == 0 and y == 0`),
+  a complex free parameter under `conj` is split into real and imaginary parts (`z*conj(z) + 1 == 0` is `false`); what remains is left as a
+  relation `P rel c` in a normal form.  Connectives are flattened and absorbed (`not (x == a)` is `x /= a`).
+
+* **Sets.**  A set over a number class is given by a statement about its elements: `{x in D | φ}`, a value of the class `Cls(D)`; `{a, b, …}` is written out.  Evaluating
+  a set simplifies its statement, so the solution set of an equation *is* its solution: `{x in \RR | x^2 == 6}` prints `{-sqrt(6), sqrt(6)}`, and
+  `{n in \ZZ | n^2 < 10}` prints `{n in \ZZ | -3 <= n and n <= 3}`.  `member(a, S)` is the statement of S with a for x; `union`, `inter`, `setminus` and `compl` are
+  *or*, *and*, *and not* and *not* of memberships.  Sets are passed to functions and returned by them (`Root(c) in \QQ -> Cls(\RR) := {u in \RR | u^2 == c}`).  The
+  program [`examples/sets.hum.imo`](examples/sets.hum.imo) shows them; the rules are in [`docs/predicates.md`](docs/predicates.md) §7.
+
+* **Quantifiers.**  `forall x in S . φ` and `exists x in S . φ` are statements.  Over ℝ, ℂ and the other number sets they are decided by eliminating x where the
+  relations are polynomial (`forall x in \RR . x^2 - 2*x + 1 >= 0` is `true`, `exists x in \RR . x^2 == y` depends on y and stays a statement).  Over any other set, or where no
+  rule applies, a search with a budget decides what it can: `exists k in \NN within 500 . φ` is `true` when it meets a witness, and undetermined when it does not.
+
+* **Equality of sets.**  `S == T` and `S <= T` compare two sets by their elements, however they were written: `{1, 2} == {2, 1}` is `true`, and so is
+  `{x in \RR | x^2 < 1} <= {x in \RR | x < 2}`.
 
 ### 13.2 How it works
 
 ```mermaid
 flowchart LR
-    S["a statement φ<br/>(a relation with unknowns,<br/>or on ℝ[i])"] -- "class checker" --> Q["quotation:<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
+    S["a statement φ<br/>(a relation with free parameters,<br/>or on ℝ[i])"] -- "checker" --> Q["quotation:<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
     Q --> R["simplify′ ε⌜⌝ ⌜φ⌝<br/>(lib/solve.imo, in the language)"]
     R --> E["expand · polynomials · factor over ℚ ·<br/>isolate roots · exact signs · cells ·<br/>combine (∧ ∨ ¬)"]
     E --> A["the simplest form, a code"]
@@ -276,7 +309,7 @@ flowchart LR
 A term is quoted as **data made of numbers**: five constructors (a value, a symbol, an application, a λ, a bound variable), and a
 symbol is named by its **doc 1 code** read as a base-(i−1) numeral — `⊕` is the number whose digits are its `.B.` code.  The
 compiler only spells: a statement φ becomes `(simplify′ ε⌜⌝ ⌜φ⌝)`, where `ε⌜⌝` is one table of `(code, ⌜definition⌝)` for the symbols the
-statement mentions (an unknown's entry is `⌜𝔲 k⌝`, k its domain).  Everything after that — expansion, terms as multivariate polynomials,
+statement mentions (a free parameter's entry is `⌜𝔲 k⌝`, k its domain).  Everything after that — expansion, terms as multivariate polynomials,
 factorisation over ℚ, isolation of the real roots by Sturm sequences, exact signs of the other polynomials at the roots, the cells of
 the line, merging — is `lib/solve.imo`, written in the language on top of `lib/poly.imo`; the host only reads digits back.  The printer
 spells a code in the human notation (reverse doc 2, precedences) and, for spec and bin, reads that text again in the program's context.
@@ -292,9 +325,9 @@ spells a code in the human notation (reverse doc 2, precedences) and, for spec a
 | roots | exact roots in ℚ(i); (√c)² = c; √a·√b = √(ab) for a, b ≥ 0 | properties of the principal root |
 | certified discs | a series whose ratio tends to \|L\| < 1 lies in a disc around its partial sum, of radius from the ratio test; discs are added and multiplied (ball arithmetic, rounded outward) | the ratio test |
 | decision | x = y is **proved** when the normal form of x − y is 0, **refuted** when a disc of x − y excludes 0; x < y likewise from a disc of y − x | the rules above |
-| logic | three values false < undetermined < true; `and` = min, `or` = max, `not` reverses | Kleene's strong three-valued logic: a decided answer never depends on an undecided part |
+| logic | three answers, false < undetermined < true; `and` = min, `or` = max, `not` reverses | Kleene's strong three-valued logic: a decided answer never depends on an undecided part |
 
-For a statement with unknowns the rules above are applied to the closed part, and the unknowns are handled by the algebra of
+For a statement with free parameters the rules above are applied to the closed part, and the free parameters are handled by the algebra of
 §13.1: factorisation of the polynomial relations over ℚ (`polyfactor`: square-free decomposition, Zassenhaus with Hensel lifting),
 **exact isolation** of the real roots (Sturm sequences, bisection), **exact signs** of every other polynomial at each root (a root of
 the gcd with the square-free part, or a bisection until the sign is certain), the sign on each cell between roots by its own
@@ -302,10 +335,10 @@ evaluation, and the integer domains by floor and ceiling of the real solution.  
 
 ### 13.4 True, false — or undetermined, never a guess
 
-The value of a predicate is **true** (proved), **false** (refuted) or **undetermined**.  For a relation between closed elements of ℝ[i]
+The answer to a statement is **true** (proved), **false** (refuted) or **undetermined**, and `Verdict` is the set of these three.  For a relation between closed elements of ℝ[i]
 the third value is what is left when no rule decides it; as a truth value it is `⍰`, which absorbs whatever it is applied to, so an `if`
 on it is undetermined too, and the printer reports it instead of printing true or false (`i1.py` exits with status 1).  For example
-`sqrt(8) == 2 * sqrt(2)` is true but undetermined today: no rule extracts square factors yet.  A statement about unknowns that is
+`sqrt(8) == 2 * sqrt(2)` is true but undetermined today: no rule extracts square factors yet.  A statement about free parameters that is
 neither a tautology nor a contradiction is undetermined as well, but it is not left blank: its value is its simplest form (the solution
 set), and only `decide` — the conversion to a `Bool` — turns it into `⍰`.
 
@@ -330,13 +363,14 @@ number 1 or 0 (`1 + true` is `2`).  Inside the prover, *and* and *or* are litera
 
 ### 13.6 Limits
 
-* **Unknowns.**  The solution set is written out for one unknown and for the cases of §13.1 with several; a general system of
-  polynomial relations in several unknowns is left as a relation `P rel c` (no Gröbner-based elimination in the simplifier; the
+* **Free parameters.**  The solution set is written out for one free parameter and for the cases of §13.1 with several; a general system of
+  polynomial relations in several free parameters is left as a relation `P rel c` (no Gröbner-based elimination in the simplifier; the
   Gröbner machinery of `lib/ring.imo` is a library, see §14).  Non-real roots of an irreducible factor of degree ≥ 3 are not written
-  out: the factor's equation `p(x) == 0` stays.  Relations that are not polynomial in the unknown (`exp(x) == 1`, `sin(x) lt x`) stay.
+  out: the factor's equation `p(x) == 0` stays.  Relations that are not polynomial in the free parameter (`exp(x) == 1`, `sin(x) < x`) stay.
+* **Sets.**  No set-builder with several names; a search in a set without a modulus can prove that an element exists, but not that none does.
 * **Closed relations.**  Atoms that are not series with a rational ratio, roots or exponentials (`tan`, pointwise `÷ᴿ`, user streams
   built with `iterate`, derivatives, integrals) take part in the ring normal form but have no error bound, so a relation that needs their
   value is undetermined.  `log 2 + log 3 == log 6` is undetermined: the log rule is the next one to write.
-* There is no general induction over user-defined recursive streams and no quantifier over ℕ inside a statement yet.
+* There is no general induction: a statement about all natural numbers is decided when it is linear or polynomial in the cases above, and is otherwise left as it is.
 * Pymo is slow: a statement of the kinds above takes a fraction of a second to a few seconds (the program above
   prints in a few seconds), a certified separation of closed reals a few seconds, and an undetermined answer can take most of a minute.

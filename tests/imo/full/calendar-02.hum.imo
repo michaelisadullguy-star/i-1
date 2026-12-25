@@ -17,7 +17,7 @@ checkvalues in List(Bool) := [eqlist((euj in Pair(\ZZ, Pair(\ZZ, \ZZ)) |-> (evj 
   ((datediff(1936, 1, 2, 1904, 7, 24)) == (-11484)),
   (((fst(adddays(1936, 1, 2, 895))) == (fst(pair(1938, pair(6, 15))))) and (((fst(snd(adddays(1936, 1, 2, 895)))) == (fst(snd(pair(1938, pair(6, 15)))))) and ((snd(snd(adddays(1936, 1, 2, 895)))) == (snd(snd(pair(1938, pair(6, 15)))))))),
   ((isodate(1936, 1, 2)) == ("1936-01-02")),
-  eqlist((euaa in Pair(\ZZ, Pair(\ZZ, \ZZ)) |-> (evaa in Pair(\ZZ, Pair(\ZZ, \ZZ)) |-> (((fst(euaa)) == (fst(evaa))) and (((fst(snd(euaa))) == (fst(snd(evaa)))) and ((snd(snd(euaa))) == (snd(snd(evaa)))))))), parseisodate("1936-01-02"), [pair(1936, pair(1, 2))]),
+  eqlist((euak in Pair(\ZZ, Pair(\ZZ, \ZZ)) |-> (evak in Pair(\ZZ, Pair(\ZZ, \ZZ)) |-> (((fst(euak)) == (fst(evak))) and (((fst(snd(euak))) == (fst(snd(evak)))) and ((snd(snd(euak))) == (snd(snd(evak)))))))), parseisodate("1936-01-02"), [pair(1936, pair(1, 2))]),
   ((monthname(1)) == ("January")),
   ((dayname(3)) == ("Thursday")),
   ((isleap(381)) iff (false)),

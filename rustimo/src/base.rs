@@ -1,27 +1,35 @@
 //! base.rs -- reference arithmetic of the base b = i-1 with digits {0,1}, and small host helpers.
 //!
-//! Port of haskimo/src/I1/Base.hs (itself a port of pymo/base_b.py): `val_digits`, `to_digits`, `numeral`, and the few Python
+//! Counterpart of pymo/base_b.py: `val_digits`, `to_digits`, `numeral`, and the few Python
 //! behaviours the rest of the implementation must reproduce exactly (repr of a string, "%.12g" of a float).  The isomorphism
 //! "digit string <-> Gaussian integer" is the only arithmetic the host ever does on language values.
 use crate::bigint::Int;
 use std::io::Read;
 
 // ---------------------------------------------------------------- errors of the host
-/// The kinds of error that stop a computation: a syntax error in a source text, the value of an unknown was needed, a value cannot
-/// be printed, and an error of the evaluator (a value that is not a function was applied, a loop).  Class errors are not errors of
+/// The kinds of error that stop a computation: a syntax error in a source text, the value of a free parameter was demanded, a
+/// placeholder was demanded (the text is the whole diagnostic:  x unknown), a value cannot be printed, and an error of the evaluator (a value that is not a function was applied, a loop).  Class errors are not errors of
 /// this kind: the class checker returns them as values.
 #[derive(Clone, Debug)]
 pub enum Err {
     Parse(String),
-    Unknown(String),
+    Demand(String),
+    Placeholder(String),
     Print(String),
     Eval(String),
+    /// a guard, a cast or an assertion refused a value (the result err of docs/spec Definition 7.2): the exact reason
+    Refused(String),
+    /// the undefined value (⊥ of Definition 7.2): no value, no failure
+    Undefined,
+    /// the run was stopped by a resource bound (Definition 10.10)
+    Halted(String),
 }
 
 impl Err {
     pub fn text(&self) -> &str {
         match self {
-            Err::Parse(m) | Err::Unknown(m) | Err::Print(m) | Err::Eval(m) => m,
+            Err::Parse(m) | Err::Demand(m) | Err::Placeholder(m) | Err::Print(m) | Err::Eval(m) | Err::Refused(m) | Err::Halted(m) => m,
+            Err::Undefined => "undefined: a mapping was applied outside its domain",
         }
     }
 }
@@ -220,7 +228,7 @@ pub fn basename(p: &str) -> &str {
 }
 
 /// read a whole file as UTF-8 (the language's source files are UTF-8, whatever the locale).  A file that is not valid UTF-8 is an
-/// error (`InvalidData`), as in Pymo and Haskimo: the bytes are never replaced by U+FFFD behind the author's back.
+/// error (`InvalidData`), as in Pymo: the bytes are never replaced by U+FFFD behind the author's back.
 pub fn read_utf8(path: &str) -> std::io::Result<String> {
     let mut bytes = vec![];
     std::fs::File::open(path)?.read_to_end(&mut bytes)?;
@@ -229,7 +237,7 @@ pub fn read_utf8(path: &str) -> std::io::Result<String> {
         let b = e.as_bytes()[at];
         std::io::Error::new(
             std::io::ErrorKind::InvalidData,
-            format!("cannot decode byte sequence starting from {} (position {})", b, at),
+            format!("the file is not a text in UTF-8: byte {} (counted from 0) is {}", at, b),
         )
     })
 }

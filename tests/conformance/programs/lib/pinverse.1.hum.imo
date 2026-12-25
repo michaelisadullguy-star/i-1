@@ -1,1 +1,1 @@
-main in List(\NN) := pinverse([12, 5, 7])
+main in List(\NN) := pinverse([2, 0, 1])

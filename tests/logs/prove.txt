@@ -20,15 +20,15 @@ PASS  certified discs decide <: pi gt 3  →  true
 PASS  certified discs decide < (Archimedes): pi lt 22 / 7  →  true 
 PASS  the modulus of √ decides <: sqrt(2) lt 1.414  →  false 
 PASS  discs of products: pi * pi == 10  →  false 
-PASS  connectives: and = min, not, !=: (pi != e) and (e lt pi)  →  true 
+PASS  connectives: and = min, not, /=: (pi /= e) and (e lt pi)  →  true 
 PASS  or = max over a decided and an evaluated relation: pi + 0 == pi or 1 gt 2  →  true 
 PASS  implies: not (pi == e) implies (e lt 3)  →  true 
 PASS  an unknown x: x + x = 2x holds for every x: twice(pi)  →  true 
 PASS  an unknown x: x = x + 1 is refuted for every x (the difference is the constant −1): shifted(e)  →  false 
 PASS  undetermined, not guessed: sqrt(8) == 2 * sqrt(2)  (true, but no rule extracts square factors yet) 
 PASS  running a program whose main is undetermined reports it (exit code 1), it does not print true or false error: undetermined: this truth value is neither proved nor refuted — a statemen 
-PASS  examples/prove.bin.imo (only 1 0 . space ( ) newline) with lib/prelude.bin.imo decides exactly as examples/prove.hum.imo (21725 characters) 
+PASS  examples/prove.bin.imo (only 1 0 . space ( ) newline) with lib/prelude.bin.imo decides exactly as examples/prove.hum.imo (21746 characters) 
 PASS  the expected answers of the numeric cases agree with floating point 
 PASS  one system: ⊤/⊥ are 1/0 (iverson), or = max = + on truth values, and = min = ×, supp(m + n) = supp m or supp n, union = or of the tests = + on sets — 59 laws evaluated in the language [] 
 
-32/32 passed  (47.9s)
+32/32 passed  (83.1s)

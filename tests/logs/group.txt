@@ -52,14 +52,14 @@ PASS  dihedralgroup(0) = [[]]
 PASS  dihedralgroup(3) = S₃ 
 PASS  altgroup(5): 60 elements 
 PASS  regular: ℤ/4 listed as 3, 1, 0, 2 
-PASS  regular: a non-associative operation gives [] 
-PASS  regular: a product outside the list gives [] 
+PASS  regular: a non-associative operation is an error 
+PASS  regular: a product outside the list is an error 
 PASS  regular on ℤ[i]: the units {1, i, −1, −i} under · 
 PASS  regular on the Cayley–Dickson tower: 1, −1, j, −j, k, −k, i, −i under ⊠𝔻 
 PASS  regular on matrices: rotations by quarter turns under mmul 
 PASS  regular on permutations under pcompose 
 PASS  regular: {1, 1/2, 2, −1} is not closed under · 
-PASS  regular([]) = [] 
+PASS  regular([]) is an error 
 PASS  grouporder(S₄) = 24 
 PASS  grouporder counts distinct elements 
 PASS  grouporder([]) = 0 
@@ -88,16 +88,16 @@ PASS  isnormal (n6)
 PASS  leftcosets of ⟨(0 1)⟩ in S₃ 
 PASS  rightcosets of ⟨(0 1)⟩ in S₃ (different from the left ones) 
 PASS  leftcosets of V₄ in S₄: 6 cosets 
-PASS  leftcosets of a non-subgroup: [] 
+PASS  leftcosets of a non-subgroup is an error 
 PASS  rightcosets of S₃ (fixing 0) in S₄ 
 PASS  index(V₄, S₄) = 6 
 PASS  index(A₄, S₄) = 2 
-PASS  index of a non-subgroup is 0 
+PASS  index of a non-subgroup is an error 
 PASS  index of the trivial subgroup = |Q₈|, padded degrees 
 PASS  conjclasses(S₄): 5 classes 
 PASS  conjclasses(D₄) 
 PASS  conjclasses(Q₈) 
-PASS  conjclasses([]) = [] 
+PASS  conjclasses([]) is an error 
 PASS  center(D₄) 
 PASS  center(S₃) is trivial 
 PASS  center(Q₈) = {±1} 
@@ -113,7 +113,7 @@ PASS  commutatorsubgroup(D₄)
 PASS  commutatorsubgroup(Q₈) = {±1} 
 PASS  commutatorsubgroup(A₄) = V₄ 
 PASS  commutatorsubgroup(V₄) is trivial 
-PASS  commutatorsubgroup of a non-group: [] 
+PASS  commutatorsubgroup of a non-group is an error 
 PASS  issolvable(S₄) 
 PASS  issolvable(A₅) is false (A₅ is perfect) 
 PASS  issolvable of the trivial group 
@@ -131,12 +131,12 @@ PASS  iscyclic(Q₈) is false
 PASS  elementorders(S₄) 
 PASS  elementorders(Q₈) 
 PASS  elementorders of the trivial group 
-PASS  elementorders of a non-group: [] 
+PASS  elementorders of a non-group is an error 
 PASS  elementorders(C₂ × Q₈) 
 PASS  exponent(S₄) = 12 
 PASS  exponent(Q₈) = 4 
 PASS  exponent of the trivial group 
-PASS  exponent of a non-group: 0 
+PASS  exponent of a non-group is an error 
 PASS  exponent(C₂ × C₃) = 6 
 PASS  orbit of a point under a group 
 PASS  orbit of a fixed point 
@@ -154,12 +154,12 @@ PASS  burnside = number of orbits
 PASS  burnside(D₄) = 1 
 PASS  burnside of the trivial group on 0 points 
 PASS  burnside of the identity on 3 points 
-PASS  burnside of a non-group: 0 
+PASS  burnside of a non-group is an error 
 PASS  burnside(C₆ × V₄) on 10 points 
 PASS  cayleytable(S₃) 
 PASS  cayleytable(Q₈) 
-PASS  cayleytable of a non-group (no identity): [] 
-PASS  cayleytable of a non-permutation: [] 
+PASS  cayleytable of a non-group (no identity) is an error 
+PASS  cayleytable of a non-permutation is an error 
 PASS  cayleytable of the trivial group 
 PASS  directproduct(C₂, C₃) on 5 points 
 PASS  directproduct with the trivial group on 0 points 
@@ -168,12 +168,12 @@ PASS  directproduct with [] is []
 PASS  sylow(S₄, 2): a subgroup of order 8 [[0, 1, 2, 3], [0, 1, 3, 2], [1, 0, 2, 3], [1, 0, 3, 2], [2, 3, 0, 1], [2, 3, 1, 0], [3, 2, 0, 1], [3, 2, 1, 0]] 
 PASS  sylow(S₄, 3): a subgroup of order 3 [[0, 1, 2, 3], [0, 2, 3, 1], [0, 3, 1, 2]] 
 PASS  sylow(S₄, 5): 5 ∤ 24, the trivial subgroup 
-PASS  sylow(S₄, 4): 4 is not a prime, trivial 
-PASS  sylow(S₄, 1): trivial 
+PASS  sylow(S₄, 4) is an error: 4 is not a prime 
+PASS  sylow(S₄, 1) is an error 
 PASS  sylow(C₇ ⋊ C₃, 3): order 3 
 PASS  sylow(Q₈, 2) = Q₈ 
 PASS  sylow with a huge prime: trivial 
-PASS  sylow of a non-group: [] 
+PASS  sylow of a non-group is an error 
 PASS  sylow(S₃ × C₄, 2): order 8 
 PASS  subgroups(S₄: 30 subgroups) 
 PASS  subgroups(Q₈: 6 subgroups) 
@@ -181,7 +181,7 @@ PASS  subgroups(C₂³: 16 subgroups)
 PASS  subgroups(S₃: 6 subgroups) 
 PASS  subgroups(C₆: 4 subgroups) 
 PASS  subgroups of the trivial group 
-PASS  subgroups of a non-group: [] 
+PASS  subgroups of a non-group is an error 
 PASS  sameinvariants(C₄ ⋊ C₄, C₂ × Q₈): the invariants agree 
 PASS  sameinvariants(D₄, Q₈) is false (element orders differ) 
 PASS  sameinvariants(S₃, C₆) is false 
@@ -213,11 +213,11 @@ PASS  abelianinvariants(C₂ × Q₈)
 PASS  abelianinvariants(D₄) 
 PASS  abelianinvariants(C₂ × C₄ × C₆) 
 PASS  abelianinvariants of the trivial group: [] 
-PASS  abelianinvariants of a non-group: [] 
+PASS  abelianinvariants of a non-group is an error 
 PASS  colorings(S₄, 3) = 15 
 PASS  colorings(C₄, 2) 
 PASS  colorings(D₄, 3) 
-PASS  colorings of a non-group: 0 
+PASS  colorings of a non-group is an error 
 PASS  colorings with 0 colours 
 PASS  colorings(V₄, 5) 
 PASS  necklaces(6, 2) = 14 
@@ -239,4 +239,4 @@ PASS  semidirect(1, 3, 0)
 PASS  semidirect(3, 2, 1) 
 PASS  semidirect(3, 2, 2) ≅ S₃ (python brute force) 
 
-240/240 passed  (22.1s)
+240/240 passed  (32.1s)

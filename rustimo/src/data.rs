@@ -1,5 +1,5 @@
 //! data.rs -- the system files of the language, embedded at build time (lib/*.imo, docs/doc1.sbl, docs/doc2.sbl), so that
-//! rustimo is one relocatable file that carries the same prelude as Pymo reads from lib/ and Haskimo embeds.
+//! rustimo is one relocatable file that carries the prelude that Pymo reads from lib/.
 
 pub const DOC1: &str = include_str!("../../docs/doc1.sbl");
 pub const DOC2: &str = include_str!("../../docs/doc2.sbl");

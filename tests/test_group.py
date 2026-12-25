@@ -458,7 +458,8 @@ def main():
         return cache[n]
     T = lambda G: sorted(tuple(g) for g in G)                         # a decoded group as sorted tuples
     def chk(label, name, want):
-        got = V(name); ok = got == want
+        if isinstance(want, str): got = failure(lambda: V(name)); ok = got is not None and want in got       # outside the bounds: the exact error
+        else: got = V(name); ok = got == want
         rep(f"{label}", ok, '' if ok else f"got {got!r}, want {want!r}")
 
     S3, S4 = sorted(itertools.permutations(range(3))), sorted(itertools.permutations(range(4)))
@@ -524,8 +525,8 @@ def main():
     chk("altgroup(5): 60 elements", 'g14', lst(A5))
     # ---- Cayley's theorem
     chk("regular: ℤ/4 listed as 3, 1, 0, 2", 'r1', lst(regular([3, 1, 0, 2], lambda x, y: (x + y) % 4)))
-    chk("regular: a non-associative operation gives []", 'r2', [])
-    chk("regular: a product outside the list gives []", 'r3', [])
+    chk("regular: a non-associative operation is an error", 'r2', "the elements form no group with this operation")
+    chk("regular: a product outside the list is an error", 'r3', "the elements form no group with this operation")
     chk("regular on ℤ[i]: the units {1, i, −1, −i} under ·", 'r4', lst(regular([1, 1j, -1, -1j], lambda x, y: x * y)))
     order8 = [units[0], units[1], units[4], units[5], units[6], units[7], units[2], units[3]]
     chk("regular on the Cayley–Dickson tower: 1, −1, j, −j, k, −k, i, −i under ⊠𝔻", 'r5', lst(regular(order8, qmul)))
@@ -534,8 +535,8 @@ def main():
     chk("regular on matrices: rotations by quarter turns under mmul", 'r6', lst(regular(mats, mmul)))
     chk("regular on permutations under pcompose", 'r7', lst(regular(S3, comp)))
     from fractions import Fraction as F
-    chk("regular: {1, 1/2, 2, −1} is not closed under ·", 'r8', [])
-    chk("regular([]) = []", 'r9', [])
+    chk("regular: {1, 1/2, 2, −1} is not closed under ·", 'r8', "the elements form no group with this operation")
+    chk("regular([]) is an error", 'r9', "the elements form no group with this operation")
     # ---- predicates on groups
     chk("grouporder(S₄) = 24", 'o1', 24); chk("grouporder counts distinct elements", 'o2', 2); chk("grouporder([]) = 0", 'o3', 0)
     for n_, G_ in [('i1', S4), ('i2', []), ('i3', [()]), ('i4', [(1, 0)]), ('i5', [(0, 0), (0, 1)]), ('i6', [(0, 1, 2), (1, 2, 0)]),
@@ -552,14 +553,14 @@ def main():
     chk("leftcosets of ⟨(0 1)⟩ in S₃", 'k1', [lst(c) for c in lcosets(H, S3)])
     chk("rightcosets of ⟨(0 1)⟩ in S₃ (different from the left ones)", 'k2', [lst(c) for c in rcosets(H, S3)])
     chk("leftcosets of V₄ in S₄: 6 cosets", 'k3', [lst(c) for c in lcosets(V4, S4)])
-    chk("leftcosets of a non-subgroup: []", 'k4', [])
+    chk("leftcosets of a non-subgroup is an error", 'k4', "the first list is no subgroup of the group")
     K = closure([(0, 2, 1, 3), (0, 2, 3, 1)])
     chk("rightcosets of S₃ (fixing 0) in S₄", 'k5', [lst(c) for c in rcosets(K, S4)])
-    chk("index(V₄, S₄) = 6", 'k6', 6); chk("index(A₄, S₄) = 2", 'k7', 2); chk("index of a non-subgroup is 0", 'k8', 0)
+    chk("index(V₄, S₄) = 6", 'k6', 6); chk("index(A₄, S₄) = 2", 'k7', 2); chk("index of a non-subgroup is an error", 'k8', "the first list is no subgroup of the group")
     chk("index of the trivial subgroup = |Q₈|, padded degrees", 'k9', 8)
     chk("conjclasses(S₄): 5 classes", 'c1', [lst(c) for c in conjclasses(S4)])
     chk("conjclasses(D₄)", 'c2', [lst(c) for c in conjclasses(D4)])
-    chk("conjclasses(Q₈)", 'c3', [lst(c) for c in conjclasses(Q8)]); chk("conjclasses([]) = []", 'c4', [])
+    chk("conjclasses(Q₈)", 'c3', [lst(c) for c in conjclasses(Q8)]); chk("conjclasses([]) is an error", 'c4', "the empty list is no group")
     chk("center(D₄)", 'z1', lst(center(D4))); chk("center(S₃) is trivial", 'z2', [[0, 1, 2]])
     chk("center(Q₈) = {±1}", 'z3', lst(center(Q8))); chk("center(V₄) = V₄", 'z4', lst(V4))
     chk("centralizer of (0 1) in S₄", 'z5', lst(centralizer((1, 0, 2, 3), S4)))
@@ -570,7 +571,7 @@ def main():
     chk("normalizer of ⟨(0 1 2)⟩ in S₄", 'z10', lst(normalizer(closure([(1, 2, 0, 3)]), S4)))
     chk("commutatorsubgroup(S₄) = A₄", 'd1', lst(A4)); chk("commutatorsubgroup(D₄)", 'd2', lst(derived(D4)))
     chk("commutatorsubgroup(Q₈) = {±1}", 'd3', lst(derived(Q8))); chk("commutatorsubgroup(A₄) = V₄", 'd5', lst(V4))
-    chk("commutatorsubgroup(V₄) is trivial", 'd6', [[0, 1, 2, 3]]); chk("commutatorsubgroup of a non-group: []", 'd7', [])
+    chk("commutatorsubgroup(V₄) is trivial", 'd6', [[0, 1, 2, 3]]); chk("commutatorsubgroup of a non-group is an error", 'd7', "the list of permutations is no group")
     chk("issolvable(S₄)", 'v1', True); chk("issolvable(A₅) is false (A₅ is perfect)", 'v2', solvable(A5))
     chk("issolvable of the trivial group", 'v3', True); chk("issolvable of a non-group: false", 'v4b', False)
     chk("issolvable(C₇ ⋊ C₃)", 'v5', solvable(semidirect(7, 3, 2)))
@@ -579,10 +580,10 @@ def main():
     chk("iscyclic(C₆)", 'y1', True); chk("iscyclic(C₂ × C₃)", 'y2', True); chk("iscyclic(V₄) is false", 'y3', False)
     chk("iscyclic of the trivial group", 'y4', True); chk("iscyclic(Q₈) is false", 'y5', False)
     chk("elementorders(S₄)", 'e1', eorders(S4)); chk("elementorders(Q₈)", 'e2', eorders(Q8))
-    chk("elementorders of the trivial group", 'e3', [(1, 1)]); chk("elementorders of a non-group: []", 'e4', [])
+    chk("elementorders of the trivial group", 'e3', [(1, 1)]); chk("elementorders of a non-group is an error", 'e4', "the list of permutations is no group")
     chk("elementorders(C₂ × Q₈)", 'e5', eorders(C2Q8))
     chk("exponent(S₄) = 12", 'x1', exponent(S4)); chk("exponent(Q₈) = 4", 'x2', 4); chk("exponent of the trivial group", 'x3', 1)
-    chk("exponent of a non-group: 0", 'x4', 0); chk("exponent(C₂ × C₃) = 6", 'x5', 6)
+    chk("exponent of a non-group is an error", 'x4', "the empty list is no group"); chk("exponent(C₂ × C₃) = 6", 'x5', 6)
     # ---- actions
     G5 = closure([(1, 0, 2, 3, 4), (0, 1, 3, 4, 2)])
     chk("orbit of a point under a group", 't1', [2, 3, 4]); chk("orbit of a fixed point", 't2', [3])
@@ -596,10 +597,10 @@ def main():
     chk("stabilizer of a vertex in D₄", 'w3', lst([g for g in D4 if g[1] == 1]))
     chk("burnside = number of orbits", 'w4', len(orbits(G5, 5))); chk("burnside(D₄) = 1", 'w5', 1)
     chk("burnside of the trivial group on 0 points", 'w6', 0); chk("burnside of the identity on 3 points", 'w7', 3)
-    chk("burnside of a non-group: 0", 'w8', 0)
+    chk("burnside of a non-group is an error", 'w8', "the list of permutations is no group")
     C6V4 = dprod(sorted(C6), V4); chk("burnside(C₆ × V₄) on 10 points", 'w9', len(orbits(C6V4, 10)))
     chk("cayleytable(S₃)", 'ct1', cayley(S3)); chk("cayleytable(Q₈)", 'ct2', cayley(Q8))
-    chk("cayleytable of a non-group (no identity): []", 'ct3', []); chk("cayleytable of a non-permutation: []", 'ct4', [])
+    chk("cayleytable of a non-group (no identity) is an error", 'ct3', "the list of permutations is no group"); chk("cayleytable of a non-permutation is an error", 'ct4', "[0, 0] is no permutation")
     chk("cayleytable of the trivial group", 'ct5', [[0]])
     chk("directproduct(C₂, C₃) on 5 points", 'dp1', lst(dprod(rot(2), sorted(rot(3)))))
     chk("directproduct with the trivial group on 0 points", 'dp2', lst(V4))
@@ -609,17 +610,17 @@ def main():
     rep("sylow(S₄, 2): a subgroup of order 8", is_sylow('sy1', S4, 2), str(V('sy1')))
     rep("sylow(S₄, 3): a subgroup of order 3", is_sylow('sy2', S4, 3), str(V('sy2')))
     chk("sylow(S₄, 5): 5 ∤ 24, the trivial subgroup", 'sy3', [[0, 1, 2, 3]])
-    chk("sylow(S₄, 4): 4 is not a prime, trivial", 'sy4', [[0, 1, 2, 3]]); chk("sylow(S₄, 1): trivial", 'sy5', [[0, 1, 2, 3]])
+    chk("sylow(S₄, 4) is an error: 4 is not a prime", 'sy4', "and 4 is none"); chk("sylow(S₄, 1) is an error", 'sy5', "and 1 is none")
     rep("sylow(C₇ ⋊ C₃, 3): order 3", is_sylow('sy6', semidirect(7, 3, 2), 3))
     chk("sylow(Q₈, 2) = Q₈", 'sy7', lst(Q8)); chk("sylow with a huge prime: trivial", 'sy8', [[0, 1, 2]])
-    chk("sylow of a non-group: []", 'sy9', [])
+    chk("sylow of a non-group is an error", 'sy9', "the list of permutations is no group")
     S3C4 = dprod(S3, sorted(rot(4))); rep("sylow(S₃ × C₄, 2): order 8", is_sylow('sy10', S3C4, 2))
     # ---- all subgroups (python: closures of all generator triples)
     for n_, G_, lab in [('sg1', S4, "S₄: 30 subgroups"), ('sg2', Q8, "Q₈: 6 subgroups"), ('sg3', dprod(V4, rot(2)), "C₂³: 16 subgroups"),
                         ('sg4', S3, "S₃: 6 subgroups"), ('sg7', sorted(C6), "C₆: 4 subgroups")]:
         want = [lst(s) for s in subgroups_brute(G_)]
         chk(f"subgroups({lab})", n_, want)
-    chk("subgroups of the trivial group", 'sg5', [[[]]]); chk("subgroups of a non-group: []", 'sg6', [])
+    chk("subgroups of the trivial group", 'sg5', [[[]]]); chk("subgroups of a non-group is an error", 'sg6', "the list of permutations is no group")
     # ---- invariants and isomorphism
     def sameinv(G, H):
         return (is_group(G) and is_group(H) and len(G) == len(H) and eorders(G) == eorders(H) and len(center(G)) == len(center(H))
@@ -648,10 +649,10 @@ def main():
                         ('ab5', V4, "V₄"), ('ab6', sorted(rot(12)), "C₁₂"), ('ab8', A5, "A₅ (perfect)"), ('ab9', C4C4, "C₄ ⋊ C₄"),
                         ('ab10', C2Q8, "C₂ × Q₈"), ('ab11', D4, "D₄"), ('ab13', dprod(dprod(rot(2), sorted(rot(4))), sorted(rot(6))), "C₂ × C₄ × C₆")]:
         chk(f"abelianinvariants({lab})", n_, abelian_invariants(G_))
-    chk("abelianinvariants of the trivial group: []", 'ab7', []); chk("abelianinvariants of a non-group: []", 'ab12', [])
+    chk("abelianinvariants of the trivial group: []", 'ab7', []); chk("abelianinvariants of a non-group is an error", 'ab12', "the list of permutations is no group")
     # ---- colourings (python: brute force over all colourings)
     chk("colorings(S₄, 3) = 15", 'cl1', colorings_brute(S4, 3)); chk("colorings(C₄, 2)", 'cl2', colorings_brute(sorted(rot(4)), 2))
-    chk("colorings(D₄, 3)", 'cl3', colorings_brute(D4, 3)); chk("colorings of a non-group: 0", 'cl4', 0)
+    chk("colorings(D₄, 3)", 'cl3', colorings_brute(D4, 3)); chk("colorings of a non-group is an error", 'cl4', "the list of permutations is no group")
     chk("colorings with 0 colours", 'cl5', 0); chk("colorings(V₄, 5)", 'cl6', colorings_brute(V4, 5))
     chk("necklaces(6, 2) = 14", 'nk1', colorings_brute(rot(6), 2)); chk("necklaces(0, 5) = 1 (the empty necklace)", 'nk2', 1)
     chk("necklaces(1, 3) = 3", 'nk3', 3); chk("necklaces(4, 0) = 0", 'nk4', 0); chk("necklaces(5, 3)", 'nk5', colorings_brute(rot(5), 3))
@@ -659,7 +660,7 @@ def main():
     chk("bracelets(0, 2) = 1", 'br3', 1); chk("bracelets(5, 3)", 'br4', colorings_brute(rot(5) + refl(5), 3)); chk("bracelets(1, 4) = 4", 'br5', 4)
     # ---- semidirect products
     for n_, args in [('sd1', (3, 2, 2)), ('sd2', (5, 4, 2)), ('sd3', (4, 3, 3)), ('sd4', (6, 2, 2)), ('sd5', (0, 2, 1)), ('sd6', (1, 3, 0)), ('sd7', (3, 2, 1))]:
-        chk(f"semidirect{args}", n_, lst(semidirect(*args)))
+        chk(f"semidirect{args}", n_, lst(semidirect(*args)) or "the semidirect product needs")
     rep("semidirect(3, 2, 2) ≅ S₃ (python brute force)", isomorphic_brute(T(V('sd1')), S3))
     return rep.done()
 

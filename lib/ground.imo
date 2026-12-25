@@ -1,0 +1,290 @@
+⍝ lib/ground.imo — spec notation — trusted prelude: statements about the values of every class (docs/spec Definitions 13.2, 13.3, 13.5, 13.8; Axiom A13 (b)).
+⍝ The statement engine (lib/solve.imo, lib/decide.imo) works on numbers.  This module joins the other classes to it:
+⍝   a value of a class C that is not a number is a literal  (datum R n):  R the record of C, n its code read as a Gaussian integer (Axiom A1), so equality in C is
+⍝   equality of numbers; a free parameter over C has the domain 8, and its entry in the table of definitions carries (R, the number of the values of C or 0)
+⍝   a function of the library or of the program has in the table an evaluator (native F body), which computes it at closed arguments
+⍝   a conditional inside an atom is taken out:  A[if c then s else t]  is  c ∧ A[s]  or  ¬c ∧ A[t]
+⍝   a free parameter over a label (χ, C) carries the set of the label; the normal form is relative to χ
+datum ∶ 𝔎 α → ℤ[i] → α      ⍝ the value of a class with this code (in a statement: a literal)
+datum λ ζ ≔ (deᴷ λ (◀ ζ))
+known ∶ α → β → β      ⍝ in a statement: a closed value that is no number and no literal (a function, a record, a set), with the term that names it
+known ξ η ≔ η
+named ∶ ℝ[i] → β → β      ⍝ in a statement: a real or complex number that is given only by a name, a stream, with the term that names it
+named ξ η ≔ η
+native ∶ α → β → β      ⍝ in the table of definitions: a definition with its evaluator
+native ξ η ≔ η
+ᶜdatum ∶ 𝔇
+ᶜdatum ≔ (◀ 1000100100001)
+ᶜknown ∶ 𝔇
+ᶜknown ≔ (◀ 1000101101001)
+ᶜnative ∶ 𝔇
+ᶜnative ≔ (◀ 1000100100010)
+ᶜnamed ∶ 𝔇
+ᶜnamed ≔ (◀ 1000110010011)
+ᶜundefᴷ ∶ 𝔇
+ᶜundefᴷ ≔ (◀ 110111011000)
+ᶜ⋔ ∶ 𝔇
+ᶜ⋔ ≔ (◀ 100011)
+ᶜ⊗ ∶ 𝔇
+ᶜ⊗ ≔ (◀ 100100)
+⍝ ---- literals
+dn_gd ∶ 𝔎 α → ℚ[i] → 𝔔      ⍝ the literal with this code
+dn_gd λ ζ ≔ (bi_sv ᶜdatum (𝔮ⁿ λ) (𝔮ⁿ ζ))
+dt_gd ∶ 𝔎 α → α → 𝔔      ⍝ a value as a literal
+dt_gd λ ξ ≔ (dn_gd λ (⊗ (enᴷ λ ξ) (◀ 1)))
+kd_gd ∶ 𝔔 → 𝔹      ⍝ a literal or a known value
+kd_gd ξ ≔ (mem_sv (symᶜ (◀ (spine ξ))) (∷ ᶜdatum (∷ ᶜknown ⊥)))
+isd_gd ∶ 𝔔 → 𝔹
+isd_gd ξ ≔ (=ᶻ (symᶜ (◀ (spine ξ))) ᶜdatum)
+kn_gd ∶ α → 𝔔 → 𝔔      ⍝ a known value with the code of its term
+kn_gd ξ η ≔ (𝔮ᵃ (𝔮ᵃ (𝔮ˢ ᶜknown) (𝔮ⁿ ξ)) η)
+hv_gd ∶ 𝔔 → 𝔹      ⍝ (datum R) or (known v): a head with a leaf that is no number
+hv_gd ξ ≔ (ξ (θ ↦ ⊥) (θ ↦ ⊥) (φ ψ ↦ (mem_sv (symᶜ φ) (∷ ᶜdatum (∷ ᶜknown (∷ ᶜnamed ⊥))))) (θ ↦ ⊥) (θ ↦ ⊥))
+⍝ ---- a number that is given by its name only: the argument of a function on ℝ or ℂ.  It is an unknown of the statement; when the statement is not decided for
+⍝ every value, the elements of the name give certified discs (lib/prove.imo, encᵃ).  Two named numbers are the same when their terms are
+nm_gd ∶ ℝ[i] → 𝔔 → 𝔔
+nm_gd ξ η ≔ (𝔮ᵃ (𝔮ᵃ (𝔮ˢ ᶜnamed) (𝔮ⁿ ξ)) η)
+nh_gd ∶ 𝔔 → 𝔹
+nh_gd ξ ≔ (ξ (θ ↦ ⊥) (θ ↦ ⊥) (φ ψ ↦ (=ᶻ (symᶜ φ) ᶜnamed)) (θ ↦ ⊥) (θ ↦ ⊥))
+nv_gd ∶ 𝔔 → 𝔓 𝔹 α      ⍝ (⊤, the name), for a named number
+nv_gd ξ ≔ (ξ (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ (⊗ ⊥ ⊥)) (φ ψ ↦ ((nh_gd φ) (φ (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ (⊗ ⊥ ⊥)) (θ ι ↦ (⊗ ⊤ (lv_gd ι))) (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ (⊗ ⊥ ⊥))) (⊗ ⊥ ⊥))) (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ (⊗ ⊥ ⊥)))
+cq_gd ∶ 𝔔 → 𝔔 → 𝔔      ⍝ a statement ξ that comes from the variable κ: its named numbers are not those of the statement around it, so κ joins their terms
+cq_gd κ ξ ≔ (ξ (θ ↦ ξ) (θ ↦ ξ) (φ ψ ↦ ((nh_gd φ) (𝔮ᵃ φ (𝔮ᵃ ψ κ)) ((hv_gd φ) ξ (𝔮ᵃ (cq_gd κ φ) (cq_gd κ ψ))))) (β ↦ (𝔮ˡ (cq_gd κ β))) (θ ↦ ξ))
+⍝ ---- the value of a function outside its domain is no value (undefᴷ): an atom about it is not true, and neither is its negation
+oc_gd ∶ 𝔇 → 𝔔 → 𝔹      ⍝ does the symbol κ occur?
+oc_gd κ ξ ≔ (ξ (θ ↦ ⊥) (θ ↦ (=ᶻ θ κ)) (φ ψ ↦ ((hv_gd φ) ⊥ (∨ (oc_gd κ φ) (oc_gd κ ψ)))) (β ↦ (oc_gd κ β)) (θ ↦ ⊥))
+uf_gd ∶ 𝔔 → 𝔔
+uf_gd ξ ≔ ((oc_gd ᶜundefᴷ ξ) ((τ ↦ ((=ᶻ (symᶜ (◀ τ)) ᶜ∧) (an_gd (uf_gd (⌃ (▶ τ))) (uf_gd (⌃ (⌄ (▶ τ))))) ((=ᶻ (symᶜ (◀ τ)) ᶜ∨) (or_gd (uf_gd (⌃ (▶ τ))) (uf_gd (⌃ (⌄ (▶ τ))))) ((∨ (=ᶻ (symᶜ (◀ τ)) ᶜ∀Ω) (=ᶻ (symᶜ (◀ τ)) ᶜ∃Ω)) ξ fl_sv)))) (spine ξ)) ξ)
+lf_gd ∶ 𝔔 → 𝔹      ⍝ a literal or a known value
+lf_gd ξ ≔ (ξ (θ ↦ ⊥) (θ ↦ ⊥) (φ ψ ↦ (hv_gd φ)) (θ ↦ ⊥) (θ ↦ ⊥))
+tb_gd ∶ 𝔹 → 𝔔      ⍝ a truth value
+tb_gd ξ ≔ (ξ tr_sv fl_sv)
+eqc_gd ∶ 𝔎 α → 𝔔 → 𝔔 → 𝔔 → 𝔔 → 𝔔      ⍝ equality in a class: of the codes, when the class is faithful; else the opaque statement (σ R ξ η)
+eqc_gd λ κ σ ξ η ≔ ((faᴷ λ) (𝔮ᵃ (𝔮ᵃ κ ξ) η) (𝔮ᵃ (𝔮ᵃ (𝔮ᵃ σ (kn_gd λ (𝔮ˢ ᶜdatum))) ξ) η))
+en₂_gd ∶ 𝔏 𝔔 → 𝔔      ⍝ the set {a, b, …} of these elements
+en₂_gd ξ ≔ (un_sv ᶜenum (foldr (bi_sv ᶜ∷) (𝔮ˢ ᶜ⊘) ξ))
+es_gd ∶ 𝔎 α → Set α → 𝔔      ⍝ a finite set as a set term
+es_gd λ ξ ≔ (en₂_gd (⫶ (ζ ↦ (dn_gd λ (⊗ ζ (◀ 1)))) ξ))
+ds_gd ∶ 𝔎 α → Dset α → 𝔔 → 𝔔      ⍝ a definition set as a set term: its elements when they are known, else η
+ds_gd λ ξ η ≔ ((elᴰ ξ) (θ ι ↦ (es_gd λ (⫶ ◀ θ))) η)
+pr_gd ∶ 𝔎 α → 𝔹 → ℚ[i] → 𝕊      ⍝ the text of a literal, for the host
+pr_gd λ μ ζ ≔ (prᴷ λ μ (deᴷ λ (◀ ζ)))
+dv_gd ∶ 𝔔 → ℚ[i]      ⍝ the number of a literal
+dv_gd ξ ≔ (domv_dc (⌃ (⌄ (▶ (spine ξ)))))
+⍝ ---- the entry of a free parameter in the table:  𝔲 k,  𝔲 8 (R, c),  𝔲 k _ S  (S the set of its label)
+lv_gd ∶ 𝔔 → α      ⍝ the value of a leaf
+lv_gd ξ ≔ (ξ (θ ↦ θ) (θ ↦ ⍰) (φ ψ ↦ ⍰) (θ ↦ ⍰) (θ ↦ ⍰))
+en_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔏 𝔔      ⍝ the arguments of 𝔲, or [] for a symbol that is not a free parameter
+en_gd ε κ ≔ ((τ ↦ ((∧ (◀ τ) (isU_sv (▶ τ))) (▶ (spine (▶ τ))) ⊥)) (look ε κ))
+isb_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔹      ⍝ a free parameter over a class that is not a number class?
+isb_gd ε ξ ≔ ((en_gd ε (symᶜ ξ)) (θ ι ↦ (≐ (lv_gd θ) 111000000)) ⊥)
+rc_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔎 α      ⍝ its record, and the number of the values (0: not known to be finite)
+rc_gd ε κ ≔ (◀ (lv_gd (⌃ (⌄ (en_gd ε κ)))))
+ct_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℕ
+ct_gd ε κ ≔ (▶ (lv_gd (⌃ (⌄ (en_gd ε κ)))))
+gu_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔏 𝔔      ⍝ the set of its label, when it has one
+gu_gd ε κ ≔ (⌄ (⌄ (en_gd ε κ)))
+⍝ ---- evaluators.  An evaluator takes the table and the arguments as codes and gives (⊤, the value as a code), or (⊥, _) when an argument is not closed.  The
+⍝ compiler builds it from the readers of the arguments and the writer of the result, which their classes determine:  (nat_gd (∷ rv_gd (∷ rw_gd ⊥)) wb_gd f native)
+nat_gd ∶ 𝔏 (𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 α) → (α → 𝔓 𝔹 𝔔) → β → 𝔔 → 𝔔      ⍝ the entry of a function with the definition η, or (𝔮ˢ ᶜnative) when it has none to unfold
+nat_gd ν ω φ η ≔ (𝔮ᵃ (𝔮ᵃ (𝔮ˢ ᶜnative) (𝔮ⁿ (ar_gd ν ω φ))) η)
+nx_gd ∶ 𝔔
+nx_gd ≔ (𝔮ˢ ᶜnative)
+ar_gd ∶ 𝔏 (𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 α) → (α → 𝔓 𝔹 𝔔) → β → 𝔏 (𝔓 𝔇 𝔔) → 𝔏 𝔔 → 𝔓 𝔹 𝔔      ⍝ one reader of ν for each argument
+ar_gd ν ω φ ε λ ≔ (ν (θ ι ↦ (λ (α ρ ↦ ((τ ↦ ((◀ τ) (ar_gd ι ω (φ (▶ τ)) ε ρ) (⊗ ⊥ ⊥))) (θ ε α))) (⊗ ⊥ ⊥))) ((∅ λ) (ω φ) (⊗ ⊥ ⊥)))
+⍝ the value of a closed code, whatever its class: values have the same form in every class that contains them
+rv_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 α
+rv_gd ε ξ ≔ (ξ (θ ↦ (⊗ ⊤ θ)) (κ ↦ ((=ᶻ κ ᶜ⊤) (⊗ ⊤ ⊤) ((∨ (=ᶻ κ ᶜ⊥) (=ᶻ κ ᶜ⊘)) (⊗ ⊤ ⊥) (evQ ε fuel ⊥ ξ)))) (φ ψ ↦ ((σ ↦ (ra_gd ε ξ (symᶜ (◀ σ)) (▶ σ))) (spine ξ))) (β ↦ ((ok_gd ε β) (⊗ ⊤ (v ↦ (▶ (rv_gd ε (ev_gd ε (βᶜ β (kn_gd v (𝔮ˢ ᶜknown)))))))) (⊗ ⊥ ⊥))) (θ ↦ (⊗ ⊥ ⊥)))
+ra_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔇 → 𝔏 𝔔 → 𝔓 𝔹 α
+ra_gd ε ξ κ λ ≔ ((=ᶻ κ ᶜdatum) (⊗ ⊤ (deᴷ (lv_gd (⌃ λ)) (◀ (domv_dc (⌃ (⌄ λ)))))) ((=ᶻ κ ᶜknown) (⊗ ⊤ (lv_gd (⌃ λ))) ((∧ (args² λ) (∨ (=ᶻ κ ᶜ∷) (=ᶻ κ ᶜ⊗))) ((τ υ ↦ (⊗ (∧ (◀ τ) (◀ υ)) ((=ᶻ κ ᶜ∷) (∷ (▶ τ) (▶ υ)) (⊗ (▶ τ) (▶ υ))))) (rv_gd ε (⌃ λ)) (rv_gd ε (⌃ (⌄ λ)))) ((mem_sv κ lst_gd) ((fo ε fuel ξ) (⊗ ⊤ ⊥) (⊗ ⊥ ⊥) (⊗ ⊤ ⊤)) (evQ ε fuel ⊥ ξ)))))
+⍝ the readers of the other classes: rv_gd reads a number, a truth value, a literal, a known value, a list or a pair of them
+rw_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 Verdict      ⍝ a verdict: that of a closed statement; undetermined when the statement is not decided
+rw_gd ε ξ ≔ ((kd_gd ξ) (rv_gd ε ξ) ((ok_gd ε ξ) (⊗ ⊤ ((fo ε fuel ξ) 𝐅 ((∨ (sy_dc ᶜ∀Ω ξ) (sy_dc ᶜ∃Ω ξ)) (truthⱽ (simplify′ ε ξ)) 𝐔) 𝐓)) (⊗ ⊥ ⊥)))
+rs_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 Ω      ⍝ a statement: its code
+rs_gd ε ξ ≔ (⊗ ⊤ ((kd_gd ξ) (▶ (rv_gd ε ξ)) ξ))
+rf_gd ∶ (α → 𝔓 𝔹 𝔔) → (𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 β) → 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 (α → β)      ⍝ a function: the writer of its argument, the reader of its value
+rf_gd ω ρ ε ξ ≔ (ξ (θ ↦ (rv_gd ε ξ)) (θ ↦ (rv_gd ε ξ)) (φ ψ ↦ (rv_gd ε ξ)) (β ↦ ((ok_gd ε β) (⊗ ⊤ (υ ↦ (ra₂_gd (ρ ε (ev_gd ε (βᶜ β (fw_gd ω υ))))))) (⊗ ⊥ ⊥))) (θ ↦ (rv_gd ε ξ)))
+ra₂_gd ∶ 𝔓 𝔹 α → α
+ra₂_gd ξ ≔ ((◀ ξ) (▶ ξ) (errᴷ "a value inside a function of a statement is undetermined"))
+fw_gd ∶ (α → 𝔓 𝔹 𝔔) → α → 𝔔      ⍝ a value as a term: a number or a literal, else a known value
+fw_gd ω ξ ≔ ((τ ↦ ((◀ τ) (▶ τ) (kn_gd ξ (𝔮ˢ ᶜknown)))) (ω ξ))
+wk_gd ∶ α → 𝔓 𝔹 𝔔      ⍝ the writer of a class whose values are neither numbers nor literals
+wk_gd ξ ≔ (⊗ ⊥ ⊥)
+rl_gd ∶ (𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 α) → 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 (𝔏 α)      ⍝ a list, with the reader of its elements
+rl_gd ρ ε ξ ≔ ((σ ↦ ((∧ (args² (▶ σ)) (=ᶻ (symᶜ (◀ σ)) ᶜ∷)) ((τ υ ↦ (⊗ (∧ (◀ τ) (◀ υ)) (∷ (▶ τ) (▶ υ)))) (ρ ε (⌃ (▶ σ))) (rl_gd ρ ε (⌃ (⌄ (▶ σ))))) (rv_gd ε ξ))) (spine ξ))
+rp_gd ∶ (𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 α) → (𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 β) → 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 (𝔓 α β)      ⍝ a pair
+rp_gd ρ₁ ρ₂ ε ξ ≔ ((σ ↦ ((∧ (args² (▶ σ)) (=ᶻ (symᶜ (◀ σ)) ᶜ⊗)) ((τ υ ↦ (⊗ (∧ (◀ τ) (◀ υ)) (⊗ (▶ τ) (▶ υ)))) (ρ₁ ε (⌃ (▶ σ))) (ρ₂ ε (⌃ (⌄ (▶ σ))))) (rv_gd ε ξ))) (spine ξ))
+lst_gd ∶ 𝔏 𝔇      ⍝ the symbols of statements: the connectives and the relations
+lst_gd ≔ (⧺ lcn_gd (⧺ lEq_sv (⧺ lNe_sv (⧺ lLt_sv (⧺ lLe_sv (⧺ lGt_sv lGe_sv))))))
+lkn_gd ∶ 𝔏 𝔇      ⍝ the symbols that have a value without an evaluator
+lkn_gd ≔ (⧺ lst_gd (∷ ᶜ⊤ (∷ ᶜ⊥ (∷ ᶜ⊘ (∷ ᶜ∷ (∷ ᶜ⊗ (∷ ᶜ⋔ (∷ ᶜdatum (∷ ᶜknown (∷ ᶜ⊞ (∷ ᶜ⊟ (∷ ᶜ⊠ (∷ ᶜ÷ (∷ ᶜ⊖ (∷ ᶜ∗ (∷ ᶜ^ (∷ ᶜ^ᴿ ⊥)))))))))))))))))
+ok_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔹      ⍝ has every symbol of a function's body a value?  (the symbol of a quantifier names its bound variable)
+ok_gd ε ξ ≔ (ξ (θ ↦ ⊤) (κ ↦ (∨ (mem_sv κ lkn_gd) ((τ ↦ (∧ (◀ τ) (isn_gd (▶ τ)))) (lk_pv ε κ)))) (φ ψ ↦ ((mem_sv (symᶜ (◀ (spine φ))) (∷ ᶜ∀Ω (∷ ᶜ∃Ω ⊥))) (ok_gd ε ψ) (∧ (ok_gd ε φ) (ok_gd ε ψ)))) (β ↦ (ok_gd ε β)) (θ ↦ ⊤))
+wn_gd ∶ ℚ[i] → 𝔓 𝔹 𝔔      ⍝ write a number
+wn_gd ξ ≔ (⊗ ⊤ (cn_sv ξ))
+wb_gd ∶ 𝔹 → 𝔓 𝔹 𝔔      ⍝ … a truth value
+wb_gd ξ ≔ (⊗ ⊤ (ξ tr_sv fl_sv))
+wv_gd ∶ Verdict → 𝔓 𝔹 𝔔      ⍝ … a verdict that is not undetermined
+wv_gd ξ ≔ (ξ (⊗ ⊤ tr_sv) (⊗ ⊤ fl_sv) (⊗ ⊥ ⊥))
+wd_gd ∶ 𝔎 α → α → 𝔓 𝔹 𝔔      ⍝ … a value of a class of codes
+wd_gd λ ξ ≔ (⊗ ⊤ (dt_gd λ ξ))
+wp_gd ∶ (α → 𝔓 𝔹 𝔔) → (β → 𝔓 𝔹 𝔔) → 𝔓 α β → 𝔓 𝔹 𝔔      ⍝ … a pair
+wp_gd ω χ ξ ≔ ((τ υ ↦ (⊗ (∧ (◀ τ) (◀ υ)) (bi_sv ᶜ⊗ (▶ τ) (▶ υ)))) (ω (◀ ξ)) (χ (▶ ξ)))
+wl_gd ∶ (α → 𝔓 𝔹 𝔔) → 𝔏 α → 𝔓 𝔹 𝔔      ⍝ … a list
+wl_gd ω ξ ≔ (foldr (θ ι ↦ ((τ ↦ (⊗ (∧ (◀ τ) (◀ ι)) (bi_sv ᶜ∷ (▶ τ) (▶ ι)))) (ω θ))) (⊗ ⊤ (𝔮ˢ ᶜ⊘)) ξ)
+isn_gd ∶ 𝔔 → 𝔹      ⍝ an entry with an evaluator?
+isn_gd ξ ≔ (ξ (θ ↦ ⊥) (θ ↦ ⊥) (φ ψ ↦ (φ (θ ↦ ⊥) (θ ↦ ⊥) (φ′ ψ′ ↦ (=ᶻ (symᶜ φ′) ᶜnative)) (θ ↦ ⊥) (θ ↦ ⊥))) (θ ↦ ⊥) (θ ↦ ⊥))
+⍝ ---- the evaluation of the closed parts of a statement, from the inside; the connectives and the conditional demand their first operand first
+ev_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+ev_gd ε ξ ≔ (ξ (θ ↦ ξ) (σ ↦ ξ) (φ ψ ↦ ((σ ↦ (ea_gd ε (◀ σ) (symᶜ (◀ σ)) (▶ σ))) (spine ξ))) (β ↦ (𝔮ˡ (ev_gd ε β))) (θ ↦ ξ))
+ea_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔇 → 𝔏 𝔔 → 𝔔
+ea_gd ε η κ λ ≔ ((∨ (=ᶻ κ ᶜdatum) (=ᶻ κ ᶜknown)) (apps η λ) ((=ᶻ κ ᶜ⋔) (ei_gd ε η λ) ((args² λ) ((α β ↦ ((=ᶻ κ ᶜ∧) (an_gd α β) ((=ᶻ κ ᶜ∨) (or_gd α β) ((=ᶻ κ ᶜ⇒) (or_gd (nt_gd α) β) ((=ᶻ κ ᶜ⇔) (iff_gd α β) ((mem_sv κ (∷ ᶜ≐ (∷ ᶜ≠ ⊥))) (cr_gd ε (bi_sv κ (as_gd ε β α) (as_gd ε α β))) ((mem_sv κ lst_gd) (cr_gd ε (apps η (∷ α (∷ β ⊥)))) (ec_gd ε η κ (∷ α (∷ β ⊥)))))))))) (ev_gd ε (⌃ λ)) (ev_gd ε (⌃ (⌄ λ)))) ((∧ (args¹ λ) (=ᶻ κ ᶜ¬)) (nt_gd (ev_gd ε (⌃ λ))) (ec_gd ε η κ (⫶ (ev_gd ε) λ))))))
+cr_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔      ⍝ a relation between two closed terms, decided when it can be
+cr_gd ε ξ ≔ ((≡ᶜ (⌃ (▶ (spine ξ))) (⌃ (⌄ (▶ (spine ξ))))) (tb_gd (mem_sv (symᶜ (◀ (spine ξ))) (⧺ lEq_sv (⧺ lLe_sv lGe_sv)))) ((∅ (unk_sv ε ξ)) ((∀ₗ isd_gd (▶ (spine ξ))) (((≐ (dv_gd (⌃ (▶ (spine ξ)))) (dv_gd (⌃ (⌄ (▶ (spine ξ)))))) (=ᶻ (symᶜ (◀ (spine ξ))) ᶜ≐) (=ᶻ (symᶜ (◀ (spine ξ))) ᶜ≠)) tr_sv fl_sv) ((fo ε fuel ξ) fl_sv ξ tr_sv)) ξ))
+op_gd ∶ 𝔇 → 𝔔 → 𝔔 → 𝔏 𝔔      ⍝ the opposite of the relation κ of ξ and η: [it], or [] when κ is no relation of numbers
+op_gd κ ξ η ≔ ((mem_sv κ lEq_sv) (∷ (bi_sv ((=ᶻ κ ᶜ≐) ᶜ≠ ᶜ≠ᴿ) ξ η) ⊥) ((mem_sv κ lNe_sv) (∷ (bi_sv ((=ᶻ κ ᶜ≠) ᶜ≐ ᶜ≐ᴿ) ξ η) ⊥) ((mem_sv κ lLt_sv) (∷ (bi_sv ((=ᶻ κ ᶜ≺) ᶜ⩽ ᶜ⩽ᴿ) η ξ) ⊥) ((mem_sv κ lLe_sv) (∷ (bi_sv ((=ᶻ κ ᶜ⩽) ᶜ≺ ᶜ≺ᴿ) η ξ) ⊥) ((mem_sv κ lGt_sv) (∷ (bi_sv ((=ᶻ κ ᶜ≻) ᶜ⩽ ᶜ⩽ᴿ) ξ η) ⊥) ((mem_sv κ lGe_sv) (∷ (bi_sv ((=ᶻ κ ᶜ⩾) ᶜ≺ ᶜ≺ᴿ) ξ η) ⊥) ⊥))))))
+as_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔 → 𝔔      ⍝ β, as a literal when α is one: the two sides of an equality have one class
+as_gd ε α β ≔ ((∧ (isd_gd α) (¬ (isd_gd β))) ((vk_gd (lv_gd (⌃ (▶ (spine α))))) (at_gd (lv_gd (⌃ (▶ (spine α)))) (rw_gd ε β) β) ((τ ↦ ((◀ τ) (dt_gd (lv_gd (⌃ (▶ (spine α)))) (▶ τ)) β)) (rv_gd ε β))) β)
+at_gd ∶ 𝔎 Verdict → 𝔓 𝔹 Verdict → 𝔔 → 𝔔      ⍝ a decided statement as a literal of the class Verdict
+at_gd λ τ β ≔ ((∧ (◀ τ) (verdict_decided (▶ τ))) (dt_gd λ (▶ τ)) β)
+vk_gd ∶ 𝔎 α → 𝔹      ⍝ the record of the class Verdict?
+vk_gd λ ≔ (≐ˢ (nmᴷ λ) "Verdict")
+⍝ ---- verdicts and statements.  A parameter v over the class Verdict in the place of a statement says  v == true;  a statement that is
+⍝ compared with a verdict is true or false, so  φ == true  is φ and  φ == false  is  not φ
+vs_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+vs_gd ε ξ ≔ ((σ ↦ ((κ λ ↦ ((∧ (hs_gd (◀ σ)) (mem_sv κ lcn_gd)) (apps (◀ σ) (⫶ (vs_gd ε) λ)) ((∧ (args² λ) (=ᶻ κ ᶜ≐)) (vq_gd ε (⌃ λ) (⌃ (⌄ λ)) (θ ↦ θ) ξ) ((∧ (args² λ) (=ᶻ κ ᶜ≠)) (vq_gd ε (⌃ λ) (⌃ (⌄ λ)) nt_gd ξ) ((vp_gd ε ξ) (vt_gd ε ξ (◀ 1)) ξ))))) (symᶜ (◀ σ)) (▶ σ))) (spine ξ))
+vp_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔹      ⍝ a parameter over the class Verdict?
+vp_gd ε ξ ≔ ((∧ (∅ (▶ (spine ξ))) (isb_gd ε ξ)) (vk_gd (rc_gd ε (symᶜ ξ))) ⊥)
+vt_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔇 → 𝔔      ⍝ this parameter is the verdict with the code ζ
+vt_gd ε ξ ζ ≔ (bi_sv ᶜ≐ ξ (dn_gd (rc_gd ε (symᶜ ξ)) (⊗ ζ (◀ 1))))
+vq_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔 → (𝔔 → 𝔔) → 𝔔 → 𝔔      ⍝ ω of the statement α == β when it is about verdicts, else ξ
+vq_gd ε α β ω ξ ≔ ((∧ (vf_gd ε α) (vf_gd ε β)) (ω (iff_gd α β)) ((vf_gd ε α) ((vl_gd β) (ω (vc_gd (◀ (dv_gd β)) α)) ((vp_gd ε β) (ω (vu_gd ε β α)) ξ)) ((vf_gd ε β) ((vl_gd α) (ω (vc_gd (◀ (dv_gd α)) β)) ((vp_gd ε α) (ω (vu_gd ε α β)) ξ)) ξ)))
+vc_gd ∶ 𝔇 → 𝔔 → 𝔔      ⍝ a statement is the verdict with the code ζ
+vc_gd ζ ψ ≔ ((=ᶻ ζ (◀ 1)) ψ ((=ᶻ ζ (◀ 10)) (nt_gd ψ) fl_sv))
+vu_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔 → 𝔔      ⍝ a parameter is the verdict of a statement
+vu_gd ε ξ ψ ≔ (or_gd (an_gd (vt_gd ε ξ (◀ 1)) ψ) (an_gd (vt_gd ε ξ (◀ 10)) (nt_gd ψ)))
+vl_gd ∶ 𝔔 → 𝔹      ⍝ a literal of the class Verdict?
+vl_gd ξ ≔ ((isd_gd ξ) (vk_gd (lv_gd (⌃ (▶ (spine ξ))))) ⊥)
+vf_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔹      ⍝ a statement: a truth value, a connective, a relation, a quantifier, or a parameter over the truth values
+vf_gd ε ξ ≔ ((hs_gd (◀ (spine ξ))) ((κ ↦ (∨ (mem_sv κ (⧺ lcn_gd (⧺ lEq_sv (⧺ lNe_sv (⧺ lLt_sv (⧺ lLe_sv (⧺ lGt_sv (⧺ lGe_sv (∷ ᶜ∀Ω (∷ ᶜ∃Ω (∷ ᶜ∈ᶜ (∷ ᶜ⊤ (∷ ᶜ⊥ ⊥))))))))))))) ((en_gd ε κ) (θ ι ↦ (≐ (lv_gd θ) 111011101)) ⊥))) (symᶜ (◀ (spine ξ)))) ⊥)
+hs_gd ∶ 𝔔 → 𝔹      ⍝ a symbol?  symᶜ answers ᶜ¬ for every other code
+hs_gd ξ ≔ (ξ (θ ↦ ⊥) (θ ↦ ⊤) (φ ψ ↦ ⊥) (θ ↦ ⊥) (θ ↦ ⊥))
+ec_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔇 → 𝔏 𝔔 → 𝔔      ⍝ a function at evaluated arguments
+ec_gd ε η κ λ ≔ ((∧ (=ᶻ κ (◀ 111001001111)) (∧ (¬ (∅ (⌄ (⌄ λ)))) (kd_gd (⌃ (⌄ (⌄ λ)))))) (mb_gd (lv_gd (⌃ (▶ (spine (⌃ λ))))) (⌃ (⌄ λ)) (▶ (rv_gd ε (⌃ (⌄ (⌄ λ)))))) ((τ ↦ ((∧ (◀ τ) (isn_gd (▶ τ))) ((ρ ↦ ((◀ ρ) (▶ ρ) (apps η λ))) ((lv_gd (⌃ (▶ (spine (▶ τ))))) ε λ)) (apps η λ))) (lk_pv ε κ)))
+ei_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 𝔔 → 𝔔      ⍝ a conditional
+ei_gd ε η λ ≔ ((γ ↦ ((∅ (⌄ (⌄ λ))) (apps η λ) ((truth_rd γ) (ev_gd ε (apps (⌃ (⌄ (⌄ λ))) (⌄ (⌄ (⌄ λ))))) (apps η (∷ γ (⫶ (ev_gd ε) (⌄ λ)))) (ev_gd ε (apps (⌃ (⌄ λ)) (⌄ (⌄ (⌄ λ)))))))) (ev_gd ε (⌃ λ)))
+nt_gd ∶ 𝔔 → 𝔔      ⍝ the connectives, computed when an operand is known
+nt_gd α ≔ ((isf_dc α) tr_sv ((ist_dc α) fl_sv (un_sv ᶜ¬ α)))
+an_gd ∶ 𝔔 → 𝔔 → 𝔔
+an_gd α β ≔ ((isf_dc α) fl_sv ((ist_dc α) β ((isf_dc β) fl_sv ((ist_dc β) α (bi_sv ᶜ∧ α β)))))
+or_gd ∶ 𝔔 → 𝔔 → 𝔔
+or_gd α β ≔ ((ist_dc α) tr_sv ((isf_dc α) β ((ist_dc β) tr_sv ((isf_dc β) α (bi_sv ᶜ∨ α β)))))
+iff_gd ∶ 𝔔 → 𝔔 → 𝔔
+iff_gd α β ≔ ((ist_dc α) β ((isf_dc α) (nt_gd β) ((ist_dc β) α ((isf_dc β) (nt_gd α) (bi_sv ᶜ⇔ α β)))))
+⍝ ---- the conditionals of an atom, taken out (the statement forms of Definition 13.3)
+lcn_gd ∶ 𝔏 𝔇
+lcn_gd ≔ (∷ ᶜ∧ (∷ ᶜ∨ (∷ ᶜ¬ (∷ ᶜ⇒ (∷ ᶜ⇔ ⊥)))))
+li_gd ∶ 𝔔 → 𝔔
+li_gd ξ ≔ ((sy_dc ᶜ⋔ ξ) ((σ ↦ ((mem_sv (symᶜ (◀ σ)) lcn_gd) (apps (◀ σ) (⫶ li_gd (▶ σ))) ((mem_sv (symᶜ (◀ σ)) (∷ ᶜ∀Ω (∷ ᶜ∃Ω ⊥))) ξ ((τ ↦ ((◀ τ) ((π ↦ (li_gd (bi_sv ᶜ∨ (bi_sv ᶜ∧ (◀ π) (◀ (▶ π))) (bi_sv ᶜ∧ (un_sv ᶜ¬ (◀ π)) (▶ (▶ π)))))) (▶ τ)) ξ)) (fi_gd ξ))))) (spine ξ)) ξ)
+fi_gd ∶ 𝔔 → 𝔓 𝔹 (𝔓 𝔔 (𝔓 𝔔 𝔔))      ⍝ the first conditional in a term: (⊤, (its condition, (the term with the one branch, with the other)))
+fi_gd ξ ≔ (ξ (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ (⊗ ⊥ ⊥)) (φ ψ ↦ ((σ ↦ ((λ ↦ ((∧ (=ᶻ (symᶜ (◀ σ)) ᶜ⋔) (¬ (∅ (drop 1100 λ)))) (⊗ ⊤ (⊗ (⌃ λ) (⊗ (apps (⌃ (⌄ λ)) (drop 1101 λ)) (apps (⌃ (⌄ (⌄ λ))) (drop 1101 λ))))) (fk_gd (θ ↦ (𝔮ᵃ θ ψ)) (fi_gd φ) (fk_gd (𝔮ᵃ φ) (fi_gd ψ) (⊗ ⊥ ⊥))))) (▶ σ))) (spine ξ))) (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ (⊗ ⊥ ⊥)))
+fk_gd ∶ (𝔔 → 𝔔) → 𝔓 𝔹 (𝔓 𝔔 (𝔓 𝔔 𝔔)) → 𝔓 𝔹 (𝔓 𝔔 (𝔓 𝔔 𝔔)) → 𝔓 𝔹 (𝔓 𝔔 (𝔓 𝔔 𝔔))
+fk_gd φ τ η ≔ ((◀ τ) ((π ↦ (⊗ ⊤ (⊗ (◀ π) (⊗ (φ (◀ (▶ π))) (φ (▶ (▶ π))))))) (▶ τ)) η)
+gd_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔      ⍝ both; most statements have neither an evaluator nor a conditional
+gd_gd ε ξ ≔ (vs_gd ε ((∨ (∃ₗ (θ ↦ (isn_gd (▶ θ))) ε) (sy_dc ᶜ⋔ ξ)) (ev_gd ε (li_gd (ev_gd ε ξ))) ξ))
+⍝ the entry of elt, the parameter that stands for an element of sets made of enumerations alone: over the class of a literal or of a
+⍝ parameter among the elements, else over the number class ζ
+ue_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → ℚ[i] → 𝔔
+ue_gd ε ξ ζ ≔ ((uc_gd ε ξ) (θ ι ↦ θ) (un_sv ᶜ𝔲 (𝔮ⁿ ζ)))
+uc_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 𝔔
+uc_gd ε ξ ≔ ((σ ↦ ((=ᶻ (symᶜ (◀ σ)) ᶜenum) (concatmap (ud_gd ε) (▶ (elts_st ε (⌃ (▶ σ))))) ((mem_sv (symᶜ (◀ σ)) (∷ ᶜ∪ᶜ (∷ ᶜ∩ᶜ (∷ ᶜ∖ᶜ (∷ ᶜ∁ᶜ ⊥))))) (concatmap (uc_gd ε) (▶ σ)) ⊥))) (top_st ε ξ))
+ud_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 𝔔
+ud_gd ε ξ ≔ ((isd_gd ξ) (∷ (bi_sv ᶜ𝔲 (𝔮ⁿ 111000000) (𝔮ⁿ (⊗ (lv_gd (⌃ (▶ (spine ξ)))) 0))) ⊥) ((isb_gd ε ξ) (∷ (apps (𝔮ˢ ᶜ𝔲) (take 1100 (en_gd ε (symᶜ ξ)))) ⊥) ⊥))
+mb_gd ∶ 𝔎 α → 𝔔 → Set α → 𝔔      ⍝ is a term an element of a known finite set: it is one of its elements
+mb_gd λ ξ σ ≔ (foldr (ζ ι ↦ (or_gd (bi_sv ᶜ≐ ξ ((nu_gd λ) (𝔮ⁿ (deᴷ λ ζ)) (dn_gd λ (⊗ ζ (◀ 1))))) ι)) fl_sv σ)
+nu_gd ∶ 𝔎 α → 𝔹      ⍝ the record of a number class?
+nu_gd λ ≔ (∃ₗ (≐ˢ (nmᴷ λ)) (∷ (nmᴷ natᴷ) (∷ (nmᴷ intᴷ) (∷ (nmᴷ gaussᴷ) (∷ (nmᴷ ratᴷ) (∷ (nmᴷ gratᴷ) ⊥))))))
+⍝ the opaque conditions of an alternative at the parameters that its other conditions fix
+pe_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+pe_gd ε ψ ≔ ((hasO_sv (▶ (fm_dc ε ψ))) (orl_sv (concatmap (α ↦ ((κ ↦ ((ρ ↦ ((∃ₗ isf_dc ρ) ⊥ (∷ (andl_sv (filter (θ ↦ (¬ (ist_dc θ))) ρ)) ⊥))) (pa_gd ε (filter (fx_gd ε) κ) κ))) (cj_gd α))) (concatmap (px_gd ε) (al_dc ψ)))) ψ)
+px_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 𝔔      ⍝ an alternative with a condition x == a or x == b …: one alternative for each of these values
+px_gd ε α ≔ ((κ ↦ ((filter (θ ↦ (∧ (¬ (∅ (⌄ (al_dc θ)))) (∀ₗ (φ ↦ (∃ₗ (fx_gd ε) (cj_gd φ))) (al_dc θ)))) κ) (θ ι ↦ (⫶ (φ ↦ (andl_sv (⫶ (ω ↦ ((≡ᶜ ω θ) φ ω)) κ))) (al_dc θ))) (∷ α ⊥))) (cj_gd α))
+fx_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔹      ⍝ x == t with a parameter x and a closed t
+fx_gd ε ξ ≔ ((σ ↦ (∧ (args² (▶ σ)) (∧ (=ᶻ (symᶜ (◀ σ)) ᶜ≐) (∧ (¬ (∅ (en_gd ε (symᶜ (⌃ (▶ σ)))))) (∅ (unk_sv ε (⌃ (⌄ (▶ σ))))))))) (spine ξ))
+pa_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔏 𝔔 → 𝔏 𝔔 → 𝔏 𝔔
+pa_gd ε φ κ ≔ ((∅ φ) κ (⫶ (θ ↦ ((∧ (¬ (fx_gd ε θ)) (hasO_sv (▶ (fm_dc ε θ)))) ((ω ↦ ((≡ᶜ ω θ) θ (nf_dc ε (qe_dc ε ω)))) (foldr (δ ι ↦ (sb_dc (symᶜ (⌃ (▶ (spine δ)))) ι (⌃ (⌄ (▶ (spine δ)))))) θ φ)) θ)) κ))
+⍝ ---- the numbers of a normal form that are codes of values, written as literals again
+tg_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+tg_gd ε ξ ≔ ((∃ₗ (θ ↦ (isb_gd (∷ θ ⊥) (𝔮ˢ (◀ θ)))) ε) (th_gd ε ξ) ξ)
+th_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+th_gd ε ξ ≔ ((σ ↦ ((mem_sv (symᶜ (◀ σ)) lcn_gd) (apps (◀ σ) (⫶ (th_gd ε) (▶ σ))) ((∧ (args² (▶ σ)) (mem_sv (symᶜ (◀ σ)) (∷ ᶜ≐ (∷ ᶜ≠ ⊥)))) (tk_gd ε (symᶜ (◀ σ)) (⌃ (▶ σ)) (⌃ (⌄ (▶ σ))) ξ) ξ))) (spine ξ))
+tk_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔔 → 𝔔 → 𝔔
+tk_gd ε κ α β ξ ≔ ((¬ (nu_dc β)) ξ ((isb_gd ε α) (bi_sv κ α (dn_gd (rc_gd ε (symᶜ α)) (domv_dc β))) ((σ ↦ ((∧ (=ᶻ (symᶜ (◀ σ)) ᶜ⊟) (∧ (args² (▶ σ)) (isb_gd ε (⌃ (▶ σ))))) (bi_sv κ (⌃ (▶ σ)) (⌃ (⌄ (▶ σ)))) ξ)) (spine α))))
+⍝ ---- the values of a free parameter, in the order of their codes, and whether the list is complete.  The codes up to the position 4096 are looked at
+cs_gd ∶ 𝔇 → 𝔏 𝔹 → 𝔏 𝔇
+cs_gd ζ ν ≔ (ν (θ ι ↦ (∷ ζ (cs_gd (sucᵏ ζ) ι))) ⊥)
+el_gd ∶ 𝔎 α → 𝔏 𝔔      ⍝ the values of a class as literals
+el_gd λ ≔ (⫶ (ζ ↦ (dn_gd λ (⊗ ζ (◀ 1)))) (filter (rgᴷ λ) (cs_gd ⊥ (replicate 1000000000000000000000000 ⊤))))
+va_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔓 𝔇 ℚ[i] → 𝔓 𝔹 (𝔏 𝔔)
+va_gd ε υ ≔ ((gu_gd ε (◀ υ)) (σ ι ↦ ((ρ ↦ ((◀ ρ) ρ (⊗ ⊥ (filter (v ↦ ((τ ↦ (∧ (◀ τ) (ist_dc (nfe_gd ε (▶ τ))))) (el_st ε v σ))) (take 1000000000000000000000000 (▶ (vb_gd ε υ))))))) (fin_st ε σ))) (vb_gd ε υ))
+vb_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔓 𝔇 ℚ[i] → 𝔓 𝔹 (𝔏 𝔔)
+vb_gd ε υ ≔ ((≐ (▶ υ) 111000000) ((ν ↦ ((∧ (≻ ν 0) (⩽ ν 1000000000000000000000000)) (⊗ ⊤ (take ν (el_gd (rc_gd ε (◀ υ))))) (⊗ ⊥ (el_gd (rc_gd ε (◀ υ)))))) (ct_gd ε (◀ υ))) (⊗ (≐ (▶ υ) 111011101) (vl_dc (▶ υ))))
+nfe_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔      ⍝ the normal form without the labels
+nfe_gd ε ξ ≔ (nf_dc ε (qe_dc ε (exp_sv ε dep_sv ξ)))
+⍝ ---- ∃ κ. ψ for a parameter over a class of codes: over all values when they are finitely many; else each alternative has κ == t (the one-point rule), or says only
+⍝ that κ differs from n terms, and the class has more than n values
+dq_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔓 𝔹 𝔔
+dq_gd ε κ ψ ≔ ((va ↦ ((∧ (◀ va) (⩽ (ℓ (▶ va)) 10000000000000000)) (⊗ ⊤ (nf_dc ε (foldr (τ ι ↦ (or_gd (nf_dc ε (sb_dc κ ψ τ)) ι)) fl_sv (▶ va)))) ((φ ↦ ((rs ↦ ((∀ₗ ◀ rs) (⊗ ⊤ (nf_dc ε (foldr (ρ ι ↦ (bi_sv ᶜ∨ (▶ ρ) ι)) fl_sv rs))) (⊗ ⊥ tr_sv))) (⫶ (dr_gd ε κ (◀ φ)) (dnf_dc (bad_dc (ℓ (◀ φ)) (◀ φ)) (▶ φ))))) (fm_dc ε ψ)))) (vb_gd ε (⊗ κ 111000000)))
+dr_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔏 α → 𝔏 α → 𝔓 𝔹 𝔔      ⍝ one alternative
+dr_gd ε κ vi α ≔ ((ρ ↦ ((◀ ρ) ρ ((π ↦ ((∧ (∀ₗ (θ ↦ (∧ (¬ (op_dc θ)) (≐ (◀ (▶ θ)) 1))) (◀ π)) (¬ (∅ (drop (ℓ (◀ π)) (el_gd (rc_gd ε κ)))))) (⊗ ⊤ (tg_gd ε (out_sv (⫶ ◀ vi) (fml_dc (▶ π))))) ρ)) (partition (θ ↦ ((op_dc θ) (sy_dc κ (▶ θ)) (us_dc (ix_dc κ vi) θ))) α)))) (fa_dc ε κ 111000000 vi (⫶ ◀ vi) α))
+⍝ a closed ∃ κ. ψ that no rule decides: true when one of the first values of κ is a witness
+ws_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℚ[i] → 𝔔 → 𝔓 𝔹 𝔔
+ws_gd ε κ δ ψ ≔ ((∧ (pu_dc ε κ ψ) (hasO_sv (▶ (fm_dc ε ψ)))) ((∃ₗ (τ ↦ (ist_dc (nf_dc ε (sb_dc κ ψ τ)))) (take 11101000000000000 (▶ (vb_gd ε (⊗ κ δ))))) (⊗ ⊤ tr_sv) (⊗ ⊥ tr_sv)) (⊗ ⊥ tr_sv))
+⍝ ---- a statement with one parameter of finitely many values and a part that no rule decides: its solutions, by evaluation
+sf_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+sf_gd ε ψ ≔ ((us ↦ ((≐ (ℓ us) 1) ((va ↦ ((∧ (◀ va) (∧ (¬ (≐ (▶ (⌃ us)) 111011101)) (∧ (hasO_sv (▶ (fm_dc ε ψ))) (⩽ (ℓ (▶ va)) 10000000000000000)))) (sg_gd (◀ (⌃ us)) (▶ va) (⫶ (τ ↦ (nf_dc ε (sb_dc (◀ (⌃ us)) ψ τ))) (▶ va)) ψ) ψ)) (va_gd ε (⌃ us))) ψ)) (srt_sv ε (unk_sv ε ψ)))
+sg_gd ∶ 𝔇 → 𝔏 𝔔 → 𝔏 𝔔 → 𝔔 → 𝔔
+sg_gd κ vs rs ψ ≔ ((∀ₗ ist_dc rs) tr_sv ((∀ₗ (ρ ↦ (∨ (ist_dc ρ) (isf_dc ρ))) rs) (orl_sv (concat (⫴ (τ ρ ↦ ((ist_dc ρ) (∷ (bi_sv ᶜ≐ (𝔮ˢ κ) τ) ⊥) ⊥)) vs rs))) ψ))
+⍝ ---- the normal form relative to the labels of the parameters: χ says that they are in the sets of their labels
+ch_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+ch_gd ε ψ ≔ (foldr (υ ι ↦ ((gu_gd ε (◀ υ)) (σ ρ ↦ ((τ ↦ ((◀ τ) (an_gd (nfe_gd ε (▶ τ)) ι) ι)) (el_st ε (𝔮ˢ (◀ υ)) σ))) ι)) tr_sv (srt_sv ε (unk_sv ε ψ)))
+sat_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔 → 𝔹      ⍝ can ξ hold together with χ (as far as it is known)?
+sat_gd ε χ ξ ≔ (¬ (isf_dc (nf_dc ε (bi_sv ᶜ∧ χ ξ))))
+la_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+la_gd ε ψ ≔ ((χ ↦ ((ist_dc χ) ψ ((sat_gd ε χ ψ) ((sat_gd ε χ (un_sv ᶜ¬ ψ)) (orl_sv (⫶ (α ↦ (andl_sv (rx_gd ε χ ⊥ (cj_gd α)))) (filter (sat_gd ε χ) (al_dc ψ)))) tr_sv) fl_sv))) (ch_gd ε ψ))
+cj_gd ∶ 𝔔 → 𝔏 𝔔      ⍝ the conjuncts
+cj_gd ξ ≔ ((τ ↦ ((=ᶻ (symᶜ (◀ τ)) ᶜ∧) (⧺ (cj_gd (⌃ (▶ τ))) (cj_gd (⌃ (⌄ (▶ τ))))) (∷ ξ ⊥))) (spine ξ))
+rx_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 𝔔 → 𝔏 𝔔 → 𝔏 𝔔      ⍝ without the conjuncts that χ and the others imply
+rx_gd ε χ ω ξ ≔ (ξ (θ ι ↦ ((sat_gd ε (foldr an_gd χ (⧺ ω ι)) (un_sv ᶜ¬ θ)) (rx_gd ε χ (⧺ ω (∷ θ ⊥)) ι) (rx_gd ε χ ω ι))) ω)
+⍝ ---- the canonical form of a statement (docs/spec Definition 13.4, stage 3): every disjunction is flat, without false and without repetitions, nested to the right, and its
+⍝ disjuncts stand in one fixed order.  The order: by the parameters of a disjunct in the order of their declaration, each with the least value that the disjunct
+⍝ admits for it; then by the codes
+cn_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+cn_gd ε ξ ≔ (ξ (θ ↦ ξ) (θ ↦ ξ) (φ ψ ↦ ((σ ↦ ((¬ (hs_gd (◀ σ))) ξ ((mem_sv (symᶜ (◀ σ)) (∷ ᶜ∨ (∷ ᶜ∨Ω ⊥))) (cd_gd ε (concatmap (θ ↦ (al_dc (cn_gd ε θ))) (al_dc ξ))) ((mem_sv (symᶜ (◀ σ)) (∷ ᶜ∀Ω (∷ ᶜ∃Ω lcn_gd))) (apps (◀ σ) (⫶ (cn_gd ε) (▶ σ))) ξ)))) (spine ξ))) (β ↦ (𝔮ˡ (cn_gd ε β))) (θ ↦ ξ))
+cd_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔏 𝔔 → 𝔔
+cd_gd ε δ ≔ ((∃ₗ ist_dc δ) tr_sv (orl_sv (nubby ≡ᶜ (⫶ ▶ (sortby (α β ↦ ((cn_or (ck_gd (◀ α) (◀ β)) (cq_sy (▶ α) (▶ β))) ⊤ ⊤ ⊥)) (⫶ (θ ↦ (⊗ (ky_gd ε θ) θ)) (filter (θ ↦ (¬ (isf_dc θ))) δ)))))))
+⍝ the key of a disjunct: (the place of a parameter, whether it has a least value, this value), with rising places
+ky_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i]))
+ky_gd ε ξ ≔ (foldr (α ι ↦ ((ka_gd ε α) (θ ρ ↦ (ki_gd θ ι)) ι)) ⊥ (cj_gd ξ))
+ki_gd ∶ 𝔓 ℤ (𝔓 𝔹 ℚ[i]) → 𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i])) → 𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i]))
+ki_gd α ι ≔ (ι (θ ρ ↦ ((≺ (◀ α) (◀ θ)) (∷ α ι) ((≐ (◀ α) (◀ θ)) (∷ (⊗ (◀ α) ((cv_gd (▶ α) (▶ θ)) (▶ θ) (▶ α) (▶ α))) ρ) (∷ θ (ki_gd α ρ))))) (∷ α ⊥))
+ka_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i]))      ⍝ of one condition
+ka_gd ε ξ ≔ ((ix_gd ε ξ) (θ ρ ↦ (∷ (⊗ θ (⊗ ⊥ 0)) ⊥)) ((σ ↦ ((¬ (hs_gd (◀ σ))) ⊥ ((κ λ ↦ ((∧ (args¹ λ) (=ᶻ κ ᶜ¬)) (⫶ (θ ↦ (⊗ θ (⊗ ⊤ 0))) (ix_gd ε (⌃ λ))) ((args² λ) (kr_gd (ix_gd ε (⌃ λ)) (kv_gd ε (⌃ (⌄ λ))) (mem_sv κ (⧺ lEq_sv (⧺ lGt_sv lGe_sv))) (kr_gd (ix_gd ε (⌃ (⌄ λ))) (kv_gd ε (⌃ λ)) (mem_sv κ (⧺ lEq_sv (⧺ lLt_sv lLe_sv))) ⊥)) ⊥))) (symᶜ (◀ σ)) (▶ σ)))) (spine ξ)))
+kr_gd ∶ 𝔏 ℤ → 𝔏 ℚ[i] → 𝔹 → 𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i])) → 𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i]))
+kr_gd ι ν β ω ≔ (ι (θ ρ ↦ (ν (υ ρ′ ↦ (∷ (⊗ θ (β (⊗ ⊤ υ) (⊗ ⊥ 0))) ⊥)) ω)) ω)
+ix_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 ℤ      ⍝ the place of a parameter; a variable that a quantifier binds stands in front of all of them
+ix_gd ε ξ ≔ (ξ (θ ↦ ⊥) (σ ↦ ((τ ↦ ((∧ (◀ τ) (isU_sv (▶ τ))) (∷ (epos_sv ε σ) ⊥) ⊥)) (look ε σ))) (φ ψ ↦ ⊥) (β ↦ ⊥) (κ ↦ (∷ (⊖ (⊗ κ (◀ 1))) ⊥)))
+cv_gd ∶ 𝔓 𝔹 ℚ[i] → 𝔓 𝔹 ℚ[i] → 𝔒
+cv_gd α β ≔ ((◀ α) ((◀ β) (cn_or (cpq_sy (ℜ (▶ α)) (ℜ (▶ β))) (cpq_sy (ℑ (▶ α)) (ℑ (▶ β)))) ⋗) ((◀ β) ⋖ ≖))
+ck_gd ∶ 𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i])) → 𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i])) → 𝔒      ⍝ a key that ends comes last
+ck_gd ξ η ≔ (ξ (θ ι ↦ (η (θ′ ι′ ↦ (cn_or (cpq_sy (◀ θ) (◀ θ′)) (cn_or (cv_gd (▶ θ) (▶ θ′)) (ck_gd ι ι′)))) ⋖)) (η (θ ι ↦ ⋗) ≖))
+⍝ the value of a constant, near enough to order the disjuncts: exact for a number, within 2⁻³⁰ for a root
+kv_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 ℚ[i]
+kv_gd ε ξ ≔ (ξ (θ ↦ (∷ θ ⊥)) (θ ↦ ⊥) (φ ψ ↦ ((σ ↦ ((hs_gd (◀ σ)) (kw_gd ε (symᶜ (◀ σ)) (▶ σ)) ⊥)) (spine ξ))) (β ↦ ⊥) (κ ↦ ⊥))
+kw_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔏 𝔔 → 𝔏 ℚ[i]
+kw_gd ε κ λ ≔ ((=ᶻ κ ᶜdatum) (∷ (vaᴮ (◀ (domv_dc (⌃ (⌄ λ))))) ⊥) ((=ᶻ κ ᶜroot) ((τ ↦ ((◀ τ) (∷ (nth₀ (root (▶ τ) (domv_dc (⌃ (⌄ λ)))) 110000000000) ⊥) ⊥)) (rl_gd rv_gd ε (⌃ λ))) ((args¹ λ) ((mem_sv κ lNeg_sv) (⫶ ⊖ (kv_gd ε (⌃ λ))) ((mem_sv κ lEmb_sv) (kv_gd ε (⌃ λ)) ((=ᶻ κ ᶜ√) (concatmap (θ ↦ ((≐ (ℑ θ) 0) (∷ ((≺ θ 0) (⊠ 11 (sq_gd (⊖ θ))) (sq_gd θ)) ⊥) ⊥)) (kv_gd ε (⌃ λ))) ⊥))) ((args² λ) ((α β ↦ ((mem_sv κ lAdd_sv) (⫴ ⊞ α β) ((mem_sv κ lSub_sv) (⫴ ⊟ α β) ((mem_sv κ lMul_sv) (⫴ ⊠ α β) ((mem_sv κ lDiv_sv) (⫴ ÷ α β) ⊥))))) (kv_gd ε (⌃ λ)) (kv_gd ε (⌃ (⌄ λ)))) ⊥))))
+sq_gd ∶ ℚ → ℚ      ⍝ √θ, from below, within 2⁻³⁰
+sq_gd θ ≔ (÷ (isqrt (⌊ (⊠ θ (^ 1100 11101000000010000)))) (^ 1100 110000011100))
+⍝ ---- the set-builder over a class of codes (Definition 13.8 (1)): (⊤, the codes of its elements) when its statement is solved, else (⊥, _)
+solved_gd ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔓 𝔹 (𝔏 𝔇)
+solved_gd ε κ ξ ≔ ((ρ ↦ ((∧ (◀ ρ) (∀ₗ isd_gd (▶ ρ))) (⊗ ⊤ (⫶ (θ ↦ (◀ (dv_gd θ))) (▶ ρ))) (⊗ ⊥ ⊥))) (alt_st ε κ (simplify′ ε ξ)))

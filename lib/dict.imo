@@ -44,7 +44,7 @@ trfilter ∶ (α → 𝔹) → γ → γ
 trfilter ξ η ≔ (η (θ ι ↦ (trmk (filter ξ (◀ θ)) (trfilter ξ (◀ (▶ θ))) (trfilter ξ (▶ (▶ θ))))) ⊘)
 ⍝ union where f combines the values of a key that is in both:  f x y,  x from the first trie
 trunion ∶ (α → α → α) → β → β → β
-trunion ξ η ζ ≔ ((∅ η) ζ ((∅ ζ) η (trmk ((∅ (trv η)) (trv ζ) ((∅ (trv ζ)) (trv η) (∷ (ξ (hd (trv η)) (hd (trv ζ))) ⊘))) (trunion ξ (trc₀ η) (trc₀ ζ)) (trunion ξ (trc₁ η) (trc₁ ζ)))))
+trunion ξ η ζ ≔ ((∅ η) ζ ((∅ ζ) η (trmk ((∅ (trv η)) (trv ζ) ((∅ (trv ζ)) (trv η) (∷ (ξ (⌃ (trv η)) (⌃ (trv ζ))) ⊘))) (trunion ξ (trc₀ η) (trc₀ ζ)) (trunion ξ (trc₁ η) (trc₁ ζ)))))
 trinter ∶ α → α → α
 trinter ξ η ≔ ((∨ (∅ ξ) (∅ η)) ⊘ (trmk ((∨ (∅ (trv ξ)) (∅ (trv η))) ⊘ (trv ξ)) (trinter (trc₀ ξ) (trc₀ η)) (trinter (trc₁ ξ) (trc₁ η))))
 trdiff ∶ α → α → α
@@ -60,7 +60,7 @@ dput ξ η ζ ≔ (trput ζ (trkey ξ) η)
 dget ∶ ℤ[i] → Dict α → 𝔏 α      ⍝ the value of the key, as a list of at most one element
 dget ξ η ≔ (trget η (trkey ξ))
 dgetd ∶ ℤ[i] → α → Dict α → α      ⍝ dgetd k default d: the value of k, or the default
-dgetd ξ η ζ ≔ ((θ ↦ ((∅ θ) η (hd θ))) (dget ξ ζ))
+dgetd ξ η ζ ≔ ((θ ↦ ((∅ θ) η (⌃ θ))) (dget ξ ζ))
 dhas ∶ ℤ[i] → Dict α → 𝔹      ⍝ is the key bound
 dhas ξ η ≔ (¬ (∅ (dget ξ η)))
 ddel ∶ ℤ[i] → Dict α → Dict α      ⍝ d without the key
@@ -84,9 +84,9 @@ dfilter ξ η ≔ (trfilter ξ η)
 dfoldr ∶ (α → β → β) → β → Dict α → β      ⍝ fold the values (in trie order)
 dfoldr ξ ζ η ≔ (trfoldr ξ ζ η)
 dwith ∶ (α → α → α) → ℤ[i] → α → Dict α → Dict α      ⍝ dwith f k v d: bind k to v, or to f v old when k is already bound
-dwith ξ η ζ ω ≔ (trput ω (trkey η) ((θ ↦ ((∅ θ) ζ (ξ ζ (hd θ)))) (dget η ω)))
+dwith ξ η ζ ω ≔ (trput ω (trkey η) ((θ ↦ ((∅ θ) ζ (ξ ζ (⌃ θ)))) (dget η ω)))
 dupdate ∶ (α → α) → ℤ[i] → Dict α → Dict α      ⍝ apply f to the value of k when k is bound (otherwise nothing changes)
-dupdate ξ η ζ ≔ ((θ ↦ ((∅ θ) ζ (dput η (ξ (hd θ)) ζ))) (dget η ζ))
+dupdate ξ η ζ ≔ ((θ ↦ ((∅ θ) ζ (dput η (ξ (⌃ θ)) ζ))) (dget η ζ))
 dunion ∶ Dict α → Dict α → Dict α      ⍝ all entries of both; the first dictionary wins on a common key
 dunion ξ η ≔ (trunion (θ ι ↦ θ) ξ η)
 dunionwith ∶ (α → α → α) → Dict α → Dict α → Dict α      ⍝ dunionwith f a b: on a common key the value is f (value in a) (value in b)
@@ -100,23 +100,23 @@ deq ξ η ζ ≔ (treq ξ η ζ)
 dfromvals ∶ 𝔏 α → Dict α      ⍝ the dictionary of a list: the key of the k-th element is k (an array)
 dfromvals ξ ≔ (dfromlist (zip (⍳ (ℓ ξ)) ξ))
 dtovals ∶ Dict α → 𝔏 α      ⍝ the values of the keys 0, 1, 2, … up to the size (the inverse of dfromvals)
-dtovals ξ ≔ (⫶ (θ ↦ (hd (dget θ ξ))) (⍳ (dsize ξ)))
+dtovals ξ ≔ (⫶ (θ ↦ (⌃ (dget θ ξ))) (⍳ (dsize ξ)))
 ⍝ digit keys: a key given as its digit string, as it is (no conversion of a number; used where a key is already a list of digits, as the code of a string)
 dkput ∶ 𝔇 → α → Dict α → Dict α      ⍝ dkput digits v d
 dkput ξ η ζ ≔ (trput ζ ξ η)
 dkget ∶ 𝔇 → Dict α → 𝔏 α
 dkget ξ η ≔ (trget η ξ)
 dkgetd ∶ 𝔇 → α → Dict α → α
-dkgetd ξ η ζ ≔ ((θ ↦ ((∅ θ) η (hd θ))) (trget ζ ξ))
+dkgetd ξ η ζ ≔ ((θ ↦ ((∅ θ) η (⌃ θ))) (trget ζ ξ))
 dkwith ∶ (α → α → α) → 𝔇 → α → Dict α → Dict α      ⍝ dkwith f digits v d: bind to v, or to f v old
-dkwith ξ η ζ ω ≔ (trput ω η ((θ ↦ ((∅ θ) ζ (ξ ζ (hd θ)))) (trget ω η)))
+dkwith ξ η ζ ω ≔ (trput ω η ((θ ↦ ((∅ θ) ζ (ξ ζ (⌃ θ)))) (trget ω η)))
 ⍝ string keys: the code of a string is the list of its characters' digits, each digit written as 1 then the digit and each character ended by 0 (no arithmetic)
 ckey ∶ 𝔇 → 𝔇
 ckey ξ ≔ (⧺ (concatmap (η ↦ (∷ ⊤ (∷ η ⊘))) ξ) (∷ ⊥ ⊘))
 skey ∶ 𝕊 → 𝔇      ⍝ the code of a string as a digit string (prefix-free, so a trie keyed by it holds strings)
 skey ξ ≔ (concatmap (η ↦ (ckey (chkey η))) ξ)
 ukchar ∶ 𝔇 → 𝔓 𝔇 𝔇      ⍝ the digits of the first character of a code and the rest
-ukchar ξ ≔ (ξ (η ζ ↦ (η ((ρ ↦ (⊗ (∷ (hd ζ) (◀ ρ)) (▶ ρ))) (ukchar (⌄ ζ))) (⊗ ⊘ ζ))) (⊗ ⊘ ⊘))
+ukchar ξ ≔ (ξ (η ζ ↦ (η ((ρ ↦ (⊗ (∷ (⌃ ζ) (◀ ρ)) (▶ ρ))) (ukchar (⌄ ζ))) (⊗ ⊘ ζ))) (⊗ ⊘ ⊘))
 unskey ∶ 𝔇 → 𝕊      ⍝ the string of a code
 unskey ξ ≔ ((∅ ξ) ⊘ ((ι ↦ (∷ (chr (⊗ (⊡ (◀ ι)) (◀ 1))) (unskey (▶ ι)))) (ukchar ξ)))
 dputs ∶ 𝕊 → α → Dict α → Dict α      ⍝ dput with a string key

@@ -9,6 +9,18 @@ Every pivot, every cofactor and every eigenvalue below is an exact ℚ[i] value,
 form `⊜` (z/m with gcd(Re z, Im z, m) = 1) — unreduced fractions grow geometrically in elimination and made `pinv` of a 3 × 4 Gaussian
 matrix take hours before this was added.  Rows and columns count from 0.
 
+## Bounds
+
+Every function needs arguments whose shapes fit, and fails with the exact reason otherwise; it never drops a component or invents one:
+
+* a **matrix** is a list of rows of the same length (`the list of rows is no matrix: it has a row with 2 elements and a row with 1 element`);
+* sums, differences and products of vectors and matrices need the usual equal lengths and shapes (`the product of the matrices is not defined: the first has 2 columns,
+  the second 1 row`), `cross` two vectors with 3 components, `solve`, `linsolve` and `lstsq` as many components on the right side as the matrix has rows;
+* `det`, `trace`, `inverse`, `solve`, `mpow`, `adjugate`, `lu`, `charpoly`, `minpoly`, the eigenvalue functions and `matexp` need a **square** matrix, `inverse` and `solve` an
+  **invertible** one (`the matrix is singular: it has no inverse, …`), `minor` and `cofactor` the numbers of a row and a column of the matrix.
+
+`isinvertible`, `issymmetric`, `isunitary`, … answer `false` for a matrix that is not square.
+
 ## Operators
 
 The human operators are overloaded on matrices; the class checker picks the overload from the classes of the arguments:
@@ -22,7 +34,7 @@ The human operators are overloaded on matrices; the class checker picks the over
 | `A ^ n` | integer power, `A ^ -1` the inverse (`mpow`) |
 
 Scalars keep their old meaning (`1 + 2`, `(1 + i) * (2 - i)`).  To make mixed list literals such as `[[1, 1/2], [i, 3]]` check, the class
-checker (`pymo/imotypes.py`) now computes the least common superclass (`join`) of the classes of a list literal's elements.
+checker (`pymo/classes.py`) now computes the least common superclass (`join`) of the classes of a list literal's elements.
 
 ## Functions
 
@@ -56,7 +68,7 @@ checker (`pymo/imotypes.py`) now computes the least common superclass (`join`) o
 | `kron(A, B)` | `M -> M -> M` | Kronecker product |
 | `blockdiag(A, B)` | `M -> M -> M` | diag(A, B) |
 | `trace(A)` | `M -> \Q` | sum of the diagonal |
-| `mpow(A, n)` | `M -> \ZZ -> M` | Aⁿ by repeated squaring; n < 0 uses the inverse (a singular A gives garbage for n < 0) |
+| `mpow(A, n)` | `M -> \ZZ -> M` | Aⁿ of a square matrix by repeated squaring; n < 0 uses the inverse |
 
 ### Predicates
 
@@ -73,7 +85,7 @@ checker (`pymo/imotypes.py`) now computes the least common superclass (`join`) o
 | `det(A)` | `M -> \Q` | determinant by elimination (1 for the empty matrix) |
 | `minor(A, i, j)`, `cofactor(A, i, j)` | `M -> \NN -> \NN -> \Q` | det of A without row i and column j; (−1)^(i+j) times it |
 | `adjugate(A)` | `M -> M` | the transpose of the cofactor matrix: A·adj(A) = det(A)·I |
-| `inverse(A)`, `solve(A, b)` | `M -> M`, `M -> V -> V` | for invertible A (garbage for singular A; test with `isinvertible`) |
+| `inverse(A)`, `solve(A, b)` | `M -> M`, `M -> V -> V` | for an invertible A (`isinvertible` tests it) |
 | `linsolve(A, b)` | `M -> V -> Pair(Bool, Pair(V, M))` | all solutions of A x = b: (consistent?, (a particular solution, a basis of the kernel)); the solutions are x₀ + Σ cₖ nₖ |
 | `lu(A)` | `M -> Pair(M, Pair(M, M))` | (P, (L, U)) with P A = L U, P a permutation matrix, L unit lower triangular, U upper triangular; works for singular matrices and zero pivots |
 | `pinv(A)` | `M -> M` | the Moore–Penrose pseudo-inverse of any matrix, exact (A⁺ = Gᴴ (G Gᴴ)⁻¹ (Fᴴ F)⁻¹ Fᴴ for a rank factorisation A = F G) |

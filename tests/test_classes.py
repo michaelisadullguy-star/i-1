@@ -1,7 +1,7 @@
 """test_classes.py -- the class system (README §7): lattice, coercions, overload sets, polymorphism, human operators.
 
 Three things are checked, through the command line (`check`) of the core under test, so that the suite runs on every core
-(`--core pymo|haskimo|rustimo`):
+(`--core pymo|rustimo`):
 
  1. THE LATTICE.  For 137 classes (the atoms of the prelude, user classes with subclass facts, a cycle of facts, a diamond, and
     𝔏 𝔖 𝔗 𝔄 𝔓 → over them) and every pair (C, D): a program declares  a ∶ C  and  t ∶ D ; t ≔ a  and the checker accepts it iff C fits D.
@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'pymo'))
 import imo as _imo
 _Program = _imo.Program                      # the Python Program of Pymo, before tests/harness.py puts another core's in its place
-from imotypes import chain, has_var
+from classes import chain, has_var
 BLESS = '--bless' in sys.argv; COMPARE = '--compare' in sys.argv
 for flag in ('--bless', '--compare'):
     if flag in sys.argv: sys.argv.remove(flag)
@@ -181,7 +181,7 @@ def overloads(core, programs):
 HPOOL = {'ℕ': r'\NN', 'ℤ': r'\ZZ', 'ℚ': r'\QQ', 'ℤ[i]': r'\Z', 'ℚ[i]': r'\Q', 'ℝ': r'\RR', 'ℝ[i]': r'\R', '𝔻': r'\D', '𝔹': 'Bool', '𝕮': 'Char',
          '𝕊': 'String', '𝔏ℕ': r'List(\NN)', '𝔏ℚ[i]': r'List(\Q)', '𝔏𝔏ℚ[i]': r'List(List(\Q))', '𝔖ℚ[i]': r'Stream(\Q)', '𝔓': r'Pair(\NN, \NN)',
          'ℚ[i]→𝔹': r'(\Q -> Bool)', 'ℚ[i]→ℚ[i]': r'(\Q -> \Q)'}
-HBIN = ['+', '-', '*', '/', '^', '==', '!=', 'lt', 'leq', 'gt', 'geq', 'and', 'or', '++', 'div', 'mod', 'implies', 'iff']
+HBIN = ['+', '-', '*', '/', '^', '==', '/=', 'lt', 'leq', 'gt', 'geq', 'and', 'or', '++', 'div', 'mod', 'implies', 'iff']
 
 def pname(k): return re.sub(r'\d', lambda m: 'abcdefghij'[int(m.group())], f'q{k}')
 
@@ -227,7 +227,7 @@ def main():
     t0 = time.time()
     programs, nprobes = overload_programs(); hum_text, hprobes = human_program()
     if BLESS or COMPARE:
-        cores = [c for c in ('pymo', 'haskimo', 'rustimo') if exe_of(c)]
+        cores = [c for c in ('pymo', 'rustimo', 'cimo') if exe_of(c)]
         res = {c: measure(c, programs, nprobes, hum_text) for c in cores}
         base = cores[0]; same = True
         for c in cores[1:]:
@@ -261,8 +261,8 @@ def main():
         m = table.get((op, a, b)); w = f'the body has class {res_} but 𝕮 was declared'
         if m != w: bad.append((op, a, b, res_, m))
     rep(f"README §7.4 in words: {len(EXPECT)} resolutions of human operators give the class that the text says", not bad, str(bad[:3]))
-    bad = [(op, a, b, table.get((op, a, b))) for op, a, b in REFUSED if not (table.get((op, a, b)) or '').startswith('no declaration')]
-    rep(f"{len(REFUSED)} combinations that make no sense are refused (no declaration accepts them)", not bad, str(bad[:3]))
+    bad = [(op, a, b, table.get((op, a, b))) for op, a, b in REFUSED if not (table.get((op, a, b)) or '').startswith(('no declaration', 'no ring or field operations'))]
+    rep(f"{len(REFUSED)} combinations that make no sense are refused (no declaration accepts them, or the class has no such operations)", not bad, str(bad[:3]))
     print(f"\n(wall {time.time() - t0:.0f}s)")
     return rep.done()
 

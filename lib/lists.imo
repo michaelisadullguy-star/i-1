@@ -55,16 +55,16 @@ chunks ξ η ≔ ((∅ᶻ (↓ᶻ ξ)) ⊘ (chunks′ (↓ᶻ ξ) η))
 windows ∶ ℕ → 𝔏 α → 𝔏 (𝔏 α)      ⍝ the sublists of n consecutive elements
 windows ξ η ≔ (filter (θ ↦ (≐ (ℓ θ) ξ)) (⫶ (take ξ) (tails η)))
 ⍝ ---- folds, scans, unfolds
-foldl₁ ∶ (α → α → α) → 𝔏 α → α      ⍝ foldl without a start value (⊥ for the empty list)
-foldl₁ ξ η ≔ (η (θ ι ↦ (foldl ξ θ ι)) ⊥)
-foldr₁ ∶ (α → α → α) → 𝔏 α → α      ⍝ foldr without a start value (⊥ for the empty list)
-foldr₁ ξ η ≔ (η (θ ι ↦ ((∅ ι) θ (ξ θ (foldr₁ ξ ι)))) ⊥)
+foldl₁ ∶ (α → α → α) → 𝔏 α → α      ⍝ foldl without a start value, for a list that is not empty
+foldl₁ ξ η ≔ (η (θ ι ↦ (foldl ξ θ ι)) (errᴷ "the empty list has no fold without a start value"))
+foldr₁ ∶ (α → α → α) → 𝔏 α → α      ⍝ foldr without a start value, for a list that is not empty
+foldr₁ ξ η ≔ (η (θ ι ↦ ((∅ ι) θ (ξ θ (foldr₁ ξ ι)))) (errᴷ "the empty list has no fold without a start value"))
 scanl ∶ (β → α → β) → β → 𝔏 α → 𝔏 β      ⍝ the running folds from the left: scanl f z [a,b] = [z, f z a, f (f z a) b]
 scanl ξ ζ η ≔ (∷ ζ (η (θ ι ↦ (scanl ξ (ξ ζ θ) ι)) ⊘))
 scanl₁ ∶ (α → α → α) → 𝔏 α → 𝔏 α      ⍝ scanl without a start value
 scanl₁ ξ η ≔ (η (θ ι ↦ (scanl ξ θ ι)) ⊘)
 scanr ∶ (α → β → β) → β → 𝔏 α → 𝔏 β      ⍝ the running folds from the right
-scanr ξ ζ η ≔ (η (θ ι ↦ ((ρ ↦ (∷ (ξ θ (hd ρ)) ρ)) (scanr ξ ζ ι))) (∷ ζ ⊘))
+scanr ξ ζ η ≔ (η (θ ι ↦ ((ρ ↦ (∷ (ξ θ (⌃ ρ)) ρ)) (scanr ξ ζ ι))) (∷ ζ ⊘))
 unfoldr ∶ (β → 𝔏 (𝔓 α β)) → β → 𝔏 α      ⍝ unfoldr f s: f s is [] (stop) or [pair(x, s′)] (emit x, go on from s′)
 unfoldr ξ η ≔ ((ξ η) (θ ι ↦ (∷ (◀ θ) (unfoldr ξ (▶ θ)))) ⊘)
 concatmap ∶ (α → 𝔏 β) → 𝔏 α → 𝔏 β      ⍝ map then concatenate
@@ -130,9 +130,9 @@ sortby ξ η ≔ ((ν ↦ ((⩽ ν 1) η ((ρ ↦ (mergeby ξ (sortby ξ (◀ ρ
 insertby ∶ (α → α → 𝔹) → α → 𝔏 α → 𝔏 α      ⍝ insert into a list that is sorted by le
 insertby ξ η ζ ≔ (mergeby ξ (∷ η ⊘) ζ)
 maximumby ∶ (α → α → 𝔹) → 𝔏 α → α      ⍝ the greatest element for the order le (the last of equal ones)
-maximumby ξ η ≔ (foldl₁ (θ ι ↦ ((ξ θ ι) ι θ)) η)
+maximumby ξ η ≔ ((∅ η) (errᴷ "the empty list has no greatest element") (foldl₁ (θ ι ↦ ((ξ θ ι) ι θ)) η))
 minimumby ∶ (α → α → 𝔹) → 𝔏 α → α      ⍝ the least element for the order le (the first of equal ones)
-minimumby ξ η ≔ (foldl₁ (θ ι ↦ ((ξ θ ι) θ ι)) η)
+minimumby ξ η ≔ ((∅ η) (errᴷ "the empty list has no least element") (foldl₁ (θ ι ↦ ((ξ θ ι) θ ι)) η))
 maximum ∶ 𝔏 ℕ → ℕ      ⍝ the greatest element of a list of real numbers
 maximum ∶ 𝔏 ℤ → ℤ
 maximum ∶ 𝔏 ℚ → ℚ
@@ -166,4 +166,4 @@ mean ∶ 𝔏 ℚ[i] → ℚ[i]      ⍝ the arithmetic mean (0 for the empty li
 mean ξ ≔ (÷ (sumof ξ) (ℓ ξ))
 ⍝ ---- the elements of a list, counted:  [(x, number of times x occurs)] in increasing order of x
 tally ∶ 𝔏 ℚ → 𝔏 (𝔓 ℚ ℕ)      ⍝ [(x, how many times x occurs)] in increasing order of x
-tally ξ ≔ (⫶ (θ ↦ (⊗ (hd θ) (ℓ θ))) (groupby ≐ (sortby ⩽ ξ)))
+tally ξ ≔ (⫶ (θ ↦ (⊗ (⌃ θ) (ℓ θ))) (groupby ≐ (sortby ⩽ ξ)))

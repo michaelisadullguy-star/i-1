@@ -1,10 +1,11 @@
 """harness.py -- shared helpers for the test-suites: build language values from python numbers and decode them back.
 Only the isomorphism  digit string <-> Gaussian integer  (base_b.val / to_digits) is used on the python side.
 
-The CORE under test is Pymo (the default), Haskimo or Rustimo:   python3 tests/test_poly.py --core rustimo     (or  I1_CORE=rustimo ...)
-The suites that use only imo.Program, Env and the decoders below run on any core (README §16.3); with --core haskimo or --core rustimo the
-program is built and evaluated by  haskimo serve  or  rustimo serve  (tests/core_serve.py) and a value is a handle into that process.  A
-suite that tests the Python API of Pymo itself (its readers, its checker, its printer) says so and refuses the other cores."""
+The CORE under test is Pymo (the default) or Rustimo:   python3 tests/test_poly.py --core rustimo     (or  I1_CORE=rustimo ...)
+The suites that use only imo.Program, Env and the decoders below run on both (README §16.3); with --core rustimo the program is built and
+evaluated by  rustimo serve  (tests/core_serve.py) and a value is a handle into that process.  The suites that go through the command line
+run on every implementation (--core cimo, --core compimo).  A suite that tests the Python API of Pymo itself (its readers, its checker, its
+printer) says so and refuses the others."""
 import os, sys, time
 from fractions import Fraction as Fr
 from math import lcm
@@ -19,16 +20,16 @@ def _core():
     c = os.environ.get('I1_CORE', 'pymo')
     if '--core' in sys.argv:
         i = sys.argv.index('--core'); c = sys.argv[i + 1]; del sys.argv[i:i + 2]
-    c = {'py': 'pymo', 'hs': 'haskimo', 'rs': 'rustimo', 'cs': 'compimo', 'oc': 'ocamimo', 'sm': 'schimo', 'ci': 'cimo', 'ri': 'rimo'}.get(c, c)
-    if c not in ('pymo', 'haskimo', 'rustimo', 'compimo', 'ocamimo', 'schimo', 'cimo', 'rimo'): raise SystemExit(f"--core takes pymo, haskimo, rustimo, compimo, ocamimo, schimo, cimo or rimo, not {c!r}")
+    c = {'py': 'pymo', 'rs': 'rustimo', 'cs': 'compimo', 'ci': 'cimo', 'c': 'cimo'}.get(c, c)
+    if c not in ('pymo', 'rustimo', 'cimo', 'compimo'): raise SystemExit(f"--core takes pymo, rustimo, cimo or compimo, not {c!r}")
     return c
 CORE = _core()
 
 def pymo_only(why):
-    """a suite that tests the Python API of Pymo itself calls this first: it has no counterpart for Haskimo"""
+    """a suite that tests the Python API of Pymo itself calls this first: it has no counterpart for the others"""
     if CORE != 'pymo':
         raise SystemExit(f"this suite tests {why} of Pymo through its Python API, so it runs on Pymo only; "
-                         f"what it checks has command-line counterparts in tests/conformance, which run on both cores")
+                         f"what it checks has command-line counterparts in tests/conformance, which run on every implementation")
 
 class Env:
     """a loaded program with helpers:  E.call('⊞', x, y),  E.q(Fraction or R.Q) -> value,  E.dq(value) -> R.Q"""
@@ -93,7 +94,7 @@ def cli():
     return [sys.executable, os.path.join(ROOT, 'pymo', 'i1.py')]
 
 def run_main(P, mode=None, n=None, write=None):
-    """what `run` prints for the program P (output.run_main on Pymo, haskimo run / rustimo run on the others); returns the notation used when it knows"""
+    """what `run` prints for the program P (output.run_main on Pymo, the command  run  on the others); returns the notation used when it knows"""
     if CORE != 'pymo':
         text = P.run_main(mode, n)
         (write or sys.stdout.write)(text)
@@ -109,6 +110,12 @@ def load_env(files=(), **kw):
         P.check(); P.build()
         return Env(P)
     return Env(imo.load(files, **kw))
+
+def failure(f):
+    """the message of the error with which a computation fails (a value outside the bounds of a function), None when it gives a value"""
+    try: f()
+    except Exception as e: return str(e)
+    return None
 
 class Report:
     def __init__(self): self.results = []; self.t0 = time.time()

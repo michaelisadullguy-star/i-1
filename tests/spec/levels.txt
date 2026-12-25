@@ -1,0 +1,23 @@
+# comparison of sets, programs of a level, the diagonal (T27, T28)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+Prop ## {x in \RR | x^2 == 1} == {-1, 1} ## true
+Prop ## {x in \RR | x > 1} <= {x in \RR | x^2 > 1} ## true
+Prop ## {x in \RR | x^2 > 1} <= {x in \RR | x > 1} ## false
+Prop ## {x in \RR | x^2 > 1} /= {x in \RR | x > 1} ## true
+Verdict ## {1, 2} == {2, 1} ## true
+Verdict ## {1, 2} <= {2, 1, 3} ## true
+Verdict ## {1, 2} == {2, 1, 3} ## false
+Verdict ## set_modulus({x in Zmod(5) | x == zmod(2)}, 200) == set_modulus({x in Zmod(5) | x + x == zmod(4)}, 200) ## true
+Verdict ## {x in Zmod(5) | x == zmod(2)} == {x in Zmod(5) | x + x == zmod(4)} ## true
+Verdict ## set_within({x in Zmod(5) | x == zmod(2)}, 200) == set_within({x in Zmod(5) | x + x == zmod(3)}, 200) ## false
+Verdict ## set_within({x in Zmod(5) | x == zmod(2)}, 200) <= {x in Zmod(5) | x + x == zmod(4)} ## true
+Bool ## is_program(0, program_recursion(program_pair(program_first, program_zero))) ## true
+Bool ## is_program(0, program_universal(0)) ## false
+\NN ## program_level(program_pair(program_universal(2), program_zero)) ## 3
+Bool ## universal(0, program_succ, program_zero) != diagonal(0, program_zero) ## false
+Bool ## universal(1, program_compose(program_succ, program_compose(program_universal(0), program_pair(program_argument, program_argument))), program_succ) != diagonal(0, program_succ) ## true
+Bool ## universal(0, program_compose(program_succ, program_compose(program_universal(0), program_pair(program_argument, program_argument))), program_succ) != ((? 0) in Code) ## true
+List(Bool) ## map(e in Code |-> diagonal(0, e) != universal(0, e, e), [program_zero, program_succ, program_argument, program_length, program_block_recursion(program_length)]) ## [false, false, false, false, false]
+Code ## universal(0, program_recursion(program_compose(program_length, program_second)), ((? 3) in Code)) ## code("1101")
+Verdict ## {s in String | length(s) == 2} == {s in String | length(s) <= 2 and reverse(s) == s} ## false
+Verdict ## {s in String | length(s) == 2} == {s in String | length(reverse(s)) == 2} ## undetermined

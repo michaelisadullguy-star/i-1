@@ -2,9 +2,9 @@
 Every case is a human-notation relation; the expected answer is the mathematical truth (checked independently with floating point
 where that is possible), so the suite checks that a relation is never simplified to the wrong truth value, and that the answer is
 "undetermined" (⍰) rather than a guess when no rule applies.                                             python3 tests/test_prove.py"""
-import os, sys, math, subprocess, tempfile
+import json, os, sys, math, subprocess, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from harness import *                                  # the core under test: --core pymo (default) or --core haskimo
+from harness import *                                  # the core under test: --core pymo (default) or --core rustimo
 
 rep = Report()
 
@@ -37,7 +37,7 @@ CASES = [   # (name, human relation, expected, what it exercises)
     ('num3', 'pi lt 22 / 7', True, 'certified discs decide < (Archimedes)'),
     ('num4', 'sqrt(2) lt 1.414', False, 'the modulus of √ decides <'),
     ('num5', 'pi * pi == 10', False, 'discs of products'),
-    ('log1', '(pi != e) and (e lt pi)', True, 'connectives: and = min, not, !='),
+    ('log1', '(pi /= e) and (e lt pi)', True, 'connectives: and = min, not, /='),
     ('log2', 'pi + 0 == pi or 1 gt 2', True, 'or = max over a decided and an evaluated relation'),
     ('log3', 'not (pi == e) implies (e lt 3)', True, 'implies'),
     ('var1', 'twice(pi)', True, 'an unknown x: x + x = 2x holds for every x'),
@@ -78,15 +78,15 @@ def main():
         open(p, 'w', encoding='utf-8').write('main in Bool := sqrt(8) == 2 * sqrt(2)\n')
         r = subprocess.run(cli() + [p], capture_output=True, text=True, timeout=900)
         rep("running a program whose main is undetermined reports it (exit code 1), it does not print true or false",
-            r.returncode == 1 and 'undetermined' in r.stdout, r.stdout.strip()[:80])
+            r.returncode == 1 and r.stdout == '' and 'undetermined' in r.stderr, r.stderr.strip()[:80])
     # the same decisions from the all-binary program: the prover runs on numeric codes, from 1 0 . ( ) alone
     def run(*files):
         return subprocess.run(cli() + [*files], capture_output=True, text=True, timeout=1800).stdout
-    hb = run(os.path.join(ROOT, 'examples', 'prove.hum.imo'))
-    bb = run(os.path.join(ROOT, 'lib', 'prelude.bin.imo'), os.path.join(ROOT, 'examples', 'prove.bin.imo'))
+    hb = run(os.path.join(ROOT, 'examples', 'prove.hum.imo'), '--out', 'hum')
+    bb = run(os.path.join(ROOT, 'lib', 'prelude.bin.imo'), os.path.join(ROOT, 'examples', 'prove.bin.imo'), '--out', 'hum')
     text = open(os.path.join(ROOT, 'examples', 'prove.bin.imo'), encoding='utf-8').read()
     rep("examples/prove.bin.imo (only 1 0 . space ( ) newline) with lib/prelude.bin.imo decides exactly as examples/prove.hum.imo",
-        set(text) <= set('10. ()\n') and hb == bb and [ln.split()[-1] for ln in hb.splitlines()[:9]] == ['true'] * 7 + ['false', 'true'], f"({len(text)} characters)")
+        set(text) <= set('10. ()\n') and hb == bb and [ln.split()[-1] for ln in json.loads(hb).split("\n")[:9]] == ['true'] * 7 + ['false', 'true'], f"({len(text)} characters)")
     # independent truth of the numeric cases
     truth = {'num1': PI == E, 'num2': PI > 3, 'num3': PI < 22 / 7, 'num4': math.sqrt(2) < 1.414, 'num5': abs(PI * PI - 10) < 1e-12}
     rep("the expected answers of the numeric cases agree with floating point", all(truth[n] == want for n, _, want, _ in CASES if n in truth))

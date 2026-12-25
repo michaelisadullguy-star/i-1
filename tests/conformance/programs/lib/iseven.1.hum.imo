@@ -1,1 +1,1 @@
-main in Bool := iseven([12, 5, 7])
+main in Bool := iseven([2, 0, 1])

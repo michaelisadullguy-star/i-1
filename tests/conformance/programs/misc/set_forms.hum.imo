@@ -1,0 +1,11 @@
+-- the forms of a set: a set-builder, a written-out set, a function that returns one, a list of sets, an embedded declaration
+x in \RR := sym "x"
+y in \QQ := sym "y"
+m in \ZZ := sym "m"
+S in Cls(\RR) := {x in \RR | x^2 == 6}
+Root(c) in \QQ -> Cls(\RR) := {u in \RR | u^2 == c}
+more(t) in Cls(\RR) -> Cls(\RR) := union(t, {8})
+reals in List(Cls(\RR)) := [S, Root(9), more({1, 2}), {x in \RR | x + y == 3}, {x in \RR | true}, {x in \RR | x == x + 1}, {1, sqrt(2), 1}, {}]
+plane in List(Cls(\CC)) := [{z in \CC | z^2 == -1}, {i, 1 + i, i}, [{(sym "w") in \CC}] {z in \CC | z == 1 and w == 2}]
+whole in List(Cls(\ZZ)) := [{n in \ZZ | n^2 lt 10}, {2, 1, 2}, setb(m, m gt 2)]
+main in Pair(List(Cls(\RR)), Pair(List(Cls(\CC)), List(Cls(\ZZ)))) := pair(reals, pair(plane, whole))

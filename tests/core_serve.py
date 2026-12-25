@@ -1,11 +1,10 @@
-"""core_serve.py -- Haskimo and Rustimo as cores of the shared test suite.
+"""core_serve.py -- Rustimo as a core of the shared test suite.
 
 The library suites (test_poly.py, test_numtheory.py, ...) were written against the Python API of Pymo: build a Program, add the prelude and a
 test program, check and build it, take the value of a symbol, decode it (Env.dq, Env.lst, Env.b, ...).  This module offers the same
-names over  haskimo serve  (haskimo/src/I1/Serve.hs) and  rustimo serve  (rustimo/src/serve.rs), which speak one protocol, so that the
-suites run on either as they run on Pymo:
+names over  rustimo serve  (rustimo/src/serve.rs), so that the suites run on it as they run on Pymo:
 
-    python3 tests/test_poly.py --core haskimo            (or  I1_CORE=rustimo python3 tests/test_poly.py)
+    python3 tests/test_poly.py --core rustimo            (or  I1_CORE=rustimo python3 tests/test_poly.py)
 
 harness.py puts ServeProgram in the place of imo.Program and ServeEnv in the place of Env when the core is not Pymo, and sets CORE_NAME.
 A value is a handle (class Handle) that names a value inside the interpreter's process; only digit strings, truth values and the shape of
@@ -19,13 +18,13 @@ sys.path.insert(0, os.path.join(ROOT, 'pymo'))
 from base_b import val, to_digits                      # the isomorphism digit string <-> Gaussian integer, used on the host side only
 
 
-CORE_NAME = 'haskimo'                                        # set by harness.py: 'haskimo' or 'rustimo'
+CORE_NAME = 'rustimo'                                        # set by harness.py
 
 
 def find_exe(core=None):
     core = core or CORE_NAME
-    env = {'haskimo': 'I1_HASKIMO', 'rustimo': 'I1_RUSTIMO', 'compimo': 'I1_COMPIMO', 'ocamimo': 'I1_OCAMIMO', 'schimo': 'I1_SCHIMO', 'cimo': 'I1_CIMO', 'rimo': 'I1_RIMO'}[core]
-    for c in (os.environ.get(env), os.path.join(ROOT, 'build', core), os.path.join(ROOT, 'dist', core)):
+    env = 'I1_' + core.upper()
+    for c in (os.environ.get(env), os.path.join(ROOT, 'build', core)):
         if c and os.path.isfile(c) and os.access(c, os.X_OK): return os.path.abspath(c)
     raise SystemExit(f"the {core.capitalize()} executable was not found: build it with  make {core}  (or set ${env})")
 
@@ -148,7 +147,7 @@ class ServeProgram:
     """the part of imo.Program that the suites use, over the serve protocol"""
     def __init__(self):
         self.files, self.srv, self.errors = [], None, None
-        self.dir = tempfile.mkdtemp(prefix='i1-haskimo.')
+        self.dir = tempfile.mkdtemp(prefix='i1-serve.')
         atexit.register(shutil.rmtree, self.dir, True)
         self.hum, self.checker = _Hum(self), _Checker(self)
         import imo

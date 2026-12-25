@@ -213,7 +213,7 @@ st('gc6', LN, "gfelement(FB, [1, 1, 1, 1, 1, 1])"); st('gc7', LN, "gfelement(FC,
 st('gc9', LN, "gfpow(FA, [0, 1], 0)"); st('gcA', LN, "gfinv(FA, [])"); st('gcB', LN, "gfdiv(FA, [1], [])"); st('gcC', "\\ZZ", "gflog(FA, [0, 1], [])")
 # ---- number fields
 NF = [([-2, 0, 1], [1, 1]), ([-2, 0, 1], [3, 5]), ([-2, 0, 0, 1], [0, 1, 1]), ([1, 1, 1], [2, 3]), ([-5, 0, 1], [(Fr(1, 2)), (Fr(1, 2))]), ([-3, 0, 0, 0, 1], [1, 0, 1, 1]),
-      ([-2, 0, 0, 1], [Fr(1, 3), 0, 2]), ([-1, 0, 1], [2, 1]), ([2, 0, 3], [1, 1])]
+      ([-2, 0, 0, 1], [Fr(1, 3), 0, 2]), ([2, 0, 3], [1, 1])]
 def qh(c):
     c = Fr(c); t = str(c.numerator) + (f"/{c.denominator}" if c.denominator != 1 else "")
     return f"({t} in \\QQ)" if c.denominator != 1 else (f"({t})" if c < 0 else t)
@@ -222,6 +222,13 @@ for k, (f, a) in enumerate(NF):
     st(f'nm{k}', "List(List(\\Q))", f"nfmatrix({qlh(f)}, {qlh(a)})"); st(f'nc{k}', "List(\\Q)", f"nfcharpoly({qlh(f)}, {qlh(a)})"); st(f'nq{k}', "List(\\Q)", f"nfminpoly({qlh(f)}, {qlh(a)})")
     st(f'nd{k}', NN, f"nfdegree({qlh(f)}, {qlh(a)})"); st(f'nt{k}', "\\Q", f"nftrace({qlh(f)}, {qlh(a)})"); st(f'nn{k}', "\\Q", f"nfnorm({qlh(f)}, {qlh(a)})")
     st(f'ni{k}x', "Bool", f"nfisintegral({qlh(f)}, {qlh(a)})"); st(f'nx{k}', "\\Q", f"nfdiscriminant({qlh(f)})")
+# ---- outside the bounds: no prime, no irreducible polynomial, no monic one
+OUT = [("\\QQ", "nfnorm([-1, 0, 1], [2, 1])", "the polynomial [-1, 0, 1] is not irreducible over the rational numbers, so it defines no number field"),
+       (LN, "fpadd(12, [1, 2], [3])", "12 is no prime number, so the integers modulo 12 are no field"), ("Bool", "fpirreducible(1, [1, 1])", "1 is no prime number"),
+       (LN, "gfmul(pair(2, [1, 0, 1]), [1, 1], [0, 1])", "the polynomial [1, 0, 1] is not irreducible modulo 2, so the pair is no field"),
+       (NN, "gfsize(pair(5, [2, 1, 3]))", "the polynomial [2, 1, 3] of the field must be monic, with coefficients from 0 to p - 1"),
+       (f"Pair({NN}, {LN})", "gf(6, 2)", "6 is no prime number"), (LN, "irreduciblepoly(2, 0)", "the degree of an irreducible polynomial is at least 1")]
+for k, (c, e, _) in enumerate(OUT): st(f'ob{k}', c, e)
 # ---- algebraic numbers
 ALG = [([-2, 0, 1], [-3, 0, 1]), ([-2, 0, 1], [-2, 0, 1]), ([-2, 0, 0, 1], [-2, 0, 1]), ([1, 1, 1], [1, 0, 1]), ([-2, 0, 1], [1, 1, 1]), ([-5, 0, 1], [-3, 0, 1]), ([-3, 1], [-2, 0, 1])]
 for k, (f, g) in enumerate(ALG):
@@ -465,7 +472,17 @@ def main():
         if nat(V(f'nd{k}')) != len(mpl) - 1: bad.append(('degree', k))
         if E.b(V(f'ni{k}x')) != all(c.denominator == 1 for c in mpl): bad.append(('integral', k))
         if qq(f'nx{k}') != (sylvester_res(f_, [i * c for i, c in enumerate(f_)][1:]) * (-1) ** (n * (n - 1) // 2) / f_[-1] if n > 1 else Fr(1)): bad.append(('disc', k, qq(f'nx{k}')))
-    rep("nfmatrix, nfcharpoly, nfminpoly, nfdegree, nftrace, nfnorm (determinant = resultant formula), nfisintegral, nfdiscriminant in 9 number fields (quadratic, cubic, quartic; elements with denominators; a reducible modulus)", not bad, str(bad[:2]))
+    rep("nfmatrix, nfcharpoly, nfminpoly, nfdegree, nftrace, nfnorm (determinant = resultant formula), nfisintegral, nfdiscriminant in 8 number fields (quadratic, cubic, quartic; elements with denominators)", not bad, str(bad[:2]))
+    # ---- outside the bounds
+    def every(c, v):                      # force the whole value
+        if c[0] == 'K' and c[1] == '𝔏': return [every(c[2][0], x) for x in E.lst(v)]
+        if c[0] == 'K' and c[1] == '𝔓': a, b = to_pair(v); return every(c[2][0], a), every(c[2][1], b)
+        return E.b(v) if c[0] == 'K' and c[1] == '𝔹' else E.dq(v)
+    bad = []
+    for k, (_, e, want) in enumerate(OUT):
+        sn = P_.hum.spec_name(f'ob{k}'); got = failure(lambda: every(P_.checker.norm(P_.checker.sigs[sn][0]), E.V(sn)))
+        if got is None or want not in got: bad.append((e, got))
+    rep(f"{len(OUT)} calls outside the bounds (no prime, a reducible or non-monic polynomial, degree 0) fail with the exact reason", not bad, str(bad[:3]))
     # ---- algebraic numbers
     bad = []
     for k, (f, g) in enumerate(ALG):

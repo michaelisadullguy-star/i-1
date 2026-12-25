@@ -7,11 +7,11 @@ i-1 has **three notation systems**.  They are spellings of one language: a progr
 
 | | **bin** (binary) | **spec** (specific) | **hum** (human) |
 |:--|:--|:--|:--|
-| Alphabet | exactly `1` `0` `.` space `(` `)` newline | unicode glyphs; one glyph per notion (`⊞`, `ℚ[i]`, `Σ`, `𝕛`, …) | ASCII / TeX-like words and macros (`+`, `geq`, `\Q`, `sum`, …) |
+| Alphabet | exactly `1` `0` `.` space `(` `)` newline | unicode glyphs; one glyph per notion (`⊞`, `ℚ[i]`, `Σ`, `𝕛`, …) | ASCII / TeX-like words and macros (`+`, `>=`, `\Q`, `sum`, …) |
 | Symbols | `.B.`, where B is a bit string | any name | any identifier or `\macro` |
 | Purpose | the *axiomic* layer: what the language is | the layer the prelude is written in; precise, compact | the layer people write |
 | Defined by | doc 1 `[spec sbl] := [bin sbl]` | — (reference notation) | doc 2 `[hum sbl] := [spec sbl] or [bin sbl]` |
-| Types | explicit declarations (`...`) | explicit declarations (`∶`) | declared with `in`; overloads resolved by the class checker |
+| Membership (`x` is an element of `S`) | explicit declarations (`...`) | explicit declarations (`∶`) | declared with `in`; the sets of the arguments decide what an operator means |
 | File | `x.bin.imo` | `x.imo`, `x.spec.imo` | `x.hum.imo` |
 
 ```mermaid
@@ -95,8 +95,12 @@ The human notation is the one examples are written in.  Its symbols are defined 
 
 ```text
 name in Class := expr                    -- declaration and definition together; `--` starts a comment
-name(x, y) in A -> B -> C := expr        -- parameters take their classes from the declaration
-A subseteq B                             -- subclass fact
+name(x, y) in A -> B -> C := expr        -- a function from A and B to C; it has no value outside A and B
+x in \RR := sym "x"                      -- a free parameter: an arbitrary real number
+S in Cls(\RR) := {x in \RR | x^2 < 2}    -- a set; S can then stand wherever a set is named
+class Hour from \NN := quotient(f)       -- a set made from another one: also subclass, setoid, transport
+data Shape = Disc(\QQ) | Box(\QQ, \QQ)  -- a disjoint union
+A subseteq B                             -- a fact: every element of A is an element of B
 ```
 
 **Expressions**
@@ -105,14 +109,18 @@ A subseteq B                             -- subclass fact
 |:--|:--|:--|
 | literals | `12`, `0.25`, `"text"`, `'c'`, `i` | decimal numbers are converted to base-(i−1) numerals (`0.25` is the fraction 25 / 100); `i` is the bin numeral `11` |
 | application | `sum(1, k in \QQ \|-> 1 / k)` | `f(a, b)` is the curried application `(f a b)` |
-| infix | `a + b`, `a - b`, `a * b`, `a / b`, `a ^ n`, `a div b`, `a mod b`, `a == b`, `a != b`, `a geq b`, `a leq b`, `a gt b`, `a lt b`, `a and b`, `a or b`, `p implies q`, `p iff q`, `s ++ t` | precedences are in the table below (they come from doc 2); `==`, `!=`, `lt` … between real or complex numbers are predicates, decided by logic ([§13](#13-predicates-relations-simplified-to-their-simplest-form)) |
+| infix | `a + b`, `a - b`, `a * b`, `a / b`, `a ^ n`, `a div b`, `a mod b`, `a == b`, `a /= b`, `a < b`, `a <= b`, `a > b`, `a >= b`, `a != b`, `a /!= b`, `a and b`, `a or b`, `p implies q`, `p iff q`, `s ++ t` | precedences are in the table below (they come from doc 2); `==`, `/=`, `<` … between real or complex numbers are predicates, decided by logic ([§13](#13-predicates-relations-simplified-to-their-simplest-form)); `!=` says that two values have the **same code** and `/!=` that they do not, so "not equal" is written `/=`.  The older words `lt leq gt geq` are still read |
 | list | `[1, 2, 3]`, `[]` | `[a, b]` is `cons(a, cons(b, nil))` — so a printed list reads back |
-| prefix | `-a`, `not p` | |
-| lambda | `x in \Q \|-> x * x` | the binder's class is mandatory |
-| ascription | `(e in \QQ)` | a *static* check that `e` is in the class (a widening coercion is inserted if needed); it is not a Boolean test |
+| prefix | `-a`, `not p`, `? x`, `!? x`, `! x` | `?` forgets the set of a value, `!?` also its certificate, `!` demands the certificate ([`docs/foundation.md`](docs/foundation.md) §3) |
+| set | `{1, 2, 3}`, `{x in \RR \| x^2 < 2}`, `{}` | a set by its elements, or by a statement about them ([§13.1](#131-free-parameters-statements-simplest-forms)) |
+| mapping | `{1 \|-> 1, 2 \|-> 4}`, `a \|-> b` | a finite mapping is a set of pairs; `a \|-> b` is one pair |
+| quantifiers | `forall x in S . φ`, `exists x in S within 500 . φ` | over the elements of a set; `within` limits a search by the position of the code |
+| free parameters | `[{(sym "x") in \RR}] φ` | x is an arbitrary element of ℝ in the statement φ ([§13.1](#131-free-parameters-statements-simplest-forms)) |
+| lambda | `x in \Q \|-> x * x` | the set over which the function is defined is mandatory |
+| ascription | `(e in \QQ)` | the element `e`, taken as an element of ℚ.  It is an error if `e` is not in the set; it is not a Boolean test |
 | parentheses | `(a + b) * c` | |
 
-**Classes** are written with doc 2's class names: `\NN \ZZ \QQ \RR \Z \Q \R \CC \D`, `Bool`, `Char`, `String`, `Digits`, and the constructors `List(A)`, `Stream(A)`, `Tree(A)`, `Alg(A)`, `Pair(A, B)`, `A -> B`.  Single-letter macros are the *[i]-extended* classes (`\Q` = ℚ[i], `\R` = ℝ[i] = `\CC`, `\Z` = ℤ[i]); doubled letters are the classical ones (`\QQ` = real rationals, `\RR`, `\NN`, `\ZZ`).
+**Sets** are written with doc 2's names: `\NN \ZZ \QQ \RR \Z \Q \R \CC \D`, `Bool`, `Char`, `String`, `Digits`, and the constructors `List(A)`, `Stream(A)`, `Tree(A)`, `CD(A)`, `Alg(A)`, `Pair(A, B)`, `A -> B`.  Single-letter macros are the *[i]-extended* classes (`\Q` = ℚ[i], `\R` = ℝ[i] = `\CC`, `\Z` = ℤ[i]); doubled letters are the classical ones (`\QQ` = real rationals, `\RR`, `\NN`, `\ZZ`).
 
 **Overloads.**  A human operator names a *set* of spec symbols.  `+` is `⊞ | ⊕ | ⊞𝔻 | ∨ | ∪` (numbers, lazy numbers, Cayley–Dickson trees, truth values, sets).  For `pi + e * i` the checker finds that `pi` and `e` are in ℝ and that `i` is the Gaussian integer 11, so it chooses `⊛` for `*` (inserting the coercion `⇡` on `i`) and `⊕` for `+`: exactly the spec line `z ≔ (⊕ π (⊛ 𝕖 (⇡ 11)))`.  The rule is: among the declarations that accept the arguments (allowing widening coercions), take the one with the fewest coercions, and among those the most specific; if no unique one exists the program is rejected with the list of candidates.
 
@@ -129,7 +137,7 @@ A selection of human statements and what they compile to (generated by running t
 | `x.imo`, `x.spec.imo` | spec |
 | `x.sbl` | program-local symbol table for a bin program (same line format as doc 1) |
 
-A line consisting of `@bin`, `@spec` or `@hum` switches the notation for the lines that follow it (and a line `@out bin|spec|hum` chooses the output notation, [§12](#12-programs-main-and-the-output-notations)).  This is supported — and tested — but **not recommended**: a file that mixes systems is harder to read and to translate.  Keep one notation per file.
+A line consisting of `@bin`, `@spec` or `@hum` switches the notation for the lines that follow it (and a line `@out bin|spec|hum|text` chooses the output notation, [§12](#12-programs-main-and-the-output-notations)).  A line `@notation 2` states the version of the human notation that a file is written in; a file for a version that the reader does not know is refused with that reason.  This is supported — and tested — but **not recommended**: a file that mixes systems is harder to read and to translate.  Keep one notation per file.
 
 ```text
 @spec
@@ -140,4 +148,4 @@ e in \RR := sum(1, k in \QQ |-> 1 / k)
 z in \R := pi + e * i
 ```
 
-Bin programs may use symbols that are not in doc 1 (names of your own definitions).  `i1.py translate … --to bin` allocates the next free codes and prints the *local table*, which you keep next to the program as `x.sbl`; the reader picks it up automatically.  Local codes never reuse a doc 1 code.
+Bin programs may use symbols that are not in doc 1 (names of your own definitions).  `i1.py translate … --to bin` allocates the next free codes and prints the *local table*, which you keep next to the program as `x.sbl`; the reader picks it up automatically.  Local codes never reuse a doc 1 code.  A program with statements, translated to the spec notation, holds a table of codes (`ε⌜⌝`).  It contains the codes of the program's own names, which begin after the last code of doc 1, so such a translation belongs to the release that wrote it: keep the human program and translate it again with a newer release.

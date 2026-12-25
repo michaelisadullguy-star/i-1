@@ -1,0 +1,15 @@
+-- every definition below has a static error
+x in \RR := sym "x"
+S in Cls(\RR) := {x in \RR | x^2 == 6}
+more(t) in Cls(\RR) -> Cls(\RR) := union(t, {8})
+ea in Cls(\RR) := {w in \RR | w + 1}
+eb in Cls(\RR) := {w in \RR | {w in \RR | w == 1}}
+ec in Cls(\RR) := setb(3, x gt 1)
+ed in Cls(String) := {"a", "b"}
+ee in Cls(String) := {"a", 1}
+ef in Cls(\CC) := {x in \CC | x == 1}
+eg in Prop := member(1, {w in \RR | w == 1}) and w == 1
+eh in Cls(\RR) := more({x in \QQ | x == 1})
+ei in Cls(\RR) := S + S
+ej in \RR := [{(sym "p") in \RR}] p + 1
+main in Prop := true

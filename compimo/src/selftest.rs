@@ -44,7 +44,7 @@ fn list(ds: &str) -> String {
 fn program(n: usize, seed: u64) -> String {
     let mut r = Rng(seed.wrapping_mul(0x9E3779B97F4A7C15) | 1);
     let mut s = String::new();
-    s.push_str("dstr ∶ 𝔇 → 𝕊\ndstr ξ ≔ (⫶ (η ∶ 𝔹 ↦ (⁇ η '1' '0')) ξ)\nbstr ∶ 𝔹 → 𝕊\nbstr ξ ≔ (⁇ ξ \"T\" \"F\")\nmain ∶ 𝔏 𝕊\nmain ≔ ");
+    s.push_str("dstr ∶ 𝔇 → 𝕊\ndstr ξ ≔ (⫶ (η ∶ 𝔹 ↦ (⋔ η '1' '0')) ξ)\nbstr ∶ 𝔹 → 𝕊\nbstr ξ ≔ (⋔ ξ \"T\" \"F\")\nmain ∶ 𝔏 𝕊\nmain ≔ ");
     let mut items = vec![];
     for _ in 0..n {
         let (x, y) = (list(&numeral(&mut r)), list(&numeral(&mut r)));
@@ -107,11 +107,11 @@ pub fn selftest(args: &[String]) -> i32 {
         let b = run(&me, &file, true);
         match (a, b) {
             (Ok(a), Ok(b)) => {
-                let lines = a.lines().count();
-                if a == b && lines >= 9 * n {
-                    println!("round {}: {} results, native == definition", round, lines);
+                let results = a.matches('"').count() / 2; // a list of texts, each between two quotes
+                if a == b && results == 9 * n {
+                    println!("round {}: {} results, native == definition", round, results);
                 } else {
-                    println!("round {}: DIFFERENT ({} and {} lines)", round, a.lines().count(), b.lines().count());
+                    println!("round {}: DIFFERENT ({} and {} results of {})", round, results, b.matches('"').count() / 2, 9 * n);
                     bad += 1;
                 }
                 if let Some(other) = &against {

@@ -1,1 +1,1 @@
-main in \ZZ := psign([12, 5, 7])
+main in \ZZ := psign([2, 0, 1])

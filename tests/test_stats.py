@@ -1,5 +1,5 @@
 """test_stats.py -- lib/stats.imo (libsrc/stats.hum.imo): exact statistics on lists of rationals against Python's fractions and statistics modules.
-python3 tests/test_stats.py [--core pymo|haskimo|rustimo|compimo|ocamimo|schimo|cimo]"""
+python3 tests/test_stats.py [--core pymo|rustimo|cimo|compimo]"""
 import math, random, statistics, sys
 from fractions import Fraction as F
 from langtest import *

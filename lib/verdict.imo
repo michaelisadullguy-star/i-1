@@ -1,0 +1,112 @@
+⍝ lib/verdict.imo — spec notation — trusted prelude: verdicts, guards and search guards (docs/spec §3, §5.3; Axioms A3, A9)
+⍝ A verdict is 𝐓 (true), 𝐅 (false) or 𝐔 (undetermined: not known yet, never "it depends").  Two orders:  the truth order 𝐅 < 𝐔 < 𝐓, in which ∧ⱽ is the
+⍝ minimum and ∨ⱽ the maximum, and the information order, in which 𝐔 is below 𝐓 and 𝐅.  A verdict is taken apart as  (v if-true if-false if-undetermined).
+Verdict ∶ 𝒦
+𝐓 ∶ Verdict
+𝐓 ≔ (ξ η ζ ↦ ξ)
+𝐅 ∶ Verdict
+𝐅 ≔ (ξ η ζ ↦ η)
+𝐔 ∶ Verdict
+𝐔 ≔ (ξ η ζ ↦ ζ)
+vd ∶ 𝔹 → Verdict      ⍝ a Boolean is a decided verdict (the embedding of {𝐓, 𝐅})
+vd ξ ≔ (ξ 𝐓 𝐅)
+(↪ vd)
+asⱽ ∶ Verdict → Verdict      ⍝ a truth value as a verdict (the checker writes it around the condition of a set)
+asⱽ ξ ≔ ξ
+¬ⱽ ∶ Verdict → Verdict
+¬ⱽ ξ ≔ (ξ 𝐅 𝐓 𝐔)
+∧ⱽ ∶ Verdict → Verdict → Verdict      ⍝ Kleene's conjunction: the second operand is not asked when the first one is 𝐅
+∧ⱽ ξ η ≔ (ξ η 𝐅 (η 𝐔 𝐅 𝐔))
+∨ⱽ ∶ Verdict → Verdict → Verdict
+∨ⱽ ξ η ≔ (ξ 𝐓 η (η 𝐓 𝐔 𝐔))
+⇒ⱽ ∶ Verdict → Verdict → Verdict
+⇒ⱽ ξ η ≔ (∨ⱽ (¬ⱽ ξ) η)
+⇔ⱽ ∶ Verdict → Verdict → Verdict
+⇔ⱽ ξ η ≔ (∨ⱽ (∧ⱽ ξ η) (∧ⱽ (¬ⱽ ξ) (¬ⱽ η)))
+all_verdicts ∶ 𝔏 Verdict → Verdict      ⍝ the conjunction of a list of verdicts, its infimum in the truth order
+all_verdicts ξ ≔ (ξ (θ ι ↦ (∧ⱽ θ (all_verdicts ι))) 𝐓)
+any_verdicts ∶ 𝔏 Verdict → Verdict      ⍝ the disjunction of a list of verdicts, its supremum
+any_verdicts ξ ≔ (ξ (θ ι ↦ (∨ⱽ θ (any_verdicts ι))) 𝐅)
+verdict_true ∶ Verdict → 𝔹      ⍝ is the verdict true?
+verdict_true ξ ≔ (ξ ⊤ ⊥ ⊥)
+verdict_false ∶ Verdict → 𝔹      ⍝ is the verdict false?
+verdict_false ξ ≔ (ξ ⊥ ⊤ ⊥)
+verdict_decided ∶ Verdict → 𝔹      ⍝ is the verdict true or false?
+verdict_decided ξ ≔ (ξ ⊤ ⊤ ⊥)
+verdict_below ∶ Verdict → Verdict → 𝔹      ⍝ the information order: undetermined is below every verdict, a decided one only below itself
+verdict_below ξ η ≔ (ξ (η ⊤ ⊥ ⊥) (η ⊥ ⊤ ⊥) ⊤)
+verdict_leq ∶ Verdict → Verdict → 𝔹      ⍝ the truth order: false, undetermined, true
+verdict_leq ξ η ≔ (ξ (η ⊤ ⊥ ⊥) ⊤ (η ⊤ ⊥ ⊤))
+⍝ the code of a verdict (Definition 5.2): 𝐔 is pos⁻¹(0), 𝐓 is pos⁻¹(1), 𝐅 is pos⁻¹(2)
+cdⱽ ∶ Verdict → 𝔇
+cdⱽ ξ ≔ (ξ (◀ 1) (◀ 10) ⊥)
+rdⱽ ∶ 𝔇 → Verdict
+rdⱽ ξ ≔ (ξ (δ τ ↦ (δ 𝐓 𝐅)) 𝐔)
+shⱽ ∶ 𝔹 → Verdict → 𝕊
+shⱽ μ ξ ≔ (μ (ξ "true" "false" "undetermined") (ξ "𝐓" "𝐅" "𝐔"))
+⍝ ---- the results of an evaluation (Definition 7.2): a failure with its reason, the undefined value, and the certified bit of a value.  These are
+⍝ primitives of the machine.  The bodies below are the reference semantics with the bits erased (Theorem 7.8)
+errᴷ ∶ 𝕊 → α      ⍝ the failure; it ends the run with this reason
+errᴷ ξ ≔ ⍰
+undefᴷ ∶ α      ⍝ the undefined value ⊥: no value, no failure
+undefᴷ ≔ ⍰
+unsureᴷ ∶ α → α      ⍝ the value with the certified bit U
+unsureᴷ ξ ≔ ξ
+resetᴷ ∶ 𝔇 → 𝔇      ⍝ the code with the bit T
+resetᴷ ξ ≔ ξ
+assertᴷ ∶ 𝔇 → 𝔇      ⍝ the code if its bit is T; a failure if the bit is U or there is no value
+assertᴷ ξ ≔ ξ
+⋔ⱽ ∶ Verdict → α → α → α      ⍝ the conditional on a verdict: an undetermined condition chooses nothing (the rule (wrong) of docs/spec §10.1)
+⋔ⱽ ξ η ζ ≔ (ξ η ζ (errᴷ "if: the condition is undetermined"))
+⋔Ω ∶ Ω → α → α → α      ⍝ … on a statement about parameters: a term of the statement around it
+⋔Ω ξ ≔ (⋔ (decide ξ))
+≐ᴮ ∶ 𝔹 → 𝔹 → 𝔹      ⍝ the equality of truth values
+≐ᴮ ξ η ≔ (ξ η (¬ η))
+≠ᴮ ∶ 𝔹 → 𝔹 → 𝔹
+≠ᴮ ξ η ≔ (ξ (¬ η) η)
+⍝ ---- guards (Definition 3.3): a family χ_β of verdicts, monotone in the budget β for the information order, with the budget stored in its definition
+Guard ∶ 𝒦 → 𝒦
+guard ∶ (ℕ → α → Verdict) → ℕ → Guard α      ⍝ the guard of a monotone family of verdicts, with the budget it is asked at
+guard φ β ≔ (⊗ φ β)
+guard_at ∶ Guard α → ℕ → α → Verdict      ⍝ the verdict of a guard at a budget
+guard_at χ β ξ ≔ ((◀ χ) β ξ)
+guard_ask ∶ Guard α → α → Verdict      ⍝ the verdict of a guard at its stored budget
+guard_ask χ ξ ≔ ((◀ χ) (▶ χ) ξ)
+guard_budget ∶ Guard α → ℕ      ⍝ the stored budget
+guard_budget χ ≔ (▶ χ)
+guard_within ∶ Guard α → ℕ → Guard α      ⍝ the same guard with another stored budget
+guard_within χ β ≔ (⊗ (◀ χ) β)
+guard_strict ∶ (α → 𝔹) → Guard α      ⍝ a strict guard: true or false, at every budget
+guard_strict φ ≔ (⊗ (β ξ ↦ (vd (φ ξ))) 0)
+guard_open ∶ (α → 𝔹) → Guard α      ⍝ an open guard: true, or undetermined
+guard_open φ ≔ (⊗ (β ξ ↦ (φ ξ 𝐓 𝐔)) 0)
+guard_refutable ∶ (α → 𝔹) → Guard α      ⍝ a refutable guard: false when the test fails, else undetermined
+guard_refutable φ ≔ (⊗ (β ξ ↦ (φ ξ 𝐔 𝐅)) 0)
+guard_cases ∶ 𝔏 (𝔓 (α → 𝔹) 𝔹) → Verdict → Guard α      ⍝ a case list (Definition 3.7): the verdict of the first pattern that holds, else the default false or undetermined
+guard_cases κ δ ≔ (⊗ (β ξ ↦ (csⱽ κ δ ξ)) 0)
+csⱽ ∶ 𝔏 (𝔓 (α → 𝔹) 𝔹) → Verdict → α → Verdict
+csⱽ κ δ ξ ≔ (κ (θ ι ↦ ((◀ θ ξ) (vd (▶ θ)) (csⱽ ι δ ξ))) δ)
+guard_and ∶ Guard α → Guard α → Guard α      ⍝ the pointwise conjunction, asked at the greater of the two budgets
+guard_and χ ψ ≔ (⊗ (β ξ ↦ (∧ⱽ (◀ χ β ξ) (◀ ψ β ξ))) (max (▶ χ) (▶ ψ)))
+guard_or ∶ Guard α → Guard α → Guard α      ⍝ the pointwise disjunction
+guard_or χ ψ ≔ (⊗ (β ξ ↦ (∨ⱽ (◀ χ β ξ) (◀ ψ β ξ))) (max (▶ χ) (▶ ψ)))
+guard_not ∶ Guard α → Guard α      ⍝ the dual guard: strict stays strict, open and refutable are exchanged (Proposition 3.5)
+guard_not χ ≔ (⊗ (β ξ ↦ (¬ⱽ (◀ χ β ξ))) (▶ χ))
+⍝ ---- moduli: a bound on positions, or none (∞).  Coded as pos⁻¹(0) for ∞ and pos⁻¹(k + 1) for k (Definition 5.2)
+Modulus ∶ 𝒦
+no_modulus ∶ Modulus      ⍝ no bound is known (∞)
+no_modulus ≔ ⊥
+modulus ∶ ℕ → Modulus      ⍝ the members have positions at most this number
+modulus ν ≔ (∷ ν ⊥)
+bdⱽ ∶ Modulus → 𝔇 → 𝔹      ⍝ is the modulus at most the budget β (binary)?
+bdⱽ μ β ≔ (μ (ν τ ↦ ((cmpᵏ (▶ (tbᵏ (↓ᶻ ν))) β) ⊤ ⊤ ⊥)) ⊥)
+⍝ ---- search (Definition 5.13).  srⱽ ψ β μ: the matrix ψ on the codes at the positions 0, …, β; 𝐓 on a witness; 𝐅 when the modulus μ is at most β
+⍝ and ψ is 𝐅 on all of them; else 𝐔.  The values of ψ that are not 𝐅 shall have positions at most μ (the hypothesis on the modulus)
+srⱽ ∶ (𝔇 → Verdict) → 𝔇 → Modulus → Verdict
+srⱽ ψ β μ ≔ ((scⱽ ψ β ⊥ ⊤) 𝐓 ((bdⱽ μ β) 𝐅 𝐔) 𝐔)
+scⱽ ∶ (𝔇 → Verdict) → 𝔇 → 𝔇 → 𝔹 → Verdict      ⍝ κ the code to be tried, ω: were all verdicts so far 𝐅?
+scⱽ ψ β κ ω ≔ ((cmpᵏ κ β) (sdⱽ ψ β κ ω) (sdⱽ ψ β κ ω) (ω 𝐅 𝐔))
+sdⱽ ∶ (𝔇 → Verdict) → 𝔇 → 𝔇 → 𝔹 → Verdict
+sdⱽ ψ β κ ω ≔ ((ψ κ) 𝐓 (scⱽ ψ β (sucᵏ κ) ω) (scⱽ ψ β (sucᵏ κ) ⊥))
+bnⱽ ∶ ℕ → 𝔇      ⍝ a natural number in binary
+bnⱽ ν ≔ (▶ (tbᵏ (↓ᶻ ν)))

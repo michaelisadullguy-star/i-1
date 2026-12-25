@@ -3,7 +3,9 @@
 
 ## 7. Classes: every symbol is declared first
 
-> **The rule.**  Every value, variant and function must have its *class* (its domain → codomain) declared **before** it is defined or used.  A definition of an undeclared symbol, a use of an undeclared symbol, and a lambda binder without a class are all errors.
+> **The rule.**  Every value and every function is declared **before** it is used.  The declaration of a value names the set that it is an element of; the declaration of a function names its domain and its codomain.  A definition of an undeclared symbol, a use of an undeclared symbol, and a lambda binder without its set are all errors.
+
+A **class** in this document is a set of mathematics together with the representation of its elements by codes.  It is not a data type: `x in \RR` says that x is an element of the field ℝ, and nothing about how x is stored.  "ℕ is a subclass of ℤ" means ℕ ⊆ ℤ.  The error messages use the same word.  [`docs/foundation.md`](docs/foundation.md) explains the ideas with examples.
 
 ### 7.1 Declaring
 
@@ -34,11 +36,14 @@ Classes are *terms of the language itself*: atoms, and constructors applied to c
 |:--|:--|:--|
 | `ℕ` `ℤ` `ℚ` `ℝ` | naturals, integers, real rationals, real numbers | `\NN` `\ZZ` `\QQ` `\RR` |
 | `ℤ[i]` `ℚ[i]` `ℝ[i]` | Gaussian integers (**the foundation**), Gaussian rationals (pairs of Gaussian integers), lazy complex numbers | `\Z` `\Q` `\R` (= `\CC`) |
-| `ℤ²` `𝕊²` | decoding keys for a binary string: an ordered pair of integers (the Gaussian integer a + b·i), a pair of strings (§6.6); a `ℤ[i]` becomes either by an automatic coercion that is the identity on the string | `Z2` `String2` |
+| `ℤ²` `𝕊²` | two other readings of a binary string: an ordered pair of integers (the Gaussian integer a + b·i), a pair of strings (§6.6); a `ℤ[i]` becomes either by an automatic coercion that is the identity on the string | `Z2` `String2` |
 | `𝔻` | the Cayley–Dickson tower over ℚ[i] | `\D` |
 | `𝔹` `𝕮` `𝕊` | Booleans, characters, strings | `Bool` `Char` `String` |
 | `𝔇` | digit strings (the representation of ℤ[i]) | `Digits` |
-| `𝔏 A` `𝔖 A` `𝔗 A` `𝔄 A` `𝔓 A B` `A → B` | lists, streams, Cayley–Dickson trees, algebra records, pairs, functions | `List(A)` `Stream(A)` `Tree(A)` `Alg(A)` `Pair(A, B)` `A -> B` |
+| `𝔏 A` `𝔖 A` `𝔗 A` `𝔄 A` `𝔓 A B` `A → B` | lists, streams, Cayley–Dickson trees, algebra records, pairs, functions | `List(A)` `Stream(A)` `CD(A)` `Alg(A)` `Pair(A, B)` `A -> B` |
+| `Tree A` | the finite rooted ordered trees with elements of A at the nodes: `tree(1, [tree(2, [])])` | `Tree(A)` |
+| `Set A` `Map A B` `Cls A` | finite sets, finite mappings, sets given by a statement | `Set(A)` `Map(A, B)` `Cls(A)` |
+| `Ω` `Verdict` | statements; the three answers true, false and undetermined | `Prop` `Verdict` |
 
 Class variables are `α β γ δ ε` (human: `alpha beta gamma`; the human `delta` is the function δ, so `δ` and `ε` are written in spec only); in a declaration they are universally quantified, in the *body* of a definition they are rigid.
 
@@ -60,7 +65,7 @@ flowchart BT
 
 Solid arrows are **subclass facts** `(⊆ A B)`: a value of class A may be used wherever B is expected, at no cost.  Dotted arrows are **canonical coercions** `(↪ f)`: a declared function that is inserted automatically when it makes an argument fit.  Coercions only ever *widen*; there is no implicit narrowing (`𝔻 → ℚ[i]` and `ℝ[i] → ℝ` are errors), which is the class-level counterpart of "dimension never reduces".
 
-Seven **class equations** `(≣ A B)` are used: `𝔇 ≣ 𝔏 𝔹`, `𝕊 ≣ 𝔏 𝕮`, `ℝ[i] ≣ 𝔖 ℚ[i]`, `ℝ ≣ 𝔖 ℚ`, `𝔻 ≣ 𝔗 ℚ[i]`, and the two polynomial classes `ℚ[i][x] ≣ 𝔏 ℚ[i]`, `ℚ[i][𝐱] ≣ 𝔏 (𝔓 ℚ[i] (𝔏 ℕ))` (so a `String` *is* a list of characters, and ℝ[i] *is* the class of streams over ℚ[i]).  Error messages show classes with equations expanded, e.g. `(𝔖 ℚ[i])` for ℝ[i].  Besides the subclass facts of the figure there are seven canonical coercions: `⇡` (ℚ → ℝ, ℚ[i] → ℝ[i]), `↑` (ℚ[i] → 𝔻), `asz2` and `asstr2` (ℤ[i] → ℤ², ℤ[i] → 𝕊², §6.6), `ι` (𝔹 → ℕ), `prop` (𝔹 → Ω) and `decide` (Ω → 𝔹, cost 2).  The three checkers are tested against each other and against a model written from this section only (`tests/test_classes.py`): every pair of 137 classes fits or does not fit identically, and so does every overload set of the prelude.
+Seven **class equations** `(≣ A B)` are used: `𝔇 ≣ 𝔏 𝔹`, `𝕊 ≣ 𝔏 𝕮`, `ℝ[i] ≣ 𝔖 ℚ[i]`, `ℝ ≣ 𝔖 ℚ`, `𝔻 ≣ 𝔗 ℚ[i]`, and the two polynomial classes `ℚ[i][x] ≣ 𝔏 ℚ[i]`, `ℚ[i][𝐱] ≣ 𝔏 (𝔓 ℚ[i] (𝔏 ℕ))` (so a `String` *is* a list of characters, and ℝ[i] *is* the class of streams over ℚ[i]).  Error messages show classes with equations expanded, e.g. `(𝔖 ℚ[i])` for ℝ[i].  Besides the subclass facts of the figure there are canonical coercions, each the embedding of one set in another: `⇡` (ℚ → ℝ, ℚ[i] → ℝ[i]), `↑` (ℚ[i] → 𝔻), `asz2` and `asstr2` (ℤ[i] → ℤ², ℤ[i] → 𝕊², §6.6), `ι` (𝔹 → ℕ), `prop` (𝔹 → Ω), `vd` (𝔹 → Verdict), `propⱽ` and `truthⱽ` (between decided verdicts and statements), `algebraic_of` (ℚ[i] → the algebraic numbers), `ordinal` (ℕ → the ordinals); and two that need a decided statement, `decide` (Ω → 𝔹) and `decideⱽ` (Verdict → 𝔹), at the cost 2.  The checkers are tested against each other and against a model written from this section only (`tests/test_classes.py`): every pair of 137 classes fits or does not fit identically, and so does every overload set of the prelude.
 
 Subclassing between compound classes: `A → B` is contravariant in A and covariant in B; `𝔏`, `𝔖`, `𝔗`, `𝔓` are covariant; `𝔄` is invariant.
 
@@ -78,7 +83,7 @@ A human operator is an overload set across *symbols* (`+` ↦ `⊞`, `⊕`, `⊞
 ### 7.5 What is checked and what is trusted
 
 * **User programs** (everything outside `lib/`) are fully checked: every definition's body is synthesised and must fit its declared class; every identifier must be declared; every binder annotated; coercions are inserted where declared.
-* **The prelude** (`lib/*.imo`, `lib/prelude.bin.imo`) is loaded **trusted**: its declarations are recorded as the classes of the standard symbols, but its *bodies are not type-checked* — they are untyped lambda terms (Church booleans, Scott lists, pairs as selectors) that no simple class system can express.  The signatures are therefore **assertions**, validated by the test-suites ([§16](#16-implementation-and-tests)), not proofs.
+* **The prelude** (`lib/*.imo`, `lib/prelude.bin.imo`) is loaded **trusted**: its declarations are recorded as the classes of the standard symbols, but its *bodies are not checked* — they are pure lambda terms (Church booleans, Scott lists, pairs as selectors) that belong to no set of the list above.  The signatures are therefore **assertions**, validated by the test-suites ([§16](#16-implementation-and-tests)), not proofs.
 * The checker proves *class* correctness only.  It does not prove that a series converges or that a stream declared `ℝ` really has imaginary part 0 — see [§17](#17-status-limits-and-roadmap).
 
 ### 7.6 Error messages (as the checker prints them)
@@ -94,19 +99,34 @@ A human operator is an overload set across *symbols* (`+` ↦ `⊞`, `⊕`, `⊞
 | `b in \NN := 1 - 2` | `b: the body has class ℤ but ℕ was declared` |
 | `g ∶ ℕ` / `g ξ ≔ 1` | `g has 1 parameters but its class ℕ has only 0` |
 
-### 7.7 Your own classes
+### 7.7 New sets
 
-In spec (or bin) a program may declare new classes and facts:
+A program adds sets of its own.  In the human notation there are three ways ([`docs/foundation.md`](docs/foundation.md) §7):
+
+```text
+Even in Cls(\ZZ) := {n in \ZZ | n mod 2 == 0}          -- the elements of ℤ with a property
+class Hour from \NN := quotient(n in \NN |-> n mod 24) -- a set made from ℕ: numbers with the same normal form are identified
+data Shape = Disc(\QQ) | Box(\QQ, \QQ)                -- the disjoint union of ℚ and ℚ × ℚ
+```
+
+A `class` declaration takes one of `subclass(test)`, `quotient(nf)`, `setoid(eq)` and `transport(f, g, R)`; it may have sets as parameters (`class P2(a) from Pair(a, a) := …`), and it defines the functions `to_Hour` and `from_Hour`.  An element that does not belong is refused with the reason:
+
+```text
+class Even from \NN := subclass(n in \NN |-> n mod 2 == 0)
+main in Even := to_Even(7)
+
+the value 7 (code 111011101) is not an element of Even
+```
+
+In spec (or bin) a program may also declare a bare class and state facts about it:
 
 ```text
 Foo ∶ 𝒦            ⍝ a new class
-(⊆ Foo ℕ)          ⍝ every Foo is a natural number
+(⊆ Foo ℕ)          ⍝ every element of Foo is a natural number
 foo ∶ Foo          ⍝ a (declared) constant of that class
 bar ∶ ℕ
-bar ≔ foo          ⍝ accepted: Foo widens to ℕ;   (foo ≔ 1100) would be rejected: ℕ is not a Foo
+bar ≔ foo          ⍝ accepted: Foo ⊆ ℕ;   (foo ≔ 1100) would be rejected: ℕ is not contained in Foo
 ```
-
-The human notation can state subclass facts between existing classes (`\NN subseteq \QQ`) but cannot yet declare a new class.
 
 ---
 
@@ -119,7 +139,7 @@ The human notation can state subclass facts between existing classes (`\NN subse
 | **Char** `𝕮` | the Unicode **code point as a natural numeral** — `'A'` is 65, `'λ'` is 955 | `(⊆ 𝕮 ℕ)`: a `Char` widens to ℕ (and so to ℤ, ℚ, ℚ[i]); `ord ∶ 𝕮 → ℕ` |
 | **String** `𝕊` | a lazy list of `Char`: `"hi"` = `(∷ 'h' (∷ 'i' ⊘))` | `(≣ 𝕊 (𝔏 𝕮))`: all list operations apply |
 
-* **Literals** exist in spec and hum: `'λ'` (exactly one code point), `"text"`; escapes `\n \t \\ \" \'`.  A backslash before any other character stands for that character (`"\r"` is the letter r, `"\x41"` is x41): there are no escapes for other control characters, so such a character is typed itself.  A source file is UTF-8 and is read exactly as it is — a carriage return is white space between tokens and a character inside a literal, a file with CRLF line ends reads like one with LF, and a file that is not valid UTF-8 is an error (status 1), never a text with replacement characters — and the printer writes every character but `\ \n \t` and the quote of the literal as it is.  Strings are sequences of *code points*, not UTF-8 bytes.  In the binary notation a literal is **expanded** to `(𝕔 numeral)` (`'A'` → `𝕔` of the numeral of 65, in base i − 1; `𝕔 ∶ ℕ → 𝕮` keeps the class) or to nested `∷` applications ending in `⊘`.
+* **Literals** exist in spec and hum: `'λ'` (exactly one code point), `"text"`; escapes `\n \t \\ \" \'` and `\u{D800}`, a code point by its number.  A backslash before any other character stands for that character (`"\x41"` is x41).  A source file is UTF-8 and is read exactly as it is — a carriage return is white space between tokens and a character inside a literal, a file with CRLF line ends reads like one with LF, and a file that is not valid UTF-8 is an error (status 1), never a text with replacement characters — and the printer writes every character but `\ \n \t` and the quote of the literal as it is.  Strings are sequences of *code points*, not UTF-8 bytes.  In the binary notation a literal is **expanded** to `(𝕔 numeral)` (`'A'` → `𝕔` of the numeral of 65, in base i − 1; `𝕔 ∶ ℕ → 𝕮` keeps the class) or to nested `∷` applications ending in `⊘`.
 * **Operations in the prelude**: `⧺` (`++`) append, `ℓ` (`length`) → ℕ, `⫶` (`map`), `ord`; comparison of characters with `==` (via ℚ[i]).
 * A `String` can be infinite (it is a lazy list); `length` of an infinite string does not terminate.
 * `chr ∶ ℕ → 𝕮` is total: a number that is not a Unicode scalar value (above U+10FFFF, or a surrogate) gives U+FFFD.  `dec`, `showq`, `showc`, `decimals`, `unlines`, `join` turn numbers and lists into text ([§14](#14-standard-library-reference)).

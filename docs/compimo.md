@@ -1,6 +1,6 @@
 # Compimo, the compiler of i-1
 
-Pymo, Haskimo and Rustimo *interpret*: a program is read, class-checked and evaluated each time it runs.  **Compimo translates the program to C**, compiles it with a small run-time
+Pymo, Rustimo and Cimo *interpret*: a program is read, checked and evaluated each time it runs.  **Compimo translates the program to C**, compiles it with a small run-time
 system and runs the result.  It prints exactly the bytes that the interpreters print (`tests/conformance`: all 2218 cases conform) and is much faster where it matters: the arithmetic
 on digit strings, which is almost all that i-1 ever does, is done on arrays of digits instead of lists of Booleans.
 
@@ -9,7 +9,7 @@ make compimo                        # cargo (std only) builds build/compimo; no 
 build/compimo prelude               # once: the prelude (7000 definitions) is compiled into a shared library (3 minutes on 4 cores) and cached
 build/compimo run examples/prove.hum.imo
 build/compimo eval examples/target.hum.imo z 30          # run, check, translate, eval, text: the commands of the other cores
-./i1 --impl compimo run program.hum.imo                   # through the dispatcher (named explicitly: it is not part of auto, both or all)
+./i1 --impl compimo run program.hum.imo                   # through the dispatcher (named explicitly: it is not part of auto or all)
 ```
 It needs a C compiler (gcc) and the Boehm collector (`libgc-dev`) at run time.  The cache is `~/.cache/compimo` (`$COMPIMO_CACHE`): `prelude-<hash>.so` for the prelude (the hash
 covers the library files, the documents, the run-time system and the generator, so a changed library is recompiled automatically) and `user-<hash>.so` for a program (an unchanged
@@ -18,7 +18,7 @@ program is not compiled again).  `check` and `translate` do not compile anything
 ## How it works
 
 ```
- source  ──front end (the one of Rustimo: readers, class checker, quoter)──►  de Bruijn terms, one per definition
+ source  ──front end (the one of Rustimo: readers, checker, quoter)──►  de Bruijn terms, one per definition
          ──src/gen.rs──►  C   ──gcc──►  prelude-<hash>.so + user-<hash>.so  ──dlopen──►  evaluation   ──the printer of Rustimo──►  output
 ```
 * **The front end and the printer are Rustimo's** (`compimo/src/main.rs` includes the files of `rustimo/src` by `#[path]`): the languages, the error messages and the output notations

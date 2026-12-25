@@ -95,22 +95,22 @@ their definitions, by logic ([§13](#13-predicates-relations-simplified-to-their
 
 The checker gives a literal the smallest class containing its *value*: ℕ if it is a non-negative integer, ℤ if an integer, ℤ[i] if a Gaussian integer, ℚ if a real fraction, otherwise ℚ[i].  So `1100` is a ℕ, `11101` a ℤ, `11` (= *i*) a ℤ[i], and `0.1` a ℚ[i]; the widening ℕ ⊆ ℤ ⊆ ℚ ⊆ ℚ[i] is automatic ([§7](#7-classes-every-symbol-is-declared-first)).
 
-### 6.6 Types are decoding keys
+### 6.6 Reading a code as an element of a set
 
-A value is stored as a **binary string** — the digits of a Gaussian integer in base i − 1 — and a type is the **key that decodes it**.  The string
-never changes (classes are erased at run time); a different class selects a different decoding algorithm.  The class of a bare number is the
-smallest one containing its value (§6.5); an *ascription* `(x in Z2)` assigns another key.  `110101` is 1 − 6i:
+Every value has a **code**, the binary string of digits of a Gaussian integer in base i − 1, and a set comes with the **representation** of its
+elements by codes.  Naming the set says which element a string stands for.  The string itself never changes.  A bare number is taken as an element
+of the smallest number set that contains it (§6.5); an *ascription* `(x in Z2)` names another set.  `110101` is 1 − 6i:
 
-| key | decodes `110101` as |
+| set | the element with the code `110101` |
 |:--|:--|
-| ℤ[i] (the default) | the Gaussian integer 1 − 6i |
+| ℤ[i] (when nothing is said) | the Gaussian integer 1 − 6i |
 | ℤ² (`Z2`) | the ordered pair (1, −6) — an ordered pair of integers **is** the Gaussian integer, **a + b·i := (a, b)**, and its operations (`+ - k*`, `==`) are those of the Gaussian integers |
-| a fraction (`fracz` of the pair) | 1/(−6) = −1/6 |
+| ℚ, by `fracz` of the pair | 1/(−6) = −1/6 |
 | `String²` | the pair of strings coded by 1 and 6 |
 
-A pair of strings is one binary string too: a string is coded as a natural number (bijective numeration over the code points), and the pair of
-naturals (a, b) is the Gaussian integer a + b·i.  The pair `("Hello, world!", "Welcome to i - 1!")` is a binary string of 658 digits, and the key
-`String2` reads it back.  `examples/decode.hum.imo` (about 40 seconds: the numbers have hundreds of digits):
+A pair of strings is one binary string too: a string is coded as a natural number, and the pair of naturals (a, b) is the Gaussian integer
+a + b·i.  The pair `("Hello, world!", "Welcome to i - 1!")` is a binary string of 658 digits, and `String2` reads it back.
+`examples/decode.hum.imo`:
 
 ```text
 {{FILE:examples/decode.hum.imo}}```
@@ -120,6 +120,7 @@ $ python3 pymo/i1.py examples/decode.hum.imo
 {{RUNOUT:run examples/decode.hum.imo}}
 ```
 
-The checker keeps the keys apart (`fstz(strpair("a", "b"))` is a class error; `gaussian` changes the key without changing the string).  The
-functions are in [`docs/lib-codec.md`](docs/lib-codec.md).  Ordered pairs of *arbitrary* values remain lambda terms (`pair`, [§9](#9-evaluation-model)):
+The sets are kept apart: `fstz(strpair("a", "b"))` is an error, because a pair of strings is not a pair of integers, while `gaussian` names the
+other set without changing the string.  Not every string is the code of an element of a given set, and reading one that is not is an error with that
+reason.  The functions are in [`docs/lib-codec.md`](docs/lib-codec.md).  Ordered pairs of *arbitrary* values remain lambda terms (`pair`, [§9](#9-evaluation-model)):
 the Gaussian integer holds a pair of integers.

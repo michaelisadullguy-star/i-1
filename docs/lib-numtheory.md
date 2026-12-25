@@ -74,7 +74,7 @@ Every function below has the same human name in doc 2 (`stirling1`/`stirling2` s
 | function | class | meaning | algorithm, limits |
 |:--|:--|:--|:--|
 | `jacobi(a, n)` | ℤ → ℕ → ℤ | Jacobi symbol for odd n > 0; 0 for even n or n = 0 | binary algorithm: factors 2 from trailing zero digits, reciprocity from d₀, d₃ |
-| `legendre(a, p)` | ℤ → ℕ → ℤ | Legendre symbol for an odd prime p | the Jacobi symbol (equal for prime p) |
+| `legendre(a, p)` | ℤ → ℕ → ℤ | Legendre symbol for an odd prime p; any other p is an error | the Jacobi symbol (equal for prime p; `jacobi` takes every odd p) |
 | `kronecker(a, n)` | ℤ → ℤ → ℤ | Kronecker symbol for all integers n: (a/0) = [a = ±1], (a/−1) = sign, (a/2) from a mod 8 | the Jacobi symbol after removing 2ᵏ and the sign |
 | `eulercriterion(a, n)` | ℤ → ℕ → ℤ | a^((n−1)/2) mod n with n − 1 written −1 (the Legendre symbol for an odd prime n); a^⌊(n−1)/2⌋ mod n for other n ≥ 1, 0 for n = 0 | powmod |
 | `sqrtmod(a, n)` | ℤ → ℕ → ℤ | the least x ≥ 0 with x² ≡ a (mod n), −1 when none; modulo 0 the exact integer square root or −1 | odd prime n: aʳ with r = (n+1)/4 when n ≡ 3 (mod 4), else Tonelli–Shanks with the least non-residue; then min(x, n − x).  Other n: search over x < n, O(n) |

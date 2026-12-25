@@ -1,0 +1,80 @@
+# the quantifier families and the verdict pair (T9, T25)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+Prop ## forall x in \QQ . x > 2 ## false
+Verdict ## exists x in \NN . x^2 == 9 ## true
+Prop ## exists x in \RR . x^2 == 2 ## true
+Prop ## exists x in \QQ . x^2 == 2 ## false
+Prop ## exists x in \QQ . x > y and x < 3 ## y < 3 ## ## y in \QQ := sym "y"
+Prop ## forall x in \QQ . x > y implies x > 3 ## 3 <= y ## ## y in \QQ := sym "y"
+Prop ## forall x in \QQ . (exists y in \QQ . y > x) ## true
+Prop ## exists x in \QQ . (forall y in \QQ . y > x) ## false
+Prop ## exists x in \RR . x^2 == y ## exists x in \RR . x^2 - y == 0 ## ## y in \RR := sym "y"
+Prop ## p or not p ## true ## ## p in Bool := sym "p"
+Prop ## (p implies q) and p ## p and q ## ## p in Bool := sym "p";;q in Bool := sym "q"
+Prop ## p iff q ## (p and q) or (not p and not q) ## ## p in Bool := sym "p";;q in Bool := sym "q"
+Prop ## p or (not p and q) ## p or q ## ## p in Bool := sym "p";;q in Bool := sym "q"
+Prop ## ((p implies q) and (q implies r)) implies (p implies r) ## true ## ## p in Bool := sym "p";;q in Bool := sym "q";;r in Bool := sym "r"
+Prop ## forall p in Bool . (exists q in Bool . (p iff q)) ## true
+Prop ## x + y > 2 or x + y <= 2 ## true ## ## x in \QQ := sym "x";;y in \QQ := sym "y"
+Prop ## x + y > 2 and x - y > 3 and x < 1 and y > 0 ## false ## ## x in \QQ := sym "x";;y in \QQ := sym "y"
+Pair(Verdict, Verdict) ## verdict_pair(x > 2) ## pair(false, true) ## ## x in \QQ := sym "x"
+Pair(Verdict, Verdict) ## verdict_pair(x^2 == 6) ## pair(false, true) ## ## x in \RR := sym "x"
+Pair(Verdict, Verdict) ## verdict_pair(x^2 == 6) ## pair(false, false) ## ## x in \QQ := sym "x"
+Pair(Verdict, Verdict) ## verdict_pair(s) ## pair(false, true) ## ## x in \RR := sym "x";;s in Prop := x^2 == 6
+Pair(Verdict, Verdict) ## verdict_pair(p and q) ## pair(false, true) ## ## p in Bool := sym "p";;q in Bool := sym "q"
+Pair(Verdict, Verdict) ## verdict_pair(x*y == 6) ## pair(false, true) ## --n 100 ## x in \NN := sym "x";;y in \NN := sym "y"
+Pair(Verdict, Verdict) ## verdict_pair_at(x*y == 6, 100) ## pair(false, true) ## ## x in \NN := sym "x";;y in \NN := sym "y"
+Pair(Verdict, Verdict) ## verdict_pair(x + y > 3 or x < 1) ## pair(false, true) ## ## x in \QQ := sym "x";;y in \QQ := sym "y"
+List(Prop) ## alternatives(x^2 == 6) ## [x == -sqrt(6), x == sqrt(6)] ## ## x in \RR := sym "x"
+List(Prop) ## alternatives(x^2 == 6) ## [] ## ## x in \QQ := sym "x"
+\NN ## roots_between([-2, 0, 1], -2, 2) ## 2
+Prop ## roots_between([0, -1, 0, 1], 0, 1) == 2 ## true
+Prop ## exists x in \RR . x^3 - x > 0 and x < 0 ## true
+Prop ## forall x in \RR . x^2 - 2*x + 1 >= 0 ## true
+Prop ## exists x in \QQ . 2*x == y and x > 1 ## 2 < y ## ## y in \QQ := sym "y"
+Prop ## exists x in \QQ . x /= y and x >= y and x <= y ## false ## ## y in \QQ := sym "y"
+Prop ## exists x in \RR . (exists y in \RR . x + y == 3 and x - y == 1 and x > 5) ## false
+Prop ## (exists x in \RR . x > y) and y^2 < 2 ## -sqrt(2) < y and y < sqrt(2) ## ## y in \RR := sym "y"
+Verdict ## member(1, {n in \NN | exists a in \NN within 30 . a == n}) ## true
+Verdict ## member(7, {n in \NN | exists a in \NN within 30 . a == n}) ## undetermined
+Verdict ## member(3, {n in \NN | exists a in \NN within 600 . a*a == n}) ## undetermined
+Verdict ## member(4, {n in \NN | exists a in \NN within 600 . a*a == n}) ## true
+Verdict ## member(4, {n in \NN | forall a in \NN within 600 . a*a /= n}) ## false
+Verdict ## member(3, {n in \NN | forall a in \NN within 600 . a*a /= n}) ## undetermined
+Verdict ## member(3, {n in \NN | exists a in \NN within 30 . forall b in \NN . a <= b * n}) ## true
+Prop ## [{(sym "n") in \NN}] exists a in \NN within 30 . a == n ## exists x in \NN within 30 . x == n
+Prop ## [{(sym "n") in \NN}] exists a in {k in \NN | k > 2} within 700 . a * a == n ## exists x in {k in \NN | k > 2} within 700 . x*x == n
+Prop ## [{(sym "n") in \NN}] exists a in \NN within 30 . (a == n and n > 3) ## exists x in \NN within 30 . x == n and n > 3
+Prop ## [{(sym "n") in \NN}] not (exists a in \NN within 30 . (a == n and n > 3)) and n == 1 ## not (exists x in \NN within 30 . false) and n == 1
+Prop ## [{(sym "n") in \NN}] length(map(k in \NN |-> k * n, [1, 2, 3])) == 3 ## length(map(x in \NN |-> x*n, [1, 2, 3])) == 3
+Prop ## [{(sym "n") in \NN}] length(map(k in \NN |-> k * n, [1, 2, 3])) == 3 and n == 3 ## n == 3
+Bool ## [{(sym "n") in \NN}] (n == 3 and length(filter(k in \NN |-> k > 2, [1, 2, 3])) == 1) == (n == 3) ## true
+Prop ## [{(sym "n") in \NN}] n == length(filter(k in \NN |-> k > 1, [1, 2, 3])) ## n == 2
+Prop ## [{(sym "n") in \NN}] exists a in \NN within 30 . a == n ## (∃ᵦ natᴷ (x ∶ ℕ ↦ (asⱽ (truthⱽ (≐ x n‹ℕ›)))) everyᴷ 110000011100) ## --out spec ##
+Prop ## [{(sym "n") in \NN}] length(map(k in \NN |-> k * n, [1, 2, 3])) == 3 ## (≐ (ℓ (⫶ (x ∶ ℕ ↦ (⊠ x n‹ℕ›)) (∷ 1 (∷ 1100 (∷ 1101 ⊘))))) 1101) ## --out spec ##
+Prop ## [{(sym "n") in \NN}] all_verdicts([n == 3, 1 == 1]) == true and n == 3 ## main: no declaration of all_verdicts accepts ((𝔏 Ω));  candidates: all_verdicts ∶ (𝔏 Verdict) → Verdict [1]
+Prop ## member(31, {p in \NN | exists k in \NN within 500 . p == 2^k - 1}) ## true
+Prop ## member(33, {p in \NN | exists k in \NN within 500 . p == 2^k + 1}) ## true
+Prop ## member(33, {p in \NN | exists k in \NN within 500 . p == k^5 + 1}) ## true
+Prop ## member(26, {p in \NN | exists k in \NN within 500 . p == k^2 + 1}) ## true
+Prop ## member(27, {p in \NN | forall k in \NN within 500 . p /= k^2 + 2}) ## false
+Prop ## member(30, {p in \NN | exists k in \NN within 500 . p == 2^k - 1}) ## exists x in \NN within 500 . 30 == 2^x - 1
+# a closed search that its budget does not decide stays as it is written: a statement is a neutral term (docs/spec Definitions 13.3, 13.4)
+Prop ## exists x in \NN within 30 . x == 100 ## exists x in \NN within 30 . x == 100
+Prop ## not (exists x in \NN within 30 . x == 100) and n == 1 ## not (exists x in \NN within 30 . x == 100) and n == 1 ## ## n in \NN := sym "n"
+Prop ## exists x in \NN within 30 . x == 3 ## true
+Prop ## cauchy_equal(sqrt(2), sqrt(2), 5) ## cauchy_equal(sqrt(2), sqrt(2), 5)
+Prop ## undetermined ## !error: undetermined: this verdict is neither proved nor refuted, and it has no simplest form that could be printed as a statement (declare it Verdict to print it) [1]
+Prop ## if(2 > 1, undetermined, true) ## !error: undetermined: this verdict is neither proved nor refuted, and it has no simplest form that could be printed as a statement (declare it Verdict to print it) [1]
+List(Prop) ## [f(1), f(40)] ## [true, exists x in \NN within 9 . x == 40] ## ## f(n) in \NN -> Prop := exists k in \NN within 9 . k == n
+List(Prop) ## [f(1), f(40), not f(41)] ## [true, f(40), not f(41)] ## ## f(n) in \NN -> Verdict := exists k in \NN within 9 . k == n
+Prop ## forall s in String . length(s) >= 0 ## forall s in String . 0 <= length(s)
+Verdict ## exists x in \NN within 30 . x == 100 ## undetermined
+Prop ## (exists x in \NN within 30 . x == 100) or true ## true
+Prop ## forall x in \NN within 30 . exists y in \NN within 30 . x < y ## forall y in \NN within 30 . exists x in \NN within 30 . y < x
+Prop ## exists x in \NN within 30 . false ## exists x in \NN within 30 . false
+Cls(Verdict) ## {true} ## {true}
+Cls(Verdict) ## {v in Verdict | v} ## {true}
+Cls(Verdict) ## {true, undetermined} ## {undetermined, true}
+Set(Verdict) ## {true} ## {true}
+Prop ## forall z in [1, 2] . z < y ## 2 < y ## ## y in \QQ := sym "y"

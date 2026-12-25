@@ -3,8 +3,8 @@
 An element of ℚ[i] is a finite object, and a relation between two of them is decided by evaluation (`docs/axioms.md`, Theorem 2).
 An element of ℝ[i] is different: it is *defined logically* — by a series, a sum, a product, a function applied to an argument — and
 the stream of its approximants never ends.  So a relation between elements of ℝ[i] is decided from their **definitions**, by
-logic, as an algebra system decides an identity between expressions.  Without unknowns the answer is **true or false** — the
-digits 1 and 0; a statement about unknowns (symbols declared and never defined) is simplified to its simplest form instead
+logic, as an algebra system decides an identity between expressions.  Without free parameters the answer is **true or false** — the
+digits 1 and 0; a statement about free parameters (names declared by `x in \RR := sym "x"`) is simplified to its simplest form instead
 (`docs/predicates.md`).  A relation is simplified whenever it is evaluated, or output, so nothing has to be asked for: the relations
 are **predicates** — functions whose value is true, false or undetermined (`docs/predicates.md` §1).
 
@@ -20,7 +20,7 @@ sin(1/2)^2 + cos(1/2)^2 == 1          true      sine and cosine series are expon
 exp(i/2) == cos(1/2) + i*sin(1/2)     true      Euler's formula
 sqrt(3) * sqrt(2) == sqrt(6)          true      √a·√b = √(ab) for a, b ≥ 0
 pi == e                               false     certified discs around the partial sums do not meet
-pi lt 22/7                            true      … and decide the order
+pi < 22/7                             true      … and decide the order
 sqrt(8) == 2 * sqrt(2)                undetermined (no rule extracts square factors yet; the prover does not guess)
 ```
 
@@ -29,7 +29,7 @@ gives the same answers — the whole decision runs inside the language, on numbe
 
 ## 1. Using it
 
-* A relation between elements of ℝ or ℝ[i] — `==`, `!=` on ℝ[i]; `lt`, `leq`, `gt`, `geq` on ℝ — is a **statement**: its class is
+* A relation between elements of ℝ or ℝ[i] — `==`, `/=` on ℝ[i]; `<`, `<=`, `>`, `>=` on ℝ — is a **statement**: its class is
   Prop (spec `Ω`) and its value is its simplest form — here `true` or `false` when a rule decides it, the relation itself otherwise.
   Combined with `and`, `or`, `not`, `implies`, `iff` it is one statement, simplified together.  (`==` on ℚ[i] stays evaluation;
   the class checker chooses by the classes.)
@@ -38,16 +38,18 @@ gives the same answers — the whole decision runs inside the language, on numbe
 * Nothing asks for the simplification: a statement is simplified when it is evaluated, printed by `main`, or reached by an output
   request.  The earlier `reduce` no longer exists — a program that writes it gets "undeclared symbol reduce" — and `2 == 3` already is
   the statement false.
+* A relation of ℚ or ℚ[i] can still stand in the code of a statement, for example after a set or a predicate has been opened:
+  `member(2, {n in \ZZ | n > 1})` becomes `2 > 1`.  The prover decides it by the same rules as a relation on ℝ[i].
 * Parts of φ that are ℚ[i] numbers or Booleans without a relation on ℝ[i] are **evaluated** — "the subset of ℚ[i] whose
   equality can be determined directly".
-* A variable bound outside φ whose class is not a number (`x in \R |-> x + x == 2 * x`) is an **unknown**: the answer must hold
+* A variable bound outside φ whose class is not a number (`x in \R |-> x + x == 2 * x`) is a **free parameter**: the answer must hold
   for every x.  `x + x == 2 * x` is true and `x == x + 1` is false for every x; `x == 1` is undetermined.
 
 ## 2. How it works
 
 ```mermaid
 flowchart LR
-    S["a statement: a relation on ℝ[i],<br/>or about an unknown …"] -- "class checker (class Prop)" --> Q["quote (pymo/quote.py):<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
+    S["a statement: a relation on ℝ[i],<br/>or about a free parameter …"] -- "class checker (class Prop)" --> Q["quote (pymo/quote.py):<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
     Q --> R["simplify′ ε⌜⌝ ⌜φ⌝<br/>(lib/prove.imo, lib/solve.imo, in the language)"]
     R --> E["expand · normalise · compare ·<br/>certify · combine (min / max)"]
     E --> A["true / false / the simplest form<br/>(decide: ⊤ / ⊥ / ⍰)"]
@@ -58,7 +60,7 @@ flowchart LR
 numeral — so `⊕` is `(𝔮ˢ 1011011)`: in i-1 everything, terms included, is a number.  The compiler only spells: every statement φ
 becomes `(simplify′ ε⌜⌝ ⌜φ⌝)`, where `ε⌜⌝` is one table, for the whole program, of `(code, ⌜definition⌝)` for the program's
 symbols that the codes mention, for the prelude functions defined by series (`exp sin cos sinh cosh log atan`), and `⌜𝔲 k⌝` for
-the unknowns (k the domain).
+the free parameters (k the domain).
 `pymo/mkprove.py` writes the codes the prover dispatches on into `lib/prove.imo` from doc 1 (the test-suite checks they agree).
 
 ## 3. The rules, and why each is sound
@@ -121,7 +123,7 @@ polynomial identity in the atoms log 2, log 3.  Then run `pymo/mkdoc1.py` (new s
 * **Coverage.**  Atoms that are not series of ratio a rational function of k (with ℚ[i] coefficients), roots, or exponentials are
   opaque: they take part in the ring normal form but have no certificate, so a relation that needs their value is undetermined.
   This includes `÷ᴿ` (pointwise division), `tan`, user streams built with `seq` or `iterate`, `⟐`, `∂`, `∫`.
-* **Induction** is used inside rule 4 (equal ratios ⇒ equal streams); there is no general induction over user-defined recursive
+* **Induction** is used inside rule 4 (equal ratios ⇒ equal streams); there is no general induction over the recursive
   streams, and no quantifier over ℕ inside the prover yet.
 * **Cost.**  Pymo is slow: a symbolic proof takes well under a second to two seconds, a certified separation a
   few seconds, and an undetermined answer can take most of a minute (the prover tries both precisions first).

@@ -1,4 +1,4 @@
-//! layers.rs -- the three notation systems of i-1 and the system documents that connect them (port of haskimo/src/I1/Layers.hs).
+//! layers.rs -- the three notation systems of i-1 and the system documents that connect them (counterpart of pymo/layers.py).
 //!
 //!   bin   only  1 0 .  space ( ) newline
 //!         numeral      1011  1.01                (<= 1 radix point)
@@ -20,6 +20,8 @@ pub struct Doc1 {
     pub b2s: BTreeMap<String, String>,
     /// program-local symbols, in the order their codes were given
     pub local: Vec<(String, String)>,
+    /// the greatest code as a number; 0: not known
+    top: u128,
 }
 
 /// .B. with B a non-empty bit string
@@ -30,7 +32,7 @@ pub fn is_bin_sym(s: &str) -> bool {
 
 impl Doc1 {
     pub fn empty() -> Doc1 {
-        Doc1 { s2b: BTreeMap::new(), b2s: BTreeMap::new(), local: vec![] }
+        Doc1 { s2b: BTreeMap::new(), b2s: BTreeMap::new(), local: vec![], top: 0 }
     }
 
     pub fn parse(text: &str) -> R<Doc1> {
@@ -60,18 +62,12 @@ impl Doc1 {
 
 
     /// the next free code:  .<max + 1 in binary>.
-    fn next_code(&self) -> String {
-        let mut n: u128 = 0;
-        for b in self.b2s.keys() {
-            let bits = &b[1..b.len() - 1];
-            let mut v: u128 = 0;
-            for c in bits.chars() {
-                v = v * 2 + if c == '1' { 1 } else { 0 };
-            }
-            n = n.max(v);
+    fn next_code(&mut self) -> String {
+        if self.top == 0 {
+            self.top = self.b2s.keys().map(|b| code_number(b)).max().unwrap_or(0);
         }
-        let k = n + 1;
-        format!(".{:b}.", k)
+        self.top += 1;
+        format!(".{:b}.", self.top)
     }
 
     /// the code of a symbol; a new local code is given when allowed
@@ -89,10 +85,46 @@ impl Doc1 {
         Ok(b)
     }
 
+    /// the name of the local code with these digits: the one that it has, or a new one for the function f
+    pub fn name_code(&mut self, digits: &str, f: &str) -> String {
+        let b = format!(".{}.", digits);
+        if let Some(n) = self.b2s.get(&b) {
+            return n.clone();
+        }
+        let name = format!("{}‹{}›", f, self.local.len());
+        self.s2b.insert(name.clone(), b.clone());
+        self.b2s.insert(b.clone(), name.clone());
+        self.local.push((name.clone(), b));
+        self.top = 0; // (it may be the greatest code)
+        name
+    }
+
     /// add a symbol of a program-local table (not counted as a symbol the program created)
     pub fn add_local(&mut self, a: &str, b: &str) {
         self.s2b.insert(a.to_string(), b.to_string());
         self.b2s.insert(b.to_string(), a.to_string());
+        self.top = 0;
+    }
+
+    /// other names for local symbols, with the same codes
+    pub fn rename(&mut self, m: &std::collections::HashMap<String, String>) {
+        for (a, b) in self.local.iter_mut() {
+            if let Some(new) = m.get(a) {
+                self.s2b.remove(a);
+                self.s2b.insert(new.clone(), b.clone());
+                self.b2s.insert(b.clone(), new.clone());
+                *a = new.clone();
+            }
+        }
+    }
+
+    /// drop the local symbols after the first k
+    pub fn forget(&mut self, k: usize) {
+        for (a, b) in self.local.drain(k..) {
+            self.s2b.remove(&a);
+            self.b2s.remove(&b);
+        }
+        self.top = 0;
     }
 
     /// the local table as text, in the format of doc 1
@@ -106,6 +138,11 @@ impl Doc1 {
         }
         out
     }
+}
+
+/// a symbol code as a binary number
+fn code_number(b: &str) -> u128 {
+    b[1..b.len() - 1].chars().fold(0, |v, c| v * 2 + (c == '1') as u128)
 }
 
 // ---------------------------------------------------------------- bin lexer / translators
@@ -240,25 +277,8 @@ pub fn spec_statements_to_bin_text(sts: &[Stmt], d: &mut Doc1, allow_new: bool) 
                     let bc = d.code("𝕔", allow_new)?;
                     toks.extend([Some("(".to_string()), Some(bc), Some(int_numeral_text(c as u64)), Some(")".to_string())]);
                 }
-                Tok::Str(s) => {
-                    let bcons = d.code("∷", allow_new)?;
-                    let bchr = d.code("𝕔", allow_new)?;
-                    let bnil = d.code("⊘", allow_new)?;
-                    for ch in s.chars() {
-                        toks.extend([
-                            Some("(".to_string()),
-                            Some(bcons.clone()),
-                            Some("(".to_string()),
-                            Some(bchr.clone()),
-                            Some(int_numeral_text(ch as u64)),
-                            Some(")".to_string()),
-                        ]);
-                    }
-                    toks.push(Some(bnil));
-                    for _ in s.chars() {
-                        toks.push(Some(")".to_string()));
-                    }
-                }
+                Tok::Str(s) => text_toks(&s.chars().map(|c| c as u32).collect::<Vec<_>>(), d, allow_new, &mut toks)?,
+                Tok::Points(ks) => text_toks(&ks, d, allow_new, &mut toks)?,
                 Tok::Nl => {}
             }
         }
@@ -267,44 +287,15 @@ pub fn spec_statements_to_bin_text(sts: &[Stmt], d: &mut Doc1, allow_new: bool) 
     Ok(render_toks(&toks))
 }
 
-/// one spec term (as text) -> the same term in bin notation, through doc 1 (literals are expanded as the reader expands them)
-pub fn spec_term_to_bin(text: &str, d: &mut Doc1) -> R<String> {
-    let mut toks: Vec<Option<String>> = vec![];
-    for t in lex_spec(text)? {
-        match t {
-            Tok::Open => toks.push(Some("(".to_string())),
-            Tok::Close => toks.push(Some(")".to_string())),
-            Tok::Num(s) => toks.push(Some(s)),
-            Tok::Name(n) => match reserved_bin(&n) {
-                Some(r) => toks.push(Some(r.to_string())),
-                None => toks.push(Some(d.code(&n, false)?)),
-            },
-            Tok::Chr(c) => {
-                let bc = d.code("𝕔", false)?;
-                toks.extend([Some("(".to_string()), Some(bc), Some(int_numeral_text(c as u64)), Some(")".to_string())]);
-            }
-            Tok::Str(s) => {
-                for ch in s.chars() {
-                    let bcons = d.code("∷", false)?;
-                    let bchr = d.code("𝕔", false)?;
-                    toks.extend([
-                        Some("(".to_string()),
-                        Some(bcons),
-                        Some("(".to_string()),
-                        Some(bchr),
-                        Some(int_numeral_text(ch as u64)),
-                        Some(")".to_string()),
-                    ]);
-                }
-                toks.push(Some(d.code("⊘", false)?));
-                for _ in s.chars() {
-                    toks.push(Some(")".to_string()));
-                }
-            }
-            Tok::Nl => {}
-        }
+/// a text in the binary notation: the list of its characters
+fn text_toks(ks: &[u32], d: &mut Doc1, allow_new: bool, toks: &mut Vec<Option<String>>) -> R<()> {
+    let (bcons, bchr, bnil) = (d.code("∷", allow_new)?, d.code("𝕔", allow_new)?, d.code("⊘", allow_new)?);
+    for k in ks {
+        toks.extend(["(", &bcons, "(", &bchr, &int_numeral_text(*k as u64), ")"].map(|x| Some(x.to_string())));
     }
-    Ok(render_toks(&toks))
+    toks.push(Some(bnil));
+    toks.extend(ks.iter().map(|_| Some(")".to_string())));
+    Ok(())
 }
 
 // ---------------------------------------------------------------- files: default notation by extension, `@bin` `@spec` `@hum` section headers

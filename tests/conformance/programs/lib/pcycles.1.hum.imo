@@ -1,1 +1,1 @@
-main in List(List(\NN)) := pcycles([12, 5, 7])
+main in List(List(\NN)) := pcycles([2, 0, 1])

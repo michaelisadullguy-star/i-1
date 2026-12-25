@@ -1,4 +1,4 @@
-//! serve.rs -- "rustimo serve FILE...": a loaded program as a service, for the shared test suite (port of haskimo/src/I1/Serve.hs).
+//! serve.rs -- "rustimo serve FILE...": a loaded program as a service, for the shared test suite.
 //!
 //! The library suites of tests/ were written against the Python API of Pymo (load a program, take the value of a symbol, decode it).
 //! To run the same suites on Rustimo, tests/core_serve.py starts  rustimo serve  and speaks this protocol: one request per line on

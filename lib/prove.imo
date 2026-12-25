@@ -8,8 +8,8 @@
 ⍝   proof rules         Σ (k ↦ c/k) is exp c;  the sine / cosine / hyperbolic series are exponentials;  exp a · exp b = exp (a + b);
 ⍝   certified bounds    a convergent series lies in a disc around its partial sum (ratio test), which refutes = and decides < .
 ⍝ The decision is ⋗ ≖ ⋖ in 𝔒 (⋖ false < ≖ not decided < ⋗ true): "and" is min, "or" is max, "not" reverses.
-⍝ Statements (docs/predicates.md): every statement — a relation on ℝ[i], a relation or predicate about an UNKNOWN (a symbol declared
-⍝ and never defined), a connective on statements — has class Ω (Prop) and is simplified to its simplest form whenever it is evaluated
+⍝ Statements (docs/predicates.md): every statement — a relation on ℝ[i], a relation or predicate about a FREE PARAMETER (a symbol
+⍝ x defined by (sym "x")), a connective on statements — has class Ω (Prop) and is simplified to its simplest form whenever it is evaluated
 ⍝ or output: the compiler writes it as (simplify′ ε⌜⌝ ⌜φ⌝), and simplify′ (lib/solve.imo) returns the code of true, of false, or of the
 ⍝ simplest equivalent statement.  A predicate is a function whose value is true, false or undetermined.
 ⍝ As a truth value (decide, Ω → 𝔹) it is ⊤ or ⊥ (the digits 1 and 0), or ⍰ (undetermined) when it is neither — never a guess.
@@ -21,11 +21,13 @@
 𝔮ⁿ ∶ α → 𝔔
 𝔮ˢ ∶ 𝔇 → 𝔔
 𝔮ᵃ ∶ 𝔔 → 𝔔 → 𝔔
+𝔮ᵘ ∶ 𝕊 → 𝔔      ⍝ a name whose definition is still a placeholder (unknown "x"): whoever reads this part of the statement demands it
 𝔮ˡ ∶ 𝔔 → 𝔔
 𝔮ᵛ ∶ 𝔇 → 𝔔
 𝔮ⁿ ξ ≔ (cn cs ca cl cv ↦ (cn ξ))
 𝔮ˢ ξ ≔ (cn cs ca cl cv ↦ (cs ξ))
 𝔮ᵃ ξ η ≔ (cn cs ca cl cv ↦ (ca ξ η))
+𝔮ᵘ ξ ≔ (errᴷ (⧺ ξ " unknown"))
 𝔮ˡ ξ ≔ (cn cs ca cl cv ↦ (cl ξ))
 𝔮ᵛ ξ ≔ (cn cs ca cl cv ↦ (cv ξ))
 ⍝ undetermined: a Boolean-like value that absorbs its arguments (an "if" on it is undetermined too); the host reports it, never as true or false
@@ -70,14 +72,17 @@ apps ξ λ ≔ (foldl 𝔮ᵃ ξ λ)
 βs ∶ 𝔔 → 𝔏 𝔔 → 𝔔
 βs ξ λ ≔ (λ (θ ι ↦ (ξ (φ ↦ (apps ξ λ)) (φ ↦ (apps ξ λ)) (φ ψ ↦ (apps ξ λ)) (φ ↦ (βs (βᶜ φ θ) ι)) (φ ↦ (apps ξ λ)))) ξ)
 ⍝ ---- definitions: ε is a list of (code of a symbol, code of its definition)
+lk_pv ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔓 𝔹 𝔔
+lk_pv ε ξ ≔ (ε (θ ι ↦ ((=ᶻ (◀ θ) ξ) (⊗ ⊤ (▶ θ)) (lk_pv ι ξ))) (⊗ ⊥ ⊥))
+⍝ … without its evaluator (lib/ground.imo): (native F body) is the definition body, and (native F native) has no definition to unfold
 look ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔓 𝔹 𝔔
-look ε ξ ≔ (ε (θ ι ↦ ((=ᶻ (◀ θ) ξ) (⊗ ⊤ (▶ θ)) (look ι ξ))) (⊗ ⊥ ⊥))
+look ε ξ ≔ ((τ ↦ ((∧ (◀ τ) (isn_gd (▶ τ))) ((β ↦ ((=ᶻ (symᶜ β) ᶜnative) (⊗ ⊥ ⊥) (⊗ ⊤ β))) (⌃ (⌄ (▶ (spine (▶ τ)))))) τ)) (lk_pv ε ξ))
 ⍝ one step of logical expansion: (f a b …) with f defined becomes the definition applied to a b …, and ((λ …) a …) is β-reduced;
-⍝ (⊤, code) or (⊥, _)
+⍝ (⊤, code) or (⊥, _).  A membership a ∈ S in a definition set S becomes the statement that S says of a (lib/sets.imo).
 unfold ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 𝔹 𝔔
-unfold ε ξ ≔ ((σ ↦ ((υ ↦ ((◀ σ) (θ ↦ υ) (θ ↦ υ) (φ ψ ↦ υ) (θ ↦ (⊗ ⊤ (βs (◀ σ) (▶ σ)))) (θ ↦ υ))) ((τ ↦ ((◀ τ) (⊗ ⊤ (βs (▶ τ) (▶ σ))) (⊗ ⊥ ⊥))) (look ε (symᶜ (◀ σ)))))) (spine ξ))
-⍝ ---- the predicates on ℝ[i].  The compiler (pymo/imotypes.py, pymo/quote.py; haskimo/src/I1/Types.hs, Quote.hs) replaces every statement —
-⍝ a relation on ℝ[i], a relation whose sides mention an unknown, a connective with a statement operand — by  (simplify′ ⌜definitions⌝ ⌜φ⌝),
+unfold ε ξ ≔ ((σ ↦ ((υ ↦ ((◀ σ) (θ ↦ υ) (θ ↦ υ) (φ ψ ↦ υ) (θ ↦ ((∅ (▶ σ)) (⊗ ⊥ ⊥) (⊗ ⊤ (βs (◀ σ) (▶ σ))))) (θ ↦ υ))) ((=ᶻ (symᶜ (◀ σ)) ᶜ∈ᶜ) (el_st ε (⌃ (▶ σ)) (⌃ (⌄ (▶ σ)))) ((τ ↦ ((∧ (◀ τ) (¬ (isU_sv (▶ τ)))) (⊗ ⊤ (βs (▶ τ) (▶ σ))) (⊗ ⊥ ⊥))) (look ε (symᶜ (◀ σ))))))) (spine ξ))
+⍝ ---- the predicates on ℝ[i].  The compiler (pymo/classes.py, pymo/quote.py; rustimo/src/classes.rs, quote.rs; cimo/src/classes.c, quote.c) replaces every statement —
+⍝ a relation on ℝ[i], a relation whose sides mention a free parameter, a connective with a statement operand — by  (simplify′ ⌜definitions⌝ ⌜φ⌝),
 ⍝ so these bodies are only reached when a relation is used as a value without arguments.
 ≐ᴿ ∶ ℝ[i] → ℝ[i] → Ω
 ≐ᴿ ξ η ≔ ⍰
@@ -221,12 +226,34 @@ code_rd ξ ≔ ξ
 ᶜlog ≔ (◀ 100000101)
 ᶜatan ∶ 𝔇
 ᶜatan ≔ (◀ 100000110)
+ᶜ∨Ω ∶ 𝔇
+ᶜ∨Ω ≔ (◀ 10010110101)
+ᶜsetb ∶ 𝔇
+ᶜsetb ≔ (◀ 110100001100)
+ᶜenum ∶ 𝔇
+ᶜenum ≔ (◀ 110100001101)
+ᶜenumᴿ ∶ 𝔇
+ᶜenumᴿ ≔ (◀ 110100001110)
+ᶜ∈ᶜ ∶ 𝔇
+ᶜ∈ᶜ ≔ (◀ 110100001111)
+ᶜ∪ᶜ ∶ 𝔇
+ᶜ∪ᶜ ≔ (◀ 110100010000)
+ᶜ∩ᶜ ∶ 𝔇
+ᶜ∩ᶜ ≔ (◀ 110100010001)
+ᶜ∖ᶜ ∶ 𝔇
+ᶜ∖ᶜ ≔ (◀ 110100010010)
+ᶜ∁ᶜ ∶ 𝔇
+ᶜ∁ᶜ ≔ (◀ 110100010011)
+ᶜelt ∶ 𝔇
+ᶜelt ≔ (◀ 110100100110)
 ⍝ </mkprove>
 ⍝ ---- evaluation of a ℚ[i] code (σ: the values of the bound variables, variable 1 first; ϕ: fuel for logical expansion)
 ev² ∶ (ℚ[i] → ℚ[i] → ℚ[i]) → 𝔓 𝔹 ℚ[i] → 𝔓 𝔹 ℚ[i] → 𝔓 𝔹 ℚ[i]
 ev² φ ξ η ≔ ((∧ (◀ ξ) (◀ η)) (⊗ ⊤ (⊜ (φ (▶ ξ) (▶ η)))) (⊗ ⊥ ⊥))
 ev¹ ∶ (ℚ[i] → ℚ[i]) → 𝔓 𝔹 ℚ[i] → 𝔓 𝔹 ℚ[i]
 ev¹ φ ξ ≔ ((◀ ξ) (⊗ ⊤ (φ (▶ ξ))) (⊗ ⊥ ⊥))
+evʷ ∶ 𝔓 𝔹 ℚ[i] → 𝔓 𝔹 ℚ[i] → 𝔓 𝔹 ℚ[i]      ⍝ a power with a whole exponent of at most 4096 in absolute value; 0 has no negative power here
+evʷ ξ η ≔ ((∧ (∧ (◀ ξ) (◀ η)) (∧ (≐ (ℑ (▶ η)) 0) (∧ (≐ (denom (▶ η)) 1) (∧ (⩽ (abs (▶ η)) 11101000000000000) (∨ (⩾ (▶ η) 0) (¬ (≐ (▶ ξ) 0))))))) (⊗ ⊤ (⊜ (^ (▶ ξ) (▶ η)))) (⊗ ⊥ ⊥))
 args² ∶ 𝔏 α → 𝔹
 args² λ ≔ (∧ (¬ (∅ (⌄ λ))) (∅ (⌄ (⌄ λ))))
 args¹ ∶ 𝔏 α → 𝔹
@@ -235,9 +262,9 @@ args¹ λ ≔ (∧ (¬ (∅ λ)) (∅ (⌄ λ)))
 fuel ∶ 𝔇
 fuel ≔ (◀ 111010000000000000000000)
 evQ ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔏 ℚ[i] → 𝔔 → 𝔓 𝔹 ℚ[i]
-evQ ε ϕ σ ξ ≔ (ξ (θ ↦ (⊗ ⊤ θ)) (θ ↦ (evQ′ ε ϕ σ ξ ξ ⊥)) (φ ψ ↦ ((τ ↦ (evQ′ ε ϕ σ ξ (◀ τ) (▶ τ))) (spine ξ))) (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ (⊗ ⊤ (hd (drop′ (⊟ᶻ θ (◀ 1)) σ)))))
+evQ ε ϕ σ ξ ≔ (ξ (θ ↦ (⊗ ⊤ θ)) (θ ↦ (evQ′ ε ϕ σ ξ ξ ⊥)) (φ ψ ↦ ((τ ↦ (evQ′ ε ϕ σ ξ (◀ τ) (▶ τ))) (spine ξ))) (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ ((drop′ (⊟ᶻ θ (◀ 1)) σ) (ζ ι ↦ (⊗ ⊤ ζ)) (⊗ ⊥ ⊥))))
 evQ′ ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔏 ℚ[i] → 𝔔 → 𝔔 → 𝔏 𝔔 → 𝔓 𝔹 ℚ[i]
-evQ′ ε ϕ σ ξ η λ ≔ ((κ ρ₁ ρ₂ ↦ ((∧ (args² λ) (=ᶻ κ ᶜ⊞)) (ev² ⊞ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊠)) (ev² ⊠ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ÷)) (ev² ÷ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊟)) (ev² ⊟ ρ₁ ρ₂) ((∧ (args¹ λ) (=ᶻ κ ᶜ⊖)) (ev¹ ⊖ ρ₁) ((∧ (args¹ λ) (=ᶻ κ ᶜ∗)) (ev¹ ∗ ρ₁) ((υ ↦ ((∧ (◀ υ) (¬ (∅ᶻ ϕ))) (evQ ε (⊟ᶻ ϕ (◀ 1)) σ (▶ υ)) (⊗ ⊥ ⊥))) (unfold ε ξ))))))))) (symᶜ η) (evQ ε ϕ σ (hd λ)) (evQ ε ϕ σ (hd (⌄ λ))))
+evQ′ ε ϕ σ ξ η λ ≔ ((κ ρ₁ ρ₂ ↦ ((∧ (args² λ) (=ᶻ κ ᶜ⊞)) (ev² ⊞ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊠)) (ev² ⊠ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ÷)) (ev² ÷ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊟)) (ev² ⊟ ρ₁ ρ₂) ((∧ (args¹ λ) (=ᶻ κ ᶜ⊖)) (ev¹ ⊖ ρ₁) ((∧ (args¹ λ) (=ᶻ κ ᶜ∗)) (ev¹ ∗ ρ₁) ((∧ (args² λ) (∨ (=ᶻ κ ᶜ^) (=ᶻ κ ᶜ^ᴿ))) (evʷ ρ₁ ρ₂) ((υ ↦ ((∧ (◀ υ) (¬ (∅ᶻ ϕ))) (evQ ε (⊟ᶻ ϕ (◀ 1)) σ (▶ υ)) (⊗ ⊥ ⊥))) (unfold ε ξ)))))))))) (symᶜ η) (evQ ε ϕ σ (⌃ λ)) (evQ ε ϕ σ (⌃ (⌄ λ))))
 ⍝ ---- polynomials in one variable k: coefficient lists, lowest degree first (as digit strings are)
 ⊞ᵖ ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i]
 ⊞ᵖ ξ η ≔ (ξ (θ ι ↦ (η (θ′ ι′ ↦ (∷ (⊜ (⊞ θ θ′)) (⊞ᵖ ι ι′))) ξ)) η)
@@ -262,7 +289,7 @@ trimᵖ ξ ≔ (reverse (dz⁰ (reverse ξ)))
 ‖ ξ ≔ (⊞ (abs (ℜ ξ)) (abs (ℑ ξ)))
 ⍝ Cauchy's bound: every root of a non-constant polynomial has |root| < 1 + max |aᵢ/aₙ|  (here with ‖ ‖ ≥ | |);  0 for a constant
 cauchyᵖ ∶ 𝔏 ℚ[i] → ℚ
-cauchyᵖ ξ ≔ ((τ ↦ ((∅ (⌄ τ)) 0 ((λ′ ↦ (⊞ 1 (foldl (θ ι ↦ (⊜ (max θ ι))) 0 (⫶ (θ ↦ (⊜ (‖ (⊜ (÷ θ λ′))))) (reverse (⌄ (reverse τ))))))) (last τ)))) (trimᵖ ξ))
+cauchyᵖ ξ ≔ ((τ ↦ ((∅ (⌄ τ)) 0 ((λ′ ↦ (⊞ 1 (foldl (θ ι ↦ (⊜ (max θ ι))) 0 (⫶ (θ ↦ (⊜ (‖ (⊜ (÷ θ λ′))))) (reverse (⌄ (reverse τ))))))) (last₀ τ)))) (trimᵖ ξ))
 ⍝ ---- rational functions of k with their "danger": the product of every divisor met; where the danger is not 0 the rational form is exact
 ⍝ (n, d, z) as (⊗ n (⊗ d z))
 r⁺ ∶ 𝔓 (𝔏 ℚ[i]) (𝔓 (𝔏 ℚ[i]) (𝔏 ℚ[i])) → 𝔓 (𝔏 ℚ[i]) (𝔓 (𝔏 ℚ[i]) (𝔏 ℚ[i])) → 𝔓 (𝔏 ℚ[i]) (𝔓 (𝔏 ℚ[i]) (𝔏 ℚ[i]))
@@ -283,7 +310,7 @@ rr¹ φ ξ ≔ ((◀ ξ) (⊗ ⊤ (φ (▶ ξ))) (⊗ ⊥ ⊥))
 ratQ ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔓 𝔹 (𝔓 (𝔏 ℚ[i]) (𝔓 (𝔏 ℚ[i]) (𝔏 ℚ[i])))
 ratQ ε ϕ ξ ≔ (ξ (θ ↦ (⊗ ⊤ (⊗ (∷ θ ⊥) (⊗ (∷ 1 ⊥) (∷ 1 ⊥))))) (θ ↦ (ratQ′ ε ϕ ξ ξ ⊥)) (φ ψ ↦ ((τ ↦ (ratQ′ ε ϕ ξ (◀ τ) (▶ τ))) (spine ξ))) (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ ((=ᶻ θ (◀ 1)) (⊗ ⊤ (⊗ (∷ 0 (∷ 1 ⊥)) (⊗ (∷ 1 ⊥) (∷ 1 ⊥)))) (⊗ ⊥ ⊥))))
 ratQ′ ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔔 → 𝔏 𝔔 → 𝔓 𝔹 (𝔓 (𝔏 ℚ[i]) (𝔓 (𝔏 ℚ[i]) (𝔏 ℚ[i])))
-ratQ′ ε ϕ ξ η λ ≔ ((κ ρ₁ ρ₂ ↦ ((∧ (args² λ) (=ᶻ κ ᶜ⊞)) (rr² r⁺ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊠)) (rr² r× ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ÷)) (rr² r÷ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊟)) (rr² r⁺ ρ₁ (rr¹ r⁻ ρ₂)) ((∧ (args¹ λ) (=ᶻ κ ᶜ⊖)) (rr¹ r⁻ ρ₁) ((∧ (args¹ λ) (=ᶻ κ ᶜ∗)) (rr¹ r∗ ρ₁) ((υ ↦ ((∧ (◀ υ) (¬ (∅ᶻ ϕ))) (ratQ ε (⊟ᶻ ϕ (◀ 1)) (▶ υ)) (⊗ ⊥ ⊥))) (unfold ε ξ))))))))) (symᶜ η) (ratQ ε ϕ (hd λ)) (ratQ ε ϕ (hd (⌄ λ))))
+ratQ′ ε ϕ ξ η λ ≔ ((κ ρ₁ ρ₂ ↦ ((∧ (args² λ) (=ᶻ κ ᶜ⊞)) (rr² r⁺ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊠)) (rr² r× ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ÷)) (rr² r÷ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊟)) (rr² r⁺ ρ₁ (rr¹ r⁻ ρ₂)) ((∧ (args¹ λ) (=ᶻ κ ᶜ⊖)) (rr¹ r⁻ ρ₁) ((∧ (args¹ λ) (=ᶻ κ ᶜ∗)) (rr¹ r∗ ρ₁) ((υ ↦ ((∧ (◀ υ) (¬ (∅ᶻ ϕ))) (ratQ ε (⊟ᶻ ϕ (◀ 1)) (▶ υ)) (⊗ ⊥ ⊥))) (unfold ε ξ))))))))) (symᶜ η) (ratQ ε ϕ (⌃ λ)) (ratQ ε ϕ (⌃ (⌄ λ))))
 ⍝ ---- exact square roots in ℚ(i):  (⊤, s) with s² = z, or (⊥, _) when z is not a square in ℚ(i)
 √ᶻⁱ ∶ ℚ[i] → 𝔓 𝔹 ℚ[i]
 √ᶻⁱ ξ ≔ ((ϕ ψ ν ↦ ((∧ (≐ (⊠ ν ν) (𝒩 ξ)) (∧ (≐ (denom (÷ (⊞ ν ϕ) 1100)) 1) (≐ (denom (÷ (⊟ ν ϕ) 1100)) 1))) ((χ υ ↦ ((σ′ ↦ ((≐ (⊠ σ′ σ′) ξ) (⊗ ⊤ σ′) (⊗ ⊥ ⊥))) (⊞ χ (⊠ ((⩾ ψ 0) υ (⊖ υ)) 11)))) (isqrt (÷ (⊞ ν ϕ) 1100)) (isqrt (÷ (⊟ ν ϕ) 1100))) (⊗ ⊥ ⊥))) (ℜ ξ) (ℑ ξ) (isqrt (𝒩 ξ)))
@@ -292,7 +319,7 @@ ratQ′ ε ϕ ξ η λ ≔ ((κ ρ₁ ρ₂ ↦ ((∧ (args² λ) (=ᶻ κ ᶜ�
 ⍝ ---- atoms of the normal form:  (⊤, series) = Σ(1, ρ) with ρ's code and its rational form (n, d, z);  (⊥, code) = an opaque term
 ⍝ structural equality of codes (values compared as numbers)
 ≡ᶜ ∶ 𝔔 → 𝔔 → 𝔹
-≡ᶜ ξ η ≔ (ξ (θ ↦ (η (θ′ ↦ (≐ θ θ′)) (θ′ ↦ ⊥) (φ′ ψ′ ↦ ⊥) (θ′ ↦ ⊥) (θ′ ↦ ⊥))) (θ ↦ (η (θ′ ↦ ⊥) (θ′ ↦ (=ᶻ θ θ′)) (φ′ ψ′ ↦ ⊥) (θ′ ↦ ⊥) (θ′ ↦ ⊥))) (φ ψ ↦ (η (θ′ ↦ ⊥) (θ′ ↦ ⊥) (φ′ ψ′ ↦ (∧ (≡ᶜ φ φ′) (≡ᶜ ψ ψ′))) (θ′ ↦ ⊥) (θ′ ↦ ⊥))) (θ ↦ (η (θ′ ↦ ⊥) (θ′ ↦ ⊥) (φ′ ψ′ ↦ ⊥) (θ′ ↦ (≡ᶜ θ θ′)) (θ′ ↦ ⊥))) (θ ↦ (η (θ′ ↦ ⊥) (θ′ ↦ ⊥) (φ′ ψ′ ↦ ⊥) (θ′ ↦ ⊥) (θ′ ↦ (=ᶻ θ θ′)))))
+≡ᶜ ξ η ≔ (ξ (θ ↦ (η (θ′ ↦ (≐ θ θ′)) (θ′ ↦ ⊥) (φ′ ψ′ ↦ ⊥) (θ′ ↦ ⊥) (θ′ ↦ ⊥))) (θ ↦ (η (θ′ ↦ ⊥) (θ′ ↦ (=ᶻ θ θ′)) (φ′ ψ′ ↦ ⊥) (θ′ ↦ ⊥) (θ′ ↦ ⊥))) (φ ψ ↦ (η (θ′ ↦ ⊥) (θ′ ↦ ⊥) (φ′ ψ′ ↦ (∧ ((∧ (hv_gd φ) (hv_gd φ′)) ⊤ (≡ᶜ φ φ′)) (≡ᶜ ψ ψ′))) (θ′ ↦ ⊥) (θ′ ↦ ⊥))) (θ ↦ (η (θ′ ↦ ⊥) (θ′ ↦ ⊥) (φ′ ψ′ ↦ ⊥) (θ′ ↦ (≡ᶜ θ θ′)) (θ′ ↦ ⊥))) (θ ↦ (η (θ′ ↦ ⊥) (θ′ ↦ ⊥) (φ′ ψ′ ↦ ⊥) (θ′ ↦ ⊥) (θ′ ↦ (=ᶻ θ θ′)))))
 ⍝ isomorphism of two series atoms: ρ₁(k) = ρ₂(k) for every k ≥ 1 — the rational forms agree as polynomials (n₁d₂ = n₂d₁), and at the
 ⍝ finitely many k ≤ Cauchy's bound of d₁d₂ the values are compared directly.  Then the two series have the same terms, hence (by
 ⍝ induction on k) the same partial sums: they are the same element.
@@ -325,6 +352,9 @@ simp′ ∶ 𝔏 (𝔓 (𝔓 𝔹 α) ℕ) → 𝔓 ℚ[i] (𝔏 (𝔓 (𝔓 �
 simp′ λ ≔ (λ (θ ι ↦ ((ρ ↦ ((υ ↦ ((∧ (∧ (¬ (◀ (◀ θ))) (◀ υ)) (⩾ (▶ θ) 1100)) ((ε′ ↦ (⊗ (⊠ (◀ ρ) (▶ υ)) ((≐ ε′ 0) (▶ ρ) (∷ (⊗ (◀ θ) ε′) (▶ ρ))))) (⊟ (▶ θ) 1100)) (⊗ (◀ ρ) (∷ θ (▶ ρ))))) (√?ᶜ (▶ (◀ θ))))) (simp′ ι))) (⊗ 1 ⊥))
 ⊠ᴾ ∶ 𝔏 α → 𝔏 α → 𝔏 α
 ⊠ᴾ ξ η ≔ (foldr (θ ι ↦ (foldr (θ′ ι′ ↦ ((μ ↦ ((σ′ ↦ ((ω ↦ (insᴾ (⊗ (⊜ (⊠ (⊠ (⊠ (◀ θ) (◀ θ′)) (◀ σ′)) (◀ ω))) (⊗ (◀ μ) (▶ ω))) ι′)) (√merge (▶ σ′)))) (simp′ (▶ μ)))) (⊠ᵐ (▶ θ) (▶ θ′)))) ι η)) ⊥ ξ)
+⍝ the power with a natural exponent
+powᴾ ∶ 𝔏 α → ℕ → 𝔏 α
+powᴾ ξ κ ≔ ((≐ κ 0) (constᴾ 1) (⊠ᴾ ξ (powᴾ ξ (⊟ κ 1))))
 ⊖ᴾ ∶ 𝔏 α → 𝔏 α
 ⊖ᴾ ξ ≔ (⫶ (θ ↦ (⊗ (⊖ (◀ θ)) (▶ θ))) ξ)
 constᴾ ∶ ℚ[i] → 𝔏 α
@@ -351,7 +381,7 @@ sinhᴾ ξ ≔ (⊞ᴾ (·ᴾ (÷ 1 (⊠ 1100 ξ)) (expᴾ ξ)) (·ᴾ (⊖ (÷ 
 coshᴾ ∶ ℚ[i] → 𝔏 α
 coshᴾ ξ ≔ (⊞ᴾ (·ᴾ 1.11 (expᴾ ξ)) (·ᴾ 1.11 (expᴾ (⊖ ξ))))
 recog ∶ 𝔔 → 𝔓 (𝔏 ℚ[i]) (𝔓 (𝔏 ℚ[i]) (𝔏 ℚ[i])) → 𝔏 α
-recog ξ η ≔ ((ν δ ↦ ((∅ ν) (constᴾ 1) ((∅ (⌄ ν)) ((∧ (args² δ) (≐ (hd δ) 0)) (expᴾ (÷ (hd ν) (hd (⌄ δ)))) ((∧ (∧ (∅ (⌄ (⌄ (⌄ δ)))) (¬ (∅ (⌄ (⌄ δ))))) (≐ (hd δ) 0)) ((μ ω ↦ ((υ ↦ ((◀ υ) ((≐ μ 1.11) (sinhᴾ (▶ υ)) ((≐ μ (⊖ 1.11)) (coshᴾ (▶ υ)) (atomᴾ (⊗ ⊤ (⊗ ξ η))))) (atomᴾ (⊗ ⊤ (⊗ ξ η))))) (√ᑫ (⊠ 111010000 ω)))) (÷ (hd (⌄ δ)) (hd (⌄ (⌄ δ)))) (÷ (hd ν) (hd (⌄ (⌄ δ))))) (atomᴾ (⊗ ⊤ (⊗ ξ η))))) (atomᴾ (⊗ ⊤ (⊗ ξ η)))))) (trimᵖ (◀ η)) (trimᵖ (◀ (▶ η))))
+recog ξ η ≔ ((ν δ ↦ ((∅ ν) (constᴾ 1) ((∅ (⌄ ν)) ((∧ (args² δ) (≐ (⌃ δ) 0)) (expᴾ (÷ (⌃ ν) (⌃ (⌄ δ)))) ((∧ (∧ (∅ (⌄ (⌄ (⌄ δ)))) (¬ (∅ (⌄ (⌄ δ))))) (≐ (⌃ δ) 0)) ((μ ω ↦ ((υ ↦ ((◀ υ) ((≐ μ 1.11) (sinhᴾ (▶ υ)) ((≐ μ (⊖ 1.11)) (coshᴾ (▶ υ)) (atomᴾ (⊗ ⊤ (⊗ ξ η))))) (atomᴾ (⊗ ⊤ (⊗ ξ η))))) (√ᑫ (⊠ 111010000 ω)))) (÷ (⌃ (⌄ δ)) (⌃ (⌄ (⌄ δ)))) (÷ (⌃ ν) (⌃ (⌄ (⌄ δ))))) (atomᴾ (⊗ ⊤ (⊗ ξ η))))) (atomᴾ (⊗ ⊤ (⊗ ξ η)))))) (trimᵖ (◀ η)) (trimᵖ (◀ (▶ η))))
 ⍝ Σ t₀ ρ:  t₀ times the series of ρ (the partial sums scale with t₀)
 Σᴾ ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℚ[i] → 𝔔 → 𝔔 → 𝔏 α
 Σᴾ ε ϕ τ ξ ω ≔ ((ρ ↦ ((∧ (◀ ρ) (valid ε ϕ ξ (▶ ρ))) (·ᴾ τ (recog ξ (▶ ρ))) (atomᴾ (⊗ ⊥ ω)))) (ratQ ε ϕ ξ))
@@ -359,10 +389,13 @@ recog ξ η ≔ ((ν δ ↦ ((∅ ν) (constᴾ 1) ((∅ (⌄ ν)) ((∧ (args²
 λᶜ ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔓 𝔹 𝔔
 λᶜ ε ϕ ξ ≔ ((υ ↦ (ξ (θ ↦ (⊗ ⊥ ⊥)) (θ ↦ υ) (φ ψ ↦ υ) (θ ↦ (⊗ ⊤ θ)) (θ ↦ (⊗ ⊥ ⊥)))) ((τ ↦ ((∧ (◀ τ) (¬ (∅ᶻ ϕ))) (λᶜ ε (⊟ᶻ ϕ (◀ 1)) (▶ τ)) (⊗ ⊥ ⊥))) (unfold ε ξ)))
 ⍝ ---- the normal form of an ℝ[i] code
+⍝ an operation of ℚ[i] applied to elements of ℝ[i] (the simplifier writes −√6 so) is that of ℝ[i]
+realc ∶ 𝔇 → 𝔇
+realc κ ≔ ((=ᶻ κ ᶜ⊞) ᶜ⊕ ((=ᶻ κ ᶜ⊠) ᶜ⊛ ((=ᶻ κ ᶜ⊟) ᶜ⊟ᴿ ((=ᶻ κ ᶜ⊖) ᶜ⊖ᴿ ((=ᶻ κ ᶜ∗) ᶜ∗ᴿ ((=ᶻ κ ᶜ^) ᶜ^ᴿ κ))))))
 normR ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔏 α
 normR ε ϕ ξ ≔ (ξ (θ ↦ (constᴾ θ)) (θ ↦ (normR′ ε ϕ ξ ξ ⊥)) (φ ψ ↦ ((τ ↦ (normR′ ε ϕ ξ (◀ τ) (▶ τ))) (spine ξ))) (θ ↦ (atomᴾ (⊗ ⊥ ξ))) (θ ↦ (atomᴾ (⊗ ⊥ ξ))))
 normR′ ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔔 → 𝔏 𝔔 → 𝔏 α
-normR′ ε ϕ ξ η λ ≔ ((κ ρ₁ ρ₂ ↦ ((∧ (args² λ) (=ᶻ κ ᶜ⊕)) (⊞ᴾ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊛)) (⊠ᴾ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊟ᴿ)) (⊞ᴾ ρ₁ (⊖ᴾ ρ₂)) ((∧ (args¹ λ) (=ᶻ κ ᶜ⊖ᴿ)) (⊖ᴾ ρ₁) ((∧ (args¹ λ) (=ᶻ κ ᶜ∗ᴿ)) (∗ᴾ ρ₁) ((∧ (args¹ λ) (=ᶻ κ ᶜ⇡)) ((υ ↦ ((◀ υ) (constᴾ (▶ υ)) (atomᴾ (⊗ ⊥ ξ)))) (evQ ε ϕ ⊥ (hd λ))) ((∧ (args¹ λ) (=ᶻ κ ᶜ√)) ((υ ↦ ((◀ υ) ((τ ↦ ((◀ τ) (constᴾ (▶ τ)) (atomᴾ (⊗ ⊥ (𝔮ᵃ (𝔮ˢ ᶜ√) (𝔮ⁿ (▶ υ))))))) (√ᑫ (▶ υ))) (atomᴾ (⊗ ⊥ ξ)))) (evQ ε ϕ ⊥ (hd λ))) ((∧ (args² λ) (=ᶻ κ ᶜΣ)) ((υ ν ↦ ((∧ (◀ υ) (◀ ν)) (Σᴾ ε ϕ (▶ υ) (▶ ν) ξ) (atomᴾ (⊗ ⊥ ξ)))) (evQ ε ϕ ⊥ (hd λ)) (λᶜ ε ϕ (hd (⌄ λ)))) ((υ ↦ ((∧ (◀ υ) (¬ (∅ᶻ ϕ))) (normR ε (⊟ᶻ ϕ (◀ 1)) (▶ υ)) (atomᴾ (⊗ ⊥ ξ)))) (unfold ε ξ))))))))))) (symᶜ η) (normR ε ϕ (hd λ)) (normR ε ϕ (hd (⌄ λ))))
+normR′ ε ϕ ξ η λ ≔ ((κ ρ₁ ρ₂ ↦ ((∧ (args² λ) (=ᶻ κ ᶜ⊕)) (⊞ᴾ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊛)) (⊠ᴾ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⊟ᴿ)) (⊞ᴾ ρ₁ (⊖ᴾ ρ₂)) ((∧ (args¹ λ) (=ᶻ κ ᶜ⊖ᴿ)) (⊖ᴾ ρ₁) ((∧ (args¹ λ) (=ᶻ κ ᶜ∗ᴿ)) (∗ᴾ ρ₁) ((∧ (args¹ λ) (=ᶻ κ ᶜ⇡)) ((υ ↦ ((◀ υ) (constᴾ (▶ υ)) (atomᴾ (⊗ ⊥ ξ)))) (evQ ε ϕ ⊥ (⌃ λ))) ((∧ (args¹ λ) (=ᶻ κ ᶜ√)) ((υ ↦ ((◀ υ) ((τ ↦ ((◀ τ) (constᴾ (▶ τ)) (atomᴾ (⊗ ⊥ (𝔮ᵃ (𝔮ˢ ᶜ√) (𝔮ⁿ (▶ υ))))))) (√ᑫ (▶ υ))) (atomᴾ (⊗ ⊥ ξ)))) (evQ ε ϕ ⊥ (⌃ λ))) ((∧ (args² λ) (=ᶻ κ ᶜ^ᴿ)) ((υ ↦ ((∧ (◀ υ) (∃ₗ (≐ (▶ υ)) (⍳ 11101000000000001))) (powᴾ ρ₁ (▶ υ)) (atomᴾ (⊗ ⊥ ξ)))) (evQ ε ϕ ⊥ (⌃ (⌄ λ)))) ((∧ (args² λ) (=ᶻ κ ᶜΣ)) ((υ ν ↦ ((∧ (◀ υ) (◀ ν)) (Σᴾ ε ϕ (▶ υ) (▶ ν) ξ) (atomᴾ (⊗ ⊥ ξ)))) (evQ ε ϕ ⊥ (⌃ λ)) (λᶜ ε ϕ (⌃ (⌄ λ)))) ((υ ↦ ((∧ (◀ υ) (¬ (∅ᶻ ϕ))) (normR ε (⊟ᶻ ϕ (◀ 1)) (▶ υ)) (atomᴾ (⊗ ⊥ ξ)))) (unfold ε ξ)))))))))))) (realc (symᶜ η)) (normR ε ϕ (⌃ λ)) (normR ε ϕ (⌃ (⌄ λ))))
 ⍝ ---- certified discs (centre, radius): the value lies within the radius of the centre.  An opaque atom (√ c), c real ≥ 0, has the
 ⍝ certificate of the prelude's √: its element n is within 2⁻ⁿ of √c.
 d⁺ ∶ 𝔓 ℚ[i] ℚ → 𝔓 ℚ[i] ℚ → 𝔓 ℚ[i] ℚ
@@ -387,16 +420,16 @@ up² ω ζ π′ ≔ ((ϖ ν ↦ (⊖ᶻ (⌊ᶻ (⊖ᶻ (⊞ᶻ (absᶻ (ℜᶻ
 ⍝ prep: (⊤, (r, K)) with |ρ(k)| ≤ r for k ≥ K — computed once per series and shared by every precision (call-by-need);
 ⍝ (⊥, _) when |ρ(k)| does not tend to a limit below 1.
 prep ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔓 𝔹 (𝔓 ℚ ℕ)
-prep ν δ ζ ≔ ((τ υ ↦ ((≻ (ℓ τ) (ℓ υ)) (⊗ ⊥ ⊥) ((σ′ ↦ ((⩾ σ′ 1) (⊗ ⊥ ⊥) ((ρ ↦ (⊗ ⊤ (⊗ ρ (⊞ (⌈ (max (cauchyᵖ (⊞ᵖ (·ᵖ (⊠ ρ ρ) (⊠ᵖ δ (∗ᵖ δ))) (⊖ᵖ (⊠ᵖ ν (∗ᵖ ν))))) (cauchyᵖ ζ))) 1)))) (⊜ (÷ (⊞ 1101 σ′) 111010000))))) ((≐ (ℓ τ) (ℓ υ)) (⊜ (÷ (𝒩 (last τ)) (𝒩 (last υ)))) 0)))) (trimᵖ ν) (trimᵖ δ))
+prep ν δ ζ ≔ ((τ υ ↦ ((≻ (ℓ τ) (ℓ υ)) (⊗ ⊥ ⊥) ((σ′ ↦ ((⩾ σ′ 1) (⊗ ⊥ ⊥) ((ρ ↦ (⊗ ⊤ (⊗ ρ (⊞ (⌈ (max (cauchyᵖ (⊞ᵖ (·ᵖ (⊠ ρ ρ) (⊠ᵖ δ (∗ᵖ δ))) (⊖ᵖ (⊠ᵖ ν (∗ᵖ ν))))) (cauchyᵖ ζ))) 1)))) (⊜ (÷ (⊞ 1101 σ′) 111010000))))) ((≐ (ℓ τ) (ℓ υ)) (⊜ (÷ (𝒩 (last₀ τ)) (𝒩 (last₀ υ)))) 0)))) (trimᵖ ν) (trimᵖ δ))
 ⍝ the disc at precision η, from M = max(η, K) terms:  (S_M rounded to 2⁻ᴾ,  ⌈1 + U·r/(1 − r)⌉·2⁻ᴾ)  with ‖t_M‖ ≤ U·2⁻ᴾ, P = 2M + 8 bits
 disc ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → ℚ → ℕ → ℕ → 𝔓 ℚ[i] ℚ
 disc ν δ ρ κ η ≔ ((μ ↦ ((ω π′ ↦ (⊗ (rnd² (◀ (◀ ω)) (▶ (◀ ω)) π′) (⊗ (↓ᶻ (⌈ (⊞ 1 (⊠ (⊗ (up² (◀ (▶ ω)) (▶ (▶ ω)) π′) (◀ 1)) (÷ ρ (⊟ 1 ρ)))))) π′))) (psum ν δ 1 μ (◀ 1) (◀ 1) (◀ 1)) (↓ᶻ (^ 1100 (⊞ (⊠ 1100 μ) 111000000))))) (max η κ))
 ⍝ one certified disc per precision of the schedule — a lazy list: a finer precision is computed only when a coarser one did not decide
 certs ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 (𝔓 𝔹 (𝔓 ℚ[i] ℚ))
 certs ν δ ζ ≔ ((∅ (trimᵖ ν)) (⫶ (η ↦ (⊗ ⊤ (⊗ 1 0))) sched) ((π′ ↦ (⫶ (η ↦ ((◀ π′) (⊗ ⊤ (disc ν δ (◀ (▶ π′)) (▶ (▶ π′)) η)) (⊗ ⊥ ⊥))) sched)) (prep ν δ ζ)))
-⍝ the discs of an atom: a series, or √c for a real c ≥ 0 (element n of the prelude's √c is within 2⁻ⁿ of it); other atoms have none
+⍝ the discs of an atom: a series, √c for a real c ≥ 0 or a named number (element n of the name is within 2⁻ⁿ of it); other atoms have none
 encᵃ ∶ 𝔓 𝔹 α → 𝔏 (𝔓 𝔹 (𝔓 ℚ[i] ℚ))
-encᵃ ξ ≔ ((◀ ξ) ((σ′ ↦ (certs (◀ (▶ σ′)) (◀ (▶ (▶ σ′))) (▶ (▶ (▶ σ′))))) (▶ ξ)) ((υ ↦ (⫶ (η ↦ ((∧ (◀ υ) (∧ (≐ (ℑ (▶ υ)) 0) (⩾ (ℜ (▶ υ)) 0))) (⊗ ⊤ (⊗ (nth (√ (▶ υ)) η) (÷ 1 (^ 1100 η)))) (⊗ ⊥ ⊥))) sched)) (√?ᶜ (▶ ξ))))
+encᵃ ξ ≔ ((◀ ξ) ((σ′ ↦ (certs (◀ (▶ σ′)) (◀ (▶ (▶ σ′))) (▶ (▶ (▶ σ′))))) (▶ ξ)) ((ν ↦ ((◀ ν) (⫶ (η ↦ (⊗ ⊤ (⊗ (nth₀ (▶ ν) η) (÷ 1 (^ 1100 η))))) sched) ((υ ↦ (⫶ (η ↦ ((∧ (◀ υ) (∧ (≐ (ℑ (▶ υ)) 0) (⩾ (ℜ (▶ υ)) 0))) (⊗ ⊤ (⊗ (nth₀ (√ (▶ υ)) η) (÷ 1 (^ 1100 η)))) (⊗ ⊥ ⊥))) sched)) (√?ᶜ (▶ ξ))))) (nv_gd (▶ ξ))))
 ⍝ two lists of discs combined precision by precision
 d²ˡ ∶ (𝔓 ℚ[i] ℚ → 𝔓 ℚ[i] ℚ → 𝔓 ℚ[i] ℚ) → 𝔏 (𝔓 𝔹 (𝔓 ℚ[i] ℚ)) → 𝔏 (𝔓 𝔹 (𝔓 ℚ[i] ℚ)) → 𝔏 (𝔓 𝔹 (𝔓 ℚ[i] ℚ))
 d²ˡ φ ξ η ≔ (⫴ (θ ι ↦ ((∧ (◀ θ) (◀ ι)) (⊗ ⊤ (φ (▶ θ) (▶ ι))) (⊗ ⊥ ⊥))) ξ η)
@@ -415,6 +448,6 @@ sgnᴾ ∶ 𝔏 α → 𝔒
 sgnᴾ ξ ≔ (foldr (υ ι ↦ ((◀ υ) ((φ ψ ↦ ((≻ (⊟ (ℜ φ) ψ) 0) ⋗ ((≺ (⊞ (ℜ φ) ψ) 0) ⋖ ι))) (◀ (▶ υ)) (▶ (▶ υ))) ι)) ≖ (encᴾ ξ))
 ⍝ ---- formulas: and = min, or = max, not = reverse on ⋖ < ≖ < ⋗;  values are decided directly
 fo ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔒
-fo ε ϕ ξ ≔ (ξ (θ ↦ (θ ⋗ ⋖)) (θ ↦ (fo′ ε ϕ ξ ξ ⊥)) (φ ψ ↦ ((τ ↦ (fo′ ε ϕ ξ (◀ τ) (▶ τ))) (spine ξ))) (θ ↦ ≖) (θ ↦ ≖))
+fo ε ϕ ξ ≔ (ξ (θ ↦ (θ ⋗ ⋖)) (θ ↦ ((=ᶻ θ ᶜ⊤) ⋗ ((=ᶻ θ ᶜ⊥) ⋖ (fo′ ε ϕ ξ ξ ⊥)))) (φ ψ ↦ ((τ ↦ (fo′ ε ϕ ξ (◀ τ) (▶ τ))) (spine ξ))) (θ ↦ ≖) (θ ↦ ≖))
 fo′ ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔔 → 𝔏 𝔔 → 𝔒
-fo′ ε ϕ ξ η λ ≔ ((κ ρ₁ ρ₂ π₁ π₂ ↦ ((∧ (args² λ) (=ᶻ κ ᶜ∧)) (∧³ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ∨)) (∨³ ρ₁ ρ₂) ((∧ (args¹ λ) (=ᶻ κ ᶜ¬)) (¬³ ρ₁) ((∧ (args² λ) (=ᶻ κ ᶜ⇒)) (∨³ (¬³ ρ₁) ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⇔)) (∧³ (∨³ (¬³ ρ₁) ρ₂) (∨³ (¬³ ρ₂) ρ₁)) ((∧ (args² λ) (=ᶻ κ ᶜ≐ᴿ)) (eqᴾ (⊞ᴾ π₁ (⊖ᴾ π₂))) ((∧ (args² λ) (=ᶻ κ ᶜ≠ᴿ)) (¬³ (eqᴾ (⊞ᴾ π₁ (⊖ᴾ π₂)))) ((∧ (args² λ) (=ᶻ κ ᶜ≺ᴿ)) ((θ ↦ ((∅ θ) ⋖ (sgnᴾ θ))) (⊞ᴾ π₂ (⊖ᴾ π₁))) ((∧ (args² λ) (=ᶻ κ ᶜ≻ᴿ)) ((θ ↦ ((∅ θ) ⋖ (sgnᴾ θ))) (⊞ᴾ π₁ (⊖ᴾ π₂))) ((∧ (args² λ) (=ᶻ κ ᶜ⩽ᴿ)) ((θ ↦ ((∅ θ) ⋗ (¬³ (sgnᴾ (⊖ᴾ θ))))) (⊞ᴾ π₂ (⊖ᴾ π₁))) ((∧ (args² λ) (=ᶻ κ ᶜ⩾ᴿ)) ((θ ↦ ((∅ θ) ⋗ (¬³ (sgnᴾ (⊖ᴾ θ))))) (⊞ᴾ π₁ (⊖ᴾ π₂))) ((υ ↦ ((∧ (◀ υ) (¬ (∅ᶻ ϕ))) (fo ε (⊟ᶻ ϕ (◀ 1)) (▶ υ)) ≖)) (unfold ε ξ)))))))))))))) (symᶜ η) (fo ε ϕ (hd λ)) (fo ε ϕ (hd (⌄ λ))) (normR ε ϕ (hd λ)) (normR ε ϕ (hd (⌄ λ))))
+fo′ ε ϕ ξ η λ ≔ ((κ ρ₁ ρ₂ π₁ π₂ ↦ ((∧ (args² λ) (=ᶻ κ ᶜ∧)) (∧³ ρ₁ ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ∨)) (∨³ ρ₁ ρ₂) ((∧ (args¹ λ) (=ᶻ κ ᶜ¬)) (¬³ ρ₁) ((∧ (args² λ) (=ᶻ κ ᶜ⇒)) (∨³ (¬³ ρ₁) ρ₂) ((∧ (args² λ) (=ᶻ κ ᶜ⇔)) (∧³ (∨³ (¬³ ρ₁) ρ₂) (∨³ (¬³ ρ₂) ρ₁)) ((∧ (args² λ) (mem_sv κ lEq_sv)) (eqᴾ (⊞ᴾ π₁ (⊖ᴾ π₂))) ((∧ (args² λ) (mem_sv κ lNe_sv)) (¬³ (eqᴾ (⊞ᴾ π₁ (⊖ᴾ π₂)))) ((∧ (args² λ) (mem_sv κ lLt_sv)) ((θ ↦ ((∅ θ) ⋖ (sgnᴾ θ))) (⊞ᴾ π₂ (⊖ᴾ π₁))) ((∧ (args² λ) (mem_sv κ lGt_sv)) ((θ ↦ ((∅ θ) ⋖ (sgnᴾ θ))) (⊞ᴾ π₁ (⊖ᴾ π₂))) ((∧ (args² λ) (mem_sv κ lLe_sv)) ((θ ↦ ((∅ θ) ⋗ (¬³ (sgnᴾ (⊖ᴾ θ))))) (⊞ᴾ π₂ (⊖ᴾ π₁))) ((∧ (args² λ) (mem_sv κ lGe_sv)) ((θ ↦ ((∅ θ) ⋗ (¬³ (sgnᴾ (⊖ᴾ θ))))) (⊞ᴾ π₁ (⊖ᴾ π₂))) ((υ ↦ ((∧ (◀ υ) (¬ (∅ᶻ ϕ))) (fo ε (⊟ᶻ ϕ (◀ 1)) (▶ υ)) ≖)) (unfold ε ξ)))))))))))))) (symᶜ η) (fo ε ϕ (⌃ λ)) (fo ε ϕ (⌃ (⌄ λ))) (normR ε ϕ (⌃ λ)) (normR ε ϕ (⌃ (⌄ λ))))

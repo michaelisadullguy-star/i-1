@@ -1,0 +1,74 @@
+# finite sets, HF, definition sets, mappings, forgetting and casts (T5, T6, T10, T30)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+List(\NN) ## [3, 1] ## [3, 1]
+Set(\NN) ## {3, 1, 2, 3} ## {1, 2, 3}
+Set(\QQ) ## {1/2, 3} ## {3, 1/2}
+Set(String) ## {"b", "a", "b"} ## {"a", "b"}
+Set(Set(\NN)) ## {{1}, {}, {2, 1}} ## {{}, {1}, {1, 2}}
+HF ## {{}, {{}}} ## {{}, {{}}}
+HF ## {} ## {}
+HF ## hf_ordinal(3) ## {{}, {{}}, {{}, {{}}}}
+\NN ## length(hf_members(hf_power(hf_ordinal(3)))) ## 8
+Verdict ## member("a", {"a", "b"}) ## true
+Verdict ## member("c", {"a", "b"}) ## false
+Prop ## member(2, {1, 2}) ## true
+Set(\NN) ## {n in \NN | n^2 == 4} ## {2}
+Set(\NN) ## {n in \NN | n > 4} ## !the set is not known to be finite [1]
+Cls(String) ## {s in String | s == "a"} ## {"a"}
+Verdict ## member("a", {s in String | s == "a"}) ## true
+Verdict ## member("a", compl({s in String | s == "a"})) ## false
+Map(\NN, String) ## {1 |-> "x", 2 |-> "y"} ## {1 |-> "x", 2 |-> "y"}
+Map(\NN, String) ## {1 |-> "x", 1 |-> "y"} ## !{pair(1, "x"), pair(1, "y")} is not the graph of a mapping: one argument has two values [1]
+String ## f(2) ## y ## ## f in Map(\NN, String) := {1 |-> "x", 2 |-> "y"}
+String ## f(3) ##  ## ## f in Map(\NN, String) := {1 |-> "x", 2 |-> "y"}
+String ## !f(3) ## !! refuses an undefined value: a mapping was applied outside its domain [1] ## ## f in Map(\NN, String) := {1 |-> "x", 2 |-> "y"}
+String ## f(3) ## !certified: undefined / uncertified [1] ## --verdict --strict ## f in Map(\NN, String) := {1 |-> "x", 2 |-> "y"}
+\NN ## (3 in {1, 2, 3}) ## 3
+\NN ## (5 in {1, 2, 3}) ## !5 is not an element of {1, 2, 3} [1]
+String ## ("a" in {"a", "b"}) ## a
+String ## ("c" in {"a", "b"}) ## !"c" is not an element of {"a", "b"} [1]
+\NN ## (? "A") in \NN ## 65
+\NN ## ((? "A") in \NN) ## 65
+String ## ((? 66) in String) ## B
+String ## ((? (0-1)) in String) ## !the code 11101 is not the code of an element of String [1]
+Bool ## 1 != 1 ## true
+Bool ## "a" != "b" ## false
+Bool ## "a" /!= "b" ## true
+Verdict ## [1, 2] == [1, 2] ## true
+Verdict ## [1, 2] /= [1, 2] ## false
+Bool ## 3 /= 2 ## true
+Bool ## 3 >= 2 and 2 < 3 ## true
+Verdict ## forall x in [1, 2, 3] . x > 0 ## true
+Verdict ## exists x in {1, 2, 3} . x > 2 ## true
+Verdict ## exists s in {"a", "b"} . s == "b" ## true
+Verdict ## exists n in \NN within 500 . n == 5 ## true
+Verdict ## forall n in {n in \NN | n^2 == 4} . n == 2 ## true
+Verdict ## exists n in \NN within 20 . n == 5 ## undetermined
+Verdict ## exists s in String within 90 . s == "b" ## undetermined
+Verdict ## forall s in String within 90 . s == "b" ## false
+Verdict ## forall s in (set_modulus({s in String | s == "a" or s == "b"}, 122000)) . s /= "c" ## true
+Set(String) ## set_finite(set_modulus({s in String | s == "a" or s == "b"}, 122000)) ## {"a", "b"}
+Bits ## bits_of({0, 3, 5}) ## {0, 3, 5}
+Pair(\NN, String) ## (3 |-> "a") ## pair(3, "a")
+String ## "a" ++ "\u{D800}" ## a !error: the code point U+D800 is a surrogate: it has no UTF-8 encoding, so this text cannot be written [1]
+String ## "a" ++ "\u{D800}" ## "a\u{D800}" ## --out hum
+Char ## '' ##
+Char ## '' ## '' ## --out hum
+Code ## ((? "AB") in Code) ## 111010001110100010000000100000000000000011101000000001100 ## --out bin
+Sum(\NN, String) ## inr("x") ## inr("x")
+Verdict ## [undetermined] == [undetermined] ## true
+Any ## dynamic(3) ## dynamic(3)
+Set(\NN) ## {1, 2} ## (to_set (∷ 1 (∷ 1100 ⊘))) ## --out spec ##
+Set(Cls(\NN)) ## {{n in \NN | n > 3}, {n in \NN | n < 3}} ## !the set is not known to be finite [1]
+List(Cls(\NN)) ## [{n in \NN | n > 3}, {n in \NN | n < 3}] ## [{n in \NN | 4 <= n}, {n in \NN | n <= 2}]
+Map(\NN, Prop) ## {1 |-> n > 3} ## {1 |-> 4 <= n} ## ## n in \NN := sym "n"
+Pair(\NN, Prop) ## pair(1, n > 3) ## pair(1, 4 <= n) ## ## n in \NN := sym "n"
+Set(Prop) ## {n > 3, n == 1 or n == 2} ## {4 <= n, 1 <= n and n <= 2} ## ## n in \NN := sym "n"
+Set(Prop) ## {n > 3, n == 1 or n == 2} ## (to_set (∷ (⩽ 111010000 n) (∷ (∧Ω (⩽ 1 n) (⩽ n 1100)) ⊘))) ## --out spec ## n in \NN := sym "n"
+W ## A(n > 3, 2) ## A(4 <= n, 2) ## ## n in \NN := sym "n";;data W = A(Prop, \NN)
+Set(Prop) ## {n > 3 or n == 1, n == 1 or n == 2, true} ## {true, 1 <= n and n <= 2, n == 1 or 4 <= n} ## ## n in \NN := sym "n"
+Bool ## member(n > 3, {4 <= n}) ## true ## ## n in \NN := sym "n"
+Bool ## member(n > 3, {n < 2}) ## !error: undetermined: this truth value is neither proved nor refuted — a statement that depends on its free parameters, or a relation on ℝ[i] that no rule decides (declare it Prop to print its simplest form instead of a Bool) [1] ## ## n in \NN := sym "n"
+Dist(Prop) ## distribution([pair(n > 3, 1/2)]) ## !the probabilities are positive with the sum 1, not [1/2] [1] ## ## n in \NN := sym "n"
+Set(Prop) ## {n > 3, true} ## 10011111110111001101101111110001000101101111000111001111000010001101111011111000111100010101010001000000101111001111001111010010100011111 ## --out bin ## n in \NN := sym "n"
+\RR ## limit_with(n in \NN |-> ((1 + 1/(n+1)) in \RR), n in \NN |-> 0) ## 2   -- element 10 of the stream, ≈ 2.000000000000 !certified: U ## --verdict ##

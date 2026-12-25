@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  statistics: 640/640 tests (14.7s)
+
+640/640 passed  (14.7s)

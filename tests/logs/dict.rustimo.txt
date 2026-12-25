@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  containers: 1357/1357 tests (8.1s)
+
+1357/1357 passed  (8.1s)

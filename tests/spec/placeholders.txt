@@ -1,0 +1,17 @@
+# placeholders (Definition 13.1, Axiom A22(d)): only a statement that uses the name demands it
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status
+Prop ## x^2 == 6 ## x == -sqrt(6) or x == sqrt(6) ## ## x in \RR := sym "x" ;; l in \RR := unknown "l" ;; p in Prop := l == 1
+Prop ## x^2 == 6 ## x == -sqrt(6) or x == sqrt(6) ## ## x in \RR := sym "x" ;; l in \RR -> \RR := unknown "l" ;; p in Prop := l(1) == x
+Prop ## x^2 == 6 ## x == -sqrt(6) or x == sqrt(6) ## ## x in \RR := sym "x" ;; l in \RR -> \RR := unknown "l" ;; y in \RR := l(1) ;; z in \RR := y + 1 ;; p in Prop := z == 2
+Prop ## exp(1) < 3 and x == 1 ## x == 1 ## ## x in \RR := sym "x" ;; l in \QQ := unknown "l" ;; p in Prop := l == x
+Prop ## true or l == 1 ## true ## ## l in \NN := unknown "l"
+Prop ## l == 1 ## !l unknown [1] ## ## l in \RR := unknown "l"
+Prop ## l(1) == 2 ## !l unknown [1] ## ## l in \RR -> \RR := unknown "l"
+Prop ## z == 2 ## !l unknown [1] ## ## l in \RR -> \RR := unknown "l" ;; y in \RR := l(1) ;; z in \RR := y + 1
+Prop ## x < l ## !l unknown [1] ## ## x in \RR := sym "x" ;; l in \RR := unknown "l"
+Prop ## member(x, s) ## !s unknown [1] ## ## x in \RR := sym "x" ;; s in Cls(\RR) := unknown "s"
+Prop ## x == 1 ## x == 1 ## ## x in \RR := sym "x" ;; s in Cls(\RR) := unknown "s" ;; p in Prop := member(x, s)
+\NN ## l + 1 ## !l unknown [1] ## ## l in \NN := unknown "l"
+String ## s ++ "!" ## !s unknown [1] ## ## s in String := unknown "s"
+\NN ## f(2) ## 2 ## ## f(n) in \NN -> \NN := if(n == 0, unknown "f", n)
+\NN ## f(0) ## !f unknown [1] ## ## f(n) in \NN -> \NN := if(n == 0, unknown "f", n)

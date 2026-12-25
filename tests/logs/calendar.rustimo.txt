@@ -1,0 +1,4 @@
+core: Rustimo
+PASS  the Gregorian calendar: 628/628 tests (45.1s)
+
+628/628 passed  (45.1s)

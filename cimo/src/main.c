@@ -1,34 +1,36 @@
-/* main.c -- command line of Cimo, the C interpreter of i-1 (port of ocamimo/src/main.ml and rustimo/src/main.rs).
-     cimo run     FILE... [--out bin|spec|hum] [--n N]   run the program: evaluate `main` and print it (also:  cimo FILE...)
-     cimo check   FILE...                                load the prelude and FILE(s), run the class checker
-     cimo translate FILE... --to spec|bin                  re-spell the checked program (prelude excluded); `bin` also prints the local symbol table
-     cimo eval    FILE... NAME [N]                       evaluate NAME and print it by its declared class (value, stream element N, tree, string, Bool)
-     cimo text    FILE... NAME                           evaluate NAME as a String and print it */
+/* main.c -- command line of Cimo, the C interpreter of i-1: the same commands, settings and output as Pymo, Rustimo and Compimo. */
 #include "cimo.h"
 #include <sys/stat.h>
 #include <unistd.h>
 
 static const char *USAGE =
-  "cimo -- Cimo, the C interpreter of i-1 (same commands and output as Pymo, Haskimo, Rustimo, OCamimo and Schimo)\n\n"
-  "  cimo run     FILE... [--out bin|spec|hum] [--n N]   run the program: evaluate `main` and print it (also:  cimo FILE...)\n"
-  "  cimo check   FILE...                                load the prelude and FILE(s), run the class checker\n"
-  "  cimo translate FILE... --to spec|bin                  re-spell the checked program (prelude excluded); `bin` also prints the local symbol table\n"
-  "  cimo eval    FILE... NAME [N]                       evaluate NAME and print it by its declared class (value, stream element N, tree, string, Bool)\n"
-  "  cimo text    FILE... NAME                           evaluate NAME as a String and print it\n\n"
-  "`run` prints main ∶ 𝕊 as text, a list or stream of strings line by line, and any other value as a normal-form term in the output\n"
-  "notation: --out, else an `@out bin|spec|hum` line in the program, else the notation main is written in.  --n N picks the stream\n"
-  "element shown for a stream (default 10), or the number of lines of a stream of strings.\n\n"
+  "cimo -- Cimo, the C interpreter of i-1 (same commands and output as Pymo, Rustimo and Compimo)\n\n"
+  "  cimo run       FILE... [SETTING...]     run the program: evaluate `main` and print it (also:  cimo FILE...)\n"
+  "  cimo check     FILE...                  load the prelude and FILE(s), run the class checker\n"
+  "  cimo translate FILE... --to spec|bin    re-spell the checked program (prelude excluded); `bin` also prints the local symbol table\n"
+  "  cimo eval      FILE... NAME [N]         evaluate NAME and print it by its declared class (value, stream element N, tree, string, Bool)\n"
+  "  cimo text      FILE... NAME             evaluate NAME as a String and print it\n\n"
+  "Settings of a run (they never change its result):\n"
+  "  --out bin|spec|hum|text   how the result is written: its code, a term in the spec or the human notation, or the text itself.  Without it:\n"
+  "                            an `@out …` line in the program, else text for a String or a Char, else the notation main is written in\n"
+  "  --n N                     the element of a stream, or the approximation of a real number, that is printed (default 10)\n"
+  "  --verdict                 say on standard error whether the result is certified:  certified: T, certified: U or certified: undefined\n"
+  "  --strict                  status 1 for a result that is uncertified or undefined\n"
+  "  --steps N, --timeout S    stop the run after N reduction steps, after S seconds\n"
+  "Exit status: 0 a result, 1 a failure (the reason is on standard error), 2 a usage error, 4 the run was halted by a bound.\n\n"
   "FILE notation follows the extension:  x.imo / x.spec.imo = spec,  x.hum.imo = human,  x.bin.imo = binary (prelude.bin.imo is trusted).\n";
 
-static void put(const char *s) { fputs(s, stdout); }
-static void line(const char *s) { fputs(s, stdout); fputc('\n', stdout); }
+static void put(const char *s) { out_write(s, (int)strlen(s)); }
+static void line(const char *s) { put(s); put("\n"); }
 static int is_file(const char *p) { struct stat sb; return stat(p, &sb) == 0 && S_ISREG(sb.st_mode); }
 
 #include <errno.h>
 /* read a file; NULL and a message in *err when it cannot be read or is not valid UTF-8 */
 char *read_utf8_file(const char *path, char **err) {
   FILE *f = fopen(path, "rb");
-  if (!f) { *err = strerror(errno); return NULL; }
+  if (!f) { *err = errno == ENOENT ? "the file does not exist" : errno == EACCES ? "the file may not be read" : "the file could not be read"; return NULL; }
+  struct stat st;
+  if (fstat(fileno(f), &st) == 0 && S_ISDIR(st.st_mode)) { fclose(f); *err = "this is a directory, not a file"; return NULL; }
   size_t cap = 1 << 16, n = 0;
   char *buf = (char *)GC_MALLOC_ATOMIC(cap);
   for (;;) {
@@ -40,7 +42,7 @@ char *read_utf8_file(const char *path, char **err) {
   fclose(f);
   buf[n] = 0;
   int at = utf8_error_at(buf, (int)n);
-  if (at >= 0) { *err = xfmt("cannot decode byte sequence starting from %d (position %d)", (unsigned char)buf[at], at); return NULL; }
+  if (at >= 0) { *err = xfmt("the file is not a text in UTF-8: byte %d (counted from 0) is %d", at, (unsigned char)buf[at]); return NULL; }
   return buf;
 }
 
@@ -50,11 +52,7 @@ static Program *load_files(L *files, int build) {
     const char *path = (const char *)f->h;
     char *err = NULL;
     char *text = read_utf8_file(path, &err);
-    if (!text) {
-      if (!is_file(path) && access(path, F_OK) != 0) parse_err(xfmt("%s: openFile: does not exist (No such file or directory)", path));
-      if (strstr(err, "cannot decode")) parse_err(xfmt("%s: hGetContents: invalid argument (%s)", path, err));
-      parse_err(xfmt("%s: openFile: %s", path, err));
-    }
+    if (!text) parse_err(xfmt("%s: %s", path, err));
     SourceFile *sf = NEW(SourceFile); sf->path = path; sf->text = text;
     srcs = cons(sf, srcs);
   }
@@ -64,13 +62,16 @@ static Program *load_files(L *files, int build) {
   Program *p = load_program(srcs, prelude, prelude == NULL);
   L *missing = program_missing(p);
   if (missing) parse_err(scat("these symbols are used and not defined: ", sjoin(missing, " ")));
-  if (build && !p->errors) program_build(p);
+  if (build && !p->errors) { program_build(p, -1, 0); program_register(p); }
   return p;
 }
 static void report_errors(Program *p) {
   for (L *l = p->errors; l; l = l->t) {
     ErrRec *e = (ErrRec *)l->h;
-    line(xfmt("error in %s: %s", basename_of(e->file), starts_with(e->msg, e->what) ? e->msg : xfmt("%s: %s", e->what, e->msg)));
+    const char *w = e->what;
+    if (starts_with(w, "𝔎‹")) w = xfmt("class %s", ssub(w, 7, (int)strlen(w) - 10));       /* the record of a class is the declaration of the class */
+    else if (starts_with(w, "ℭ‹")) w = xfmt("class %s", ssub(w, 6, (int)strlen(w) - 9));
+    line(xfmt("error in %s: %s", basename_of(e->file), starts_with(e->msg, w) || ends_with(e->msg, " is defined twice") ? e->msg : xfmt("%s: %s", w, e->msg)));
   }
 }
 
@@ -160,42 +161,41 @@ static char *show_name(Program *p, const char *name, int n) {
     return scat(streams ? xfmt("element %d of each leaf:  ", k) : "", body);
   }
   if (!strcmp(hd, "𝔹")) return m_to_bool(m, v) ? "true" : "false";
-  if (contains_sub(show_type(cls), "Ω")) { Printer pr = { p, "hum", 10 }; return show_value(&pr, v, cls); }
+  if (contains_sub(show_type(cls), "Ω")) { Printer pr = { p, "hum", 10, NULL, NULL, NULL }; return show_value(&pr, v, cls); }
   return qfmt(m, v);
 }
 
 /* ------------------------------------------------------------------ commands */
-/* remove  OPT value  from an argument list */
-static L *take_opt(const char *opt, L *args, const char **val) {
-  int i = 0, n = llen(args);
-  for (L *a = args; a; a = a->t, i++) {
-    if (!strcmp((const char *)a->h, opt) && i + 1 < n) { *val = (const char *)lnth(args, i + 1); return lappend(ltake(i, args), ldrop(i + 2, args)); }
-  }
-  *val = NULL;
-  return args;
-}
 static int read_int(const char *s) {
   char *t = strip(s);
   if (!*t) eval_err("Prelude.read: no parse");
   for (char *c = t; *c; c++) if (*c < '0' || *c > '9') eval_err("Prelude.read: no parse");
   return atoi(t);
 }
-static int run_cmd(L *args0) {
-  const char *o, *nopt;
-  L *r1 = take_opt("--out", args0, &o);
-  L *rest = take_opt("--n", r1, &nopt);
-  if (o) {
-    int ok = 0;
-    for (int i = 0; MODES[i]; i++) if (!strcmp(MODES[i], o)) ok = 1;
-    if (!ok) { line("--out takes one of bin, spec, hum"); return 2; }
-  }
-  Program *p = load_files(rest, 1);
-  if (p->errors) { report_errors(p); return 1; }
-  int n = nopt ? read_int(nopt) : -1;
+static void no_write(const char *s, int n) { (void)s; (void)n; }
+/* run the program: 0, or the kind of the error that ended it (its text is in cur_err) */
+static int go(Program *p, Settings *s, Writer write) {
   Handler h;
-  if (TRY(h)) { run_main(p, o, n, put); ENDTRY(h); return 0; }
-  if (cur_err.kind == E_PRINT) { line(scat("error: ", cur_err.msg)); return 1; }
-  raise_err(cur_err.kind, cur_err.msg);
+  if (TRY(h)) { run_main(p, s->out, s->n, write); ENDTRY(h); return 0; }
+  return cur_err.kind;
+}
+static int run_cmd(L *args) {
+  Settings s;
+  L *files;
+  char *usage = parse_settings(args, &s, &files);
+  if (usage) { fprintf(stderr, "%s\n", usage); return 2; }
+  Program *p = load_files(files, 1);
+  if (p->errors) { report_errors(p); return 1; }
+  start_clock(s.timeout);
+  program_build(p, s.steps, 0);              /* the registration of a system is not a part of the run */
+  int kind = go(p, &s, out_write);
+  const char *msg = kind ? cur_err.msg : "";
+  int unsure = machine_unsure(p->machine);
+  if (kind == E_UNDEFINED) {                 /* err dominates ⊥: is another argument of a strict operation a failure? */
+    program_build(p, s.steps, 1);
+    if (go(p, &s, no_write) == E_REFUSED) { kind = E_REFUSED; msg = cur_err.msg; }
+  }
+  return finish(&s, kind, msg, unsure);
 }
 static int translate_cmd(L *rest) {
   const char *to = NULL;
@@ -231,7 +231,7 @@ static int query_cmd(const char *cmd, L *rest) {
   Handler h;
   char *r = NULL;
   if (TRY(h)) { r = !strcmp(cmd, "text") ? sfmt(p->machine, program_val(p, nm)) : show_name(p, nm, n); ENDTRY(h); line(r); return 0; }
-  if (cur_err.kind == E_UNKNOWN || cur_err.kind == E_PRINT) { line(scat("error: ", cur_err.msg)); return 1; }
+  if (cur_err.kind == E_DEMAND || cur_err.kind == E_PRINT) { line(scat("error: ", cur_err.msg)); return 1; }
   raise_err(cur_err.kind, cur_err.msg);
 }
 static int dispatch(L *args) {
@@ -268,7 +268,7 @@ int main(int argc, char **argv) {
   Handler h;
   int code;
   if (TRY(h)) { code = dispatch(args); ENDTRY(h); }
-  else { fflush(stdout); fprintf(stderr, "cimo: %s\n", cur_err.msg); code = 1; }
-  fflush(stdout);
+  else { out_flush(); fprintf(stderr, cur_err.kind == E_PLACEHOLDER || cur_err.kind == E_REFUSED ? "%s\n" : "cimo: %s\n", cur_err.msg);     /* (x unknown  is a message of the program) */ code = 1; }
+  out_flush();
   return code;
 }

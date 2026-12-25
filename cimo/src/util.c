@@ -1,4 +1,4 @@
-/* util.c -- lists, strings, UTF-8, hash tables, errors, big integers, the digits of the base i-1 (port of ocamimo/src/{bigint,base}.ml). */
+/* util.c -- lists, strings, UTF-8, hash tables, errors, big integers, the digits of the base i-1 (counterpart of pymo/base_b.py). */
 #include "cimo.h"
 #include <math.h>
 #include <ctype.h>
@@ -519,6 +519,13 @@ char *numeral(Digits ds) {
 }
 char *int_numeral_text(int64_t n) { return numeral(to_digits_i64(n, 0)); }
 char *big_numeral_text(Big *n) { GI g = { n, big_zero() }; return numeral(to_digits(g)); }
+Big *natural_of_numeral(const char *bits) {
+  int n = (int)strlen(bits);
+  Digits ds = { n, (unsigned char *)GC_MALLOC_ATOMIC((size_t)n + 1) };
+  for (int i = 0; i < n; i++) ds.d[i] = bits[n - 1 - i] == '1';
+  GI g = val_digits(ds);
+  return big_is_zero(g.im) && !big_is_neg(g.re) ? g.re : NULL;
+}
 Digits trim_digits(Digits ds) { int e = ds.n; while (e > 0 && ds.d[e - 1] == 0) e--; Digits r = { e, ds.d }; return r; }
 
 static int py_printable(int c) {

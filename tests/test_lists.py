@@ -1,5 +1,5 @@
 """test_lists.py -- lib/lists.imo against Python oracles (lists, folds, scans, sorting, searching, combinatorics, combinators).
-python3 tests/test_lists.py [--core pymo|haskimo|rustimo]"""
+python3 tests/test_lists.py [--core pymo|rustimo]"""
 import functools, itertools, random, sys
 from fractions import Fraction
 from langtest import *

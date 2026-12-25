@@ -1,5 +1,5 @@
 """test_geom.py -- lib/geom.imo (libsrc/geom.hum.imo): plane geometry with exact rational coordinates against Python implementations with fractions.
-python3 tests/test_geom.py [--core pymo|haskimo|rustimo|compimo|ocamimo|schimo|cimo]"""
+python3 tests/test_geom.py [--core pymo|rustimo|cimo|compimo]"""
 import random, sys
 from fractions import Fraction as F
 from langtest import *

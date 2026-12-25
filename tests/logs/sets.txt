@@ -1,0 +1,78 @@
+PASS  static error, the condition is a number:  {w in \RR | w + 1} 
+PASS  static error, the condition is a set:  {w in \RR | {w in \RR | w == 1}} 
+PASS  static error, setb without a symbol:  setb(3, x > 1) 
+PASS  static error, a set-builder over the strings:  {w in String | w == 1} 
+PASS  static error, elements that have no class in common:  {"a", 1} 
+PASS  static error, a set-builder over a domain that does not fit the registered name:  {x in \CC | x == 1} 
+PASS  static error, the name of a set-builder does not leave it:  member(1, {w in \RR | w == 1}) and w == 1 
+PASS  static error, a set-builder keeps its domain:  more({x in \QQ | x == 1}) 
+PASS  static error, sets are not added:  S + S 
+PASS  static error, an embedded declaration in front of a number:  [{(sym "p") in \RR}] p + 1 
+PASS  ... and nothing else in that program is an error ['bada', 'badb', 'badc', 'badd', 'bade', 'badf', 'badg', 'badh', 'badi', 'badj'] 
+PASS  syntax error:  {x in \RR} 
+PASS  syntax error:  {x in \RR | x == 1 
+PASS  syntax error:  {1, 2 
+PASS  the test program passes the class checker [] 
+PASS  S  ⟶  {-sqrt(6), sqrt(6)} 
+PASS  {x in \QQ | x^2 == 6}  ⟶  {} 
+PASS  {z in \CC | z^2 == -1}  ⟶  {-i, i} 
+PASS  {x in \RR | x > 2}  ⟶  {x in \RR | 2 < x} 
+PASS  {n in \ZZ | n^2 < 10}  ⟶  {n in \ZZ | -3 <= n and n <= 3} 
+PASS  {x in \RR | true}  ⟶  {x in \RR | true} 
+PASS  {x in \RR | x == x + 1}  ⟶  {} 
+PASS  {x in \RR | x == three}  ⟶  {3} 
+PASS  {x in \RR | x + y == 3}  ⟶  {x in \RR | x + y == 3} 
+PASS  {x in \RR | member(x, S) or x == 1}  ⟶  {-sqrt(6), 1, sqrt(6)} 
+PASS  {u in \RR | member(u, {v in \RR | v^2 == 2 - u})}  ⟶  {-2, 1} 
+PASS  {}  ⟶  {} 
+PASS  {2, 1, 2}  ⟶  {1, 2} 
+PASS  {1, sqrt(2)}  ⟶  {1, sqrt(2)} 
+PASS  {exp(1), exp(1), 2, 1 + 1}  ⟶  {2, exp(1)} 
+PASS  {i, 1 + i}  ⟶  {i, 1 + i} 
+PASS  union(S, T)  ⟶  {x in \RR | x == -sqrt(6) or 0 < x} 
+PASS  inter(S, T)  ⟶  {sqrt(6)} 
+PASS  setminus(S, T)  ⟶  {-sqrt(6)} 
+PASS  setminus(T, {1})  ⟶  {t in \RR | (0 < t and t < 1) or 1 < t} 
+PASS  compl(T)  ⟶  {t in \RR | t <= 0} 
+PASS  compl({1, 2})  ⟶  compl({1, 2}) 
+PASS  inter({1, 2}, {2, 5})  ⟶  {2} 
+PASS  inter({sqrt(6), 7}, {7, exp(1)})  ⟶  {7} 
+PASS  inter({7}, S)  ⟶  {} 
+PASS  union(S, {1})  ⟶  {-sqrt(6), 1, sqrt(6)} 
+PASS  member(sqrt(6), S)  ⟶  true 
+PASS  member(-3, T)  ⟶  false 
+PASS  member(2, {n in \ZZ | n > 1})  ⟶  true 
+PASS  member(2, {n in \ZZ | n < 1})  ⟶  false 
+PASS  member(2, {n in \ZZ | n >= 2 and n <= 5 and n /= 3})  ⟶  true 
+PASS  not member(1/2, {q in \QQ | q == 1}) and x > 0  ⟶  0 < x 
+PASS  member(x, S)  ⟶  x == -sqrt(6) or x == sqrt(6) 
+PASS  not member(x, S)  ⟶  x /= -sqrt(6) and x /= sqrt(6) 
+PASS  member(x, T) and x < 5  ⟶  0 < x and x < 5 
+PASS  member(y, {1, 2})  ⟶  y == 1 or y == 2 
+PASS  member(3, {1, 2})  ⟶  false 
+PASS  one and x > 0  ⟶  0 < x 
+PASS  union(Root(1), Root(4))  ⟶  {-2, -1, 1, 2} 
+PASS  inter(both(3), both(6))  ⟶  {6} 
+PASS  more({1, 2})  ⟶  {1, 2, 8} 
+PASS  has({1, 2}, 2)  ⟶  true 
+PASS  if(1 == 1, S, T)  ⟶  {-sqrt(6), sqrt(6)} 
+PASS  [S, {1}, {sqrt(2)}, {}]  ⟶  [{-sqrt(6), sqrt(6)}, {1}, {sqrt(2)}, {}] 
+PASS  [{1, 1}, {x in \QQ | x^2 == 9}]  ⟶  [{1}, {-3, 3}] 
+PASS  map(s in Cls(\RR) |-> member(x, s), [S, {1}])  ⟶  [x == -sqrt(6) or x == sqrt(6), x == 1] 
+PASS  [{(sym "p") in \RR}] {x in \RR | x + p == 3 and p == 1}  ⟶  {x in \RR | x == 2 and p == 1} 
+PASS  [{(sym "p") in \RR}] member(2, {x in \RR | x + p == 3})  ⟶  p == 1 
+PASS  above(x)  ⟶  {x_2 in \RR | x_2 - x > 0} 
+PASS  above(r)  ⟶  {x in \RR | x - r > 0} 
+PASS  member(3, above(x))  ⟶  x < 3 
+PASS  member(x, above(x))  ⟶  false 
+PASS  member(r, {u in \RR | member(5, {r in \RR | r == u})})  ⟶  r == 5 
+PASS  {x in \RR | member(x, above(x))}  ⟶  {} 
+PASS  {x in \RR | member(3, above(x))}  ⟶  {x in \RR | x < 3} 
+PASS  union({x in \RR | x^2 == 4}, {t in \RR | t == x})  ⟶  {x_2 in \RR | x_2 - x == 0 or x_2^2 == 4} 
+PASS  inter({t in \RR | t > x}, {x in \RR | x < 1})  ⟶  {t in \RR | t < 1 and t - x > 0} 
+PASS  {x in \RR | about and x < 3}  ⟶  {x_2 in \RR | x_2 < 3 and 1 < x} 
+PASS  setb(x, x > r)  ⟶  {x in \RR | x - r > 0} 
+PASS  40 printed values, in hum, spec and bin, pass the checker again [] 
+PASS  ... and each has the same value, printed the same [] 
+
+76/76 passed  (116.9s)

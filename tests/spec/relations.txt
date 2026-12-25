@@ -1,0 +1,54 @@
+# relations, named graphs, moduli; universal and all-sets of a level (T9, T10, T30)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+Any ## dynamic("a") ## dynamic("a")
+Verdict ## member(dynamic(3), universal_set) ## true
+Verdict ## member(dynamic({1, 2} in Set(\NN)), universal_set) ## true
+Any ## dynamic(dynamic(3)) ## !a value of the class Any has a higher level than the values that have a class of their own here, so it is not one of them [1]
+Verdict ## member(universal_set, universal_set) ## main: no declaration of member accepts ((Dset Any), (Dset Any));  candidates: ∈ ∶ α → (α → 𝔹) → 𝔹, ∈ᶜ ∶ α → (Cls α) → Ω, ∈ˢ ∶ (𝔎 α) → α → (Set α) → Verdict, ∈ᴰ ∶ α → (Dset α) → Verdict, ∈ᴴ ∶ HF → HF → 𝔹 [1]
+Sets ## any_set({1, 2} in Set(\NN)) ## any_set({1, 2})
+Sets ## any_set({s in String | length(s) == 1}) ## any_set({s in String | length(s) == 1})
+Verdict ## member(any_set({1, 2} in Set(\NN)), all_sets) ## true
+Verdict ## any_set({1, 2} in Set(\NN)) == any_set({2, 1, 1} in Set(\NN)) ## true
+Verdict ## any_set({1, 2} in Set(\NN)) == any_set({1, 2} in Set(\ZZ)) ## false
+Verdict ## any_set({1, 2} in Set(\NN)) == any_set({1, 3} in Set(\NN)) ## false
+Sets ## any_set(all_sets) ## !a value of the class Sets has a higher level than the values that have a class of their own here, so it is not one of them [1]
+Sets ## any_set(universal_set) ## !a value of the class Any has a higher level than the values that have a class of their own here, so it is not one of them [1]
+Verdict ## member(all_sets, all_sets) ## main: no declaration of member accepts ((Dset Sets), (Dset Sets));  candidates: ∈ ∶ α → (α → 𝔹) → 𝔹, ∈ᶜ ∶ α → (Cls α) → Ω, ∈ˢ ∶ (𝔎 α) → α → (Set α) → Verdict, ∈ᴰ ∶ α → (Dset α) → Verdict, ∈ᴴ ∶ HF → HF → 𝔹 [1]
+Verdict ## any_set({s in String | length(s) == 1}) == any_set({s in String | length(s) == 2}) ## undetermined
+Sets ## any_set({x in \ZZ | x > 3}) ## main: no declaration of any_set accepts ((Cls ℤ));  candidates: any_set ∶ (𝔎 α) → (Dset α) → Sets, any_finite ∶ (𝔎 α) → (Set α) → Sets [1]
+Verdict ## exists x in set_enum({3, 5} in Set(\NN)) . x == 3 ## true
+Verdict ## exists x in set_enum({3, 5} in Set(\NN)) . x == 4 ## false
+Verdict ## exists x in set_enum({3, 5} in Set(\NN)) within 5 . x == 3 ## undetermined
+Verdict ## exists x in set_enum({3, 5} in Set(\NN)) within 20 . x == 3 ## true
+Verdict ## exists x in set_enum({3, 5} in Set(\NN)) within 464 . x == 5 ## undetermined
+Verdict ## exists x in set_enum({3, 5} in Set(\NN)) within 465 . x == 5 ## true
+Verdict ## exists x in set_enum({3, 5} in Set(\NN)) within 465 . x == 4 ## false
+Verdict ## exists x in set_enum({"a"}) . x == "a" ## true
+Verdict ## forall x in set_enum({"a"}) . x == "b" ## false
+Verdict ## set_enum({"a"}) == set_enum({"b"}) ## false
+Verdict ## set_enum({"a", "b"}) == set_enum({"b", "a"}) ## true
+Verdict ## set_enum({"a"}) <= set_enum({"a", "c"}) ## true
+Verdict ## set_enum({1, 2} in Set(\NN)) == set_enum({1, 3} in Set(\NN)) ## false
+Verdict ## set_enum({1, 3} in Set(\NN)) <= {n in \NN | n < 4} ## main: no declaration of <= accepts ((Dset ℕ), (Cls ℕ));  candidates: ⩽ ∶ ℚ → ℚ → 𝔹, ⩽ᴿ ∶ ℝ → ℝ → Ω, ⊆ˢ ∶ (𝔎 α) → (Set α) → (Set α) → Verdict, ⊆ᴴ ∶ HF → HF → 𝔹, ⊆ᶜ ∶ (Cls α) → (Cls α) → Ω, ⊆ᴰ ∶ (𝔎 α) → (Dset α) → (Dset α) → Verdict [1]
+Verdict ## any_set({"a"}) /= any_set({"b"}) ## true
+\NN ## relation_value(set_within(sq, 500), 2) ## 4 ## ## sq in Cls(Pair(\NN, \NN)) := {p in Pair(\NN, \NN) | snd(p) == fst(p)^2}
+\NN ## relation_value(set_within(sq, 500), 5) ##  ## ## sq in Cls(Pair(\NN, \NN)) := {p in Pair(\NN, \NN) | snd(p) == fst(p)^2}
+\NN ## relation_value_upto(sq, (x in \NN |-> 1000), 3) ## 9 ## ## sq in Cls(Pair(\NN, \NN)) := {p in Pair(\NN, \NN) | snd(p) == fst(p)^2}
+\NN ## relation_value_upto(sq, (x in \NN |-> 10), 3) ##  ## ## sq in Cls(Pair(\NN, \NN)) := {p in Pair(\NN, \NN) | snd(p) == fst(p)^2}
+Verdict ## relation_admissible(sq, (x in \NN |-> 1), 600) ## undetermined ## ## sq in Cls(Pair(\NN, \NN)) := {p in Pair(\NN, \NN) | snd(p) == fst(p)^2}
+Verdict ## relation_admissible(sq, (x in \NN |-> 1000), 600) ## undetermined ## ## sq in Cls(Pair(\NN, \NN)) := {p in Pair(\NN, \NN) | snd(p) == fst(p)^2}
+Verdict ## relation_is_function(dv, 60) ## false ## ## dv in Cls(Pair(\NN, \NN)) := {p in Pair(\NN, \NN) | fst(p) == snd(p) or fst(p) == snd(p) + 1}
+Verdict ## relation_is_function(sq, 60) ## undetermined ## ## sq in Cls(Pair(\NN, \NN)) := {p in Pair(\NN, \NN) | snd(p) == fst(p)^2}
+Cls(Pair(\NN, \NN)) ## tabulation((x in \NN |-> x + 1), set_enum({0,1,2,3} in Set(\NN))) ## {x in Pair(\NN, \NN) | snd(x) == …}
+Verdict ## member(pair(3, 4), tabulation((x in \NN |-> x + 1), {n in Zmod(7) | n == n})) ## main: no declaration of tabulation accepts (ℕ → ℕ, (Dset (Zmod 111011101)));  candidates: tabulation ∶ (𝔎 α) → (𝔎 β) → (α → β) → (Dset α) → (Dset (𝔓 α β)) [1]
+Verdict ## member(pair(3, 4), tabulation((x in \NN |-> x + 1), set_enum({1,2,3} in Set(\NN)))) ## true
+Verdict ## member(pair(3, 5), tabulation((x in \NN |-> x + 1), set_enum({1,2,3} in Set(\NN)))) ## false
+Verdict ## member(pair(4, 5), tabulation((x in \NN |-> x + 1), set_enum({1,2,3} in Set(\NN)))) ## false
+Verdict ## functions_equal((x in \NN |-> x + 1), (x in \NN |-> 1 + x), 100) ## undetermined
+Verdict ## functions_equal((x in \NN |-> x + 1), (x in \NN |-> x + x), 100) ## false
+Verdict ## functions_equal((s in String |-> s), (s in String |-> s ++ ""), 100) ## undetermined
+Pair(\NN, \NN) ## set_choose(set_within({p in Pair(\NN, \NN) | snd(p) == fst(p)^2 and fst(p) == 1}, 5000)) ## pair(1, 1)
+Set(Pair(\NN, \NN)) ## set_finite(set_modulus({p in Pair(\NN, \NN) | snd(p) == fst(p)^2}, 600)) ## {pair(0, 0), pair(1, 1)}
+Set(String) ## set_finite(set_modulus({s in String | s == "a" or s == "b"}, 122000)) ## {"a", "b"}
+List(Zmod(5)) ## all_elements(500) ## [zmod(0), zmod(1), zmod(2), zmod(3), zmod(4)]
+List(Bits) ## all_elements(3) ## [{}, {0}, {1}, {0, 1}]

@@ -1,5 +1,5 @@
 """test_strings.py -- lib/strings.imo against Python oracles (character classes, case, splitting, searching, padding, bases, Roman
-numerals, edit distance, run lengths).   python3 tests/test_strings.py [--core pymo|haskimo|rustimo]"""
+numerals, edit distance, run lengths).   python3 tests/test_strings.py [--core pymo|rustimo]"""
 import itertools, random, sys
 from langtest import *
 

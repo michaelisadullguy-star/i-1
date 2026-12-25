@@ -5,9 +5,9 @@
 ⇒ ξ η ≔ (ξ η ⊤)
 ⇔ ∶ 𝔹 → 𝔹 → 𝔹
 ⇔ ξ η ≔ (ξ η (¬ η))
-⍝ ---- lists (the head of an empty list is ⊥, i.e. false / 0-digit / nil)
+⍝ ---- lists.  hd, nth and last fail outside of their domain; ⌃ (lib/logic.imo), nth₀ and last₀ give ⊥ there (false, the digit 0, the empty list), for the library itself
 hd ∶ 𝔏 α → α
-hd ξ ≔ (ξ (η ζ ↦ η) ⊥)
+hd ξ ≔ (ξ (η ζ ↦ η) (errᴷ "the empty list has no first element"))
 foldr ∶ (α → β → β) → β → 𝔏 α → β
 foldr ξ ζ η ≔ (η (θ ι ↦ (ξ θ (foldr ξ ζ ι))) ζ)
 foldl ∶ (β → α → β) → β → 𝔏 α → β
@@ -26,9 +26,13 @@ drop ∶ ℕ → 𝔖 α → 𝔖 α
 drop ξ η ≔ (drop′ (↓ᶻ ξ) η)
 nth ∶ 𝔏 α → ℕ → α
 nth ∶ 𝔖 α → ℕ → α
-nth ξ η ≔ (hd (drop η ξ))
+nth ξ η ≔ ((drop η ξ) (θ ι ↦ θ) (errᴷ (⧺ "the list has no element with the number " (⧺ (prᴷ natᴷ ⊤ η) " (the numbers start from 0)"))))
+nth₀ ∶ 𝔏 α → ℕ → α      ⍝ … ⊥ outside of the list
+nth₀ ξ η ≔ (⌃ (drop η ξ))
 last ∶ 𝔏 α → α
-last ξ ≔ (ξ (η ζ ↦ ((∅ ζ) η (last ζ))) ⊥)
+last ξ ≔ (ξ (η ζ ↦ ((∅ ζ) η (last ζ))) (errᴷ "the empty list has no last element"))
+last₀ ∶ 𝔏 α → α      ⍝ … ⊥ for the empty list
+last₀ ξ ≔ (ξ (η ζ ↦ ((∅ ζ) η (last₀ ζ))) ⊥)
 reverse ∶ 𝔏 α → 𝔏 α
 reverse ξ ≔ (foldl (η θ ↦ (∷ θ η)) ⊥ ξ)
 concat ∶ 𝔏 (𝔏 α) → 𝔏 α
@@ -96,7 +100,7 @@ shr ξ η ≔ (⊗ (drop η (↓ᶻ ξ)) (◀ 1))
 ndigits ∶ ℤ[i] → ℕ
 ndigits ξ ≔ (ℓ (⊡ (↓ᶻ ξ)))
 digit ∶ ℤ[i] → ℕ → 𝔹
-digit ξ η ≔ (nth (↓ᶻ ξ) η)
+digit ξ η ≔ (nth₀ (↓ᶻ ξ) η)
 ⍝ ---- characters.  𝕔 n is the character with code point n, unchecked: it is how the binary notation writes a Char literal
 ⍝ ('λ' is (𝕔 1110100000001000011001101)), so that a literal keeps its class 𝕮 in bin as in spec and hum
 𝕔 ∶ ℕ → 𝕮

@@ -1,1 +1,1 @@
-main in \NN := gfsize(pair(12, [5, 7, 3]))
+main in \NN := gfsize(pair(7, [3, 1, 1]))

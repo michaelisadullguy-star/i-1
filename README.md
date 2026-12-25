@@ -1,6 +1,6 @@
 # i-1  (`.imo`)
 
-**A small, lazy, class-checked mathematical language whose foundation is the Gaussian integers ℤ[i], written in base i − 1.  The Gaussian rationals ℚ[i] and the real numbers are constructed from them.**
+**A small, lazy language for mathematics that has no types.  Every value is an element of a set of real mathematics: the fields ℂ, ℝ, ℚ(i) and ℚ, the rings ℤ[i] and ℤ, the natural numbers ℕ, and the sets built from them.  All of it is constructed from one foundation, the Gaussian integers ℤ[i] written in base i − 1.**
 
 ```
 π + e·i   is defined, exactly and in three lines, as
@@ -10,17 +10,26 @@
     z  in \R  := pi + e * i
 ```
 
-*i-1* (file extension `.imo`) is a language for writing mathematics down so that it can be **run**: every number is an exact element of ℚ[i], real and complex numbers are lazy streams of such elements, higher-dimensional algebras are built with the Cayley–Dickson construction (and are never collapsed back down), and function spaces of any dimension — including infinite — are ordinary values.  The language has **three interchangeable notations** (binary, specific/unicode and human), connected by two system documents.  A program has an entry point, `main`, and prints its result in any of the three notations; a statement that contains a predicate — a relation between real or complex numbers, which no evaluation can decide, or a relation about an *unknown* — is **simplified by logic, from the definitions**, to its simplest form: `true`, `false`, or its solution set; and the library covers complex analysis, linear algebra, number theory, polynomials, groups, rings, fields and Galois theory, all computed in the language.
+*i-1* (file extension `.imo`) is a language for writing mathematics down so that it can be **run**: every number is an exact element of ℚ[i], real and complex numbers are lazy streams of such elements, higher-dimensional algebras are built with the Cayley–Dickson construction (and are never collapsed back down), and function spaces of any dimension — including infinite — are ordinary values.  The language has **three interchangeable notations** (binary, specific/unicode and human), connected by two system documents.  A program has an entry point, `main`, and prints its result in any of the three notations; a statement that contains a predicate — a relation between real or complex numbers, which no evaluation can decide, or a relation about a *free parameter* — is **simplified by logic, from the definitions**, to its simplest form: `true`, `false`, or its solution set; and the library covers complex analysis, linear algebra, number theory, polynomials, groups, rings, fields and Galois theory, all computed in the language.
 
 ```
 4 * atan(1) == pi                        true      (the same series, written twice)
 exp(i/2) == cos(1/2) + i * sin(1/2)      true      (Euler's formula, proved, not computed)
-pi lt 22/7                               true      (certified error bounds)
+pi < 22/7                                true      (certified error bounds)
 ```
+
+**Sets and fields, not types.**  `x in \RR` says that x is an element of the field ℝ, and what is true of x follows from the mathematics of ℝ.  The same equation therefore has different answers over different fields:
+
+```
+x^2 == 6     x in \RR   →   x == -sqrt(6) or x == sqrt(6)
+x^2 == 6     x in \QQ   →   false
+```
+
+A declaration is a statement of membership.  It is checked, it bounds where a definition holds, and it says nothing about storage.  [`docs/foundation.md`](docs/foundation.md) is the guide to these ideas, and [`docs/spec/i-1-spec.pdf`](docs/spec/i-1-spec.pdf) is the specification that defines the language.
 
 > **License.**  Free for non-commercial use under the [i-1 License](LICENSE) (attribution required, strong copyleft); commercial use needs a paid license from the author, with the attribution duty waived and the copyleft kept ([§22](#22-license), [`COMMERCIAL.md`](COMMERCIAL.md)).
 
-> **Status.**  i-1 is defined by what its three interpreters share — the `.imo` files, the `.md` documents and the test suite — and has three parallel interpreters, the cores: **Pymo**, written in Python, **Haskimo**, written in Haskell, and **Rustimo**, written in Rust.  None is the reference ([§2.1](#21-three-interpreters-pymo-haskimo-and-rustimo)).  Everything marked ✅ in [§17 Status](#17-status-limits-and-roadmap) is implemented and covered by the test-suite; everything else is explicitly listed there as a limitation or as roadmap.  Nothing in this README describes behaviour that is not either tested or labelled.
+> **Status.**  i-1 is defined by its specification, [`docs/spec/i-1-spec.pdf`](docs/spec/i-1-spec.pdf).  Four programs implement it: the interpreters **Pymo** (Python), **Rustimo** (Rust) and **Cimo** (C), and the compiler **Compimo**, which translates a program to C ([§2.1](#21-three-interpreters-and-a-compiler)).  They read the same files and print the same output, and the test suite checks that they agree.  Everything marked ✅ in [§17 Status](#17-status-limits-and-roadmap) is implemented and covered by the test suite; everything else is explicitly listed there as a limitation or as roadmap.  Four more interpreters (Haskell, OCaml, Racket, R) are kept in the branch `reshape`, at the state in which all eight agreed.
 
 ---
 
@@ -52,25 +61,28 @@ pi lt 22/7                               true      (certified error bounds)
 
 | Property | What it means in i-1 |
 |:--|:--|
+| **Sets and fields, not types** | A declaration `x in S` states that x is an element of the set S of mathematics.  ℝ is a field, ℤ is a ring, `{n in \ZZ \| n mod 2 == 0}` is a set, and each behaves as it does in mathematics ([`docs/foundation.md`](docs/foundation.md)). |
 | **Foundation** | **ℤ[i], the Gaussian integers**, as binary strings: the digits of a Gaussian integer in base i − 1.  A Gaussian rational ℚ[i] is a pair (numerator, denominator) of Gaussian integers (a numeral such as `1100` is the Gaussian integer 2, held as a rational with denominator 1), a real or complex number is a stream of such rationals.  An ordered pair of integers is a Gaussian integer, **a + b·i := (a, b)**. |
-| **Types are decoding keys** | A type tells how to read a binary string and never changes the string: `110101` is 1 − 6i in ℤ[i], the pair (1, −6) in ℤ², the fraction −1/6; a pair of strings, `("Hello, world!", "Welcome to i - 1!")`, is one binary string read as `String²` ([§6.6](#66-types-are-decoding-keys)). |
+| **Elements are represented by codes** | A set comes with a representation of its elements by binary strings, and naming the set says how a string is read.  The string itself never changes: `110101` is 1 − 6i in ℤ[i], the pair (1, −6) in ℤ², the fraction −1/6; a pair of strings, `("Hello, world!", "Welcome to i - 1!")`, is one binary string read as `String²` ([§6.6](#66-reading-a-code-as-an-element-of-a-set)). |
+| **Strict bounds** | Every definition states the set on which it holds.  `half(n) in Even -> \ZZ` has no value at 7, and the program says so.  A result that rests on an undecided condition is marked as not certified (`--verdict`, `--strict`, `!`). |
 | **Number system** | Base **i − 1**, digits `0` and `1`.  Every Gaussian integer has a unique finite expansion, so ℤ[i] needs no sign and no separate real/imaginary parts.  `11` is *i*, `1100` is 2, `11101` is −1. |
 | **ℝ[i] is lazy** | A real or complex number is an infinite stream of ℚ[i] elements (its approximants).  Nothing is computed until an element is demanded. |
 | **Dimension only goes up** | Cayley–Dickson trees: complex numbers → quaternions → octonions → sedenions → … of unbounded depth.  Lower-depth values are lifted by *a ↦ (a, 0)*; no operation ever trims a tree, so a zero of depth 3 stays a zero of depth 3. |
 | **Infinite dimensions** | `𝔉 A` is the algebra of all functions ℚ[i] → A, with pointwise operations; inner products are streams of partial sums. |
-| **Classes first** | Every value, variant and function must be declared with its class (domain → codomain) before it is defined.  Classes form a lattice (ℕ ⊆ ℤ ⊆ ℚ ⊆ ℚ[i] …) with a few explicit widening coercions. |
+| **Declare first** | Every value and function is declared with its set (domain → codomain) before it is used.  The number sets form the chain ℕ ⊆ ℤ ⊆ ℚ ⊆ ℚ[i] …, and an element of a smaller set is an element of the larger one. |
 | **Everything from ℚ[i]** | Booleans are digits, `Char` is a natural number (a code point), `String` is a list of `Char`, lists and pairs are lambda terms over numerals. |
 | **Three notations** | **bin** (only `1 0 . space ( ) newline`), **spec** (unicode glyphs), **hum** (ASCII / TeX-like).  Two system documents map between them: *doc 1* `[spec sbl] := [bin sbl]`, *doc 2* `[hum sbl] := [spec sbl] or [bin sbl]`. |
 | **Evaluation** | Lazy (call-by-need).  Infinite streams and function spaces are ordinary values. |
 | **ℚ[i] is complete** | Division is total (x ÷ 0 = 0), every closed equation and inequation is decided, every element has one canonical form `⊜` — the axioms are audited in [§11](#11-the-axioms-of-qi-complete-in-every-sense-a-computable-system-can-be) and `docs/axioms.md`. |
 | **Programs** | `main` is the entry point: `i1.py run x.hum.imo` (or just `i1.py x.hum.imo`).  A `String` main is its own output; any other value is printed as a normal-form term in bin, spec or hum — by default in the notation `main` is written in. |
-| **Predicates** | A statement with a predicate is simplified when it is evaluated: `true` if it holds for every value of its unknowns, `false` if for none, otherwise its simplest equivalent form (`x^2 + 1 == 0` over ℂ is `x == -i or x == i`, over ℝ it is `false`).  Closed relations on ℝ[i] are decided from the definitions (expansion, ring normal forms, isomorphism of series, certified bounds) — true, false, or *undetermined*, never a guess. |
+| **True, false, undetermined** | A statement is simplified when it is evaluated: `true` if it holds for every value of its free parameters, `false` if for none, otherwise its simplest equivalent form (`x^2 + 1 == 0` over ℂ is `x == -i or x == i`, over ℝ it is `false`).  Closed relations on ℝ[i] are decided from the definitions (expansion, ring normal forms, isomorphism of series, certified bounds).  The answer is true, false, or *undetermined*, never a guess. |
+| **Sets and quantifiers** | `{x in \RR \| x^2 == 6}` is a value, an element of `Cls(\RR)`: a set given by a statement about its elements.  Evaluating it solves the equation, `{-sqrt(6), sqrt(6)}`; `union`, `inter`, `setminus`, `compl` and `member` work on such sets and on written-out ones, `{1, 2, 3}`.  `forall x in S . φ` and `exists x in S . φ` range over the elements of a set. |
 | **Mathematical library** | More than 400 named functions in the language itself: complex functions (Γ, ζ, erf, Bessel J and I, elliptic integrals, all inverse trigonometric and hyperbolic functions with cmath's branch cuts …), linear algebra, number theory, polynomials over ℚ and GF(p), groups, rings and Gröbner bases, finite and number fields, Galois groups of low-degree polynomials ([§14](#14-standard-library-reference)). |
 | **One system** | ⊤/⊥ are the digits 1/0: a truth value is a number (`1 + true` is 2), and `+`, `or`, `max`, `union` are one family of operations. |
 
 ### The target, π + e·i, in all three notations
 
-The three programs below are the *same program*: the human text is compiled to the spec text by the class checker (overloads are resolved by class), and the spec text is re-spelled into the binary text by doc 1.  All three are loaded by the test-suite and produce identical streams.
+The three programs below are the *same program*: the human text is compiled to the spec text by the class checker (overloads are resolved by the sets of the arguments), and the spec text is re-spelled into the binary text by doc 1.  All three are loaded by the test-suite and produce identical streams.
 
 **human** — `examples/target.hum.imo`
 
@@ -96,27 +108,30 @@ z in \R := pi + e * i
 ```text
 .1010100010. ... .1101.
 .1010100010. .. (.1100010. 1100 (.11011. ... .1100. . (.111110. .11011. (.111010. (.111011. 1100 .11011.) 1))))
-.101101100001. ... .1101.
-.101101100001. .. (.1100010. 1 (.11011. ... .1100. . (.111110. 1 .11011.)))
-.101101100010. ... .10000.
-.101101100010. .. (.1011011. .1010100010. (.1011100. .101101100001. (.1011010. 11)))
+.1001000101111. ... .1101.
+.1001000101111. .. (.1100010. 1 (.11011. ... .1100. . (.111110. 1 .11011.)))
+.1001000110000. ... .10000.
+.1001000110000. .. (.1011011. .1010100010. (.1011100. .1001000101111. (.1011010. 11)))
 ```
 
-The binary program refers to the prelude (the standard library), which itself ships in all-binary form as `lib/prelude.bin.imo` (**1,307,269 characters**).  The symbol table for the three program-local names is `examples/target.sbl`.
+The binary program refers to the prelude (the standard library), which itself ships in all-binary form as `lib/prelude.bin.imo` (**3,053,635 characters**).  The symbol table for the three program-local names is `examples/target.sbl`.
 
 ---
 
 ## 2. Quick start
 
-The commands below run Pymo, the Python core, which needs Python 3.11 or newer (the test-suites pass on 3.11 and 3.13, the example commands also ran on 3.12; older versions are untested) and nothing else: there is nothing to install, it uses only the standard library.  Haskimo, the Haskell core, needs GHC instead and no Python at all, and takes the same commands ([§2.1](#21-three-interpreters-pymo-haskimo-and-rustimo)).
+The commands below run Pymo, the Python core, which needs Python 3.11 or newer (the test-suites pass on 3.11 and 3.13, the example commands also ran on 3.12; older versions are untested) and nothing else: there is nothing to install, it uses only the standard library.  Rustimo and Cimo are much faster, need a compiler to build and nothing to run, and take the same commands ([§2.1](#21-three-interpreters-and-a-compiler)).
 
 ```bash
 # run a program: evaluate its main and print it
 python3 pymo/i1.py examples/main.hum.imo
 python3 pymo/i1.py examples/prove.hum.imo                  # relations on ℝ[i], decided by logic
-python3 pymo/i1.py examples/predicates.hum.imo              # statements with unknowns, simplified to their simplest form
-python3 pymo/i1.py examples/decode.hum.imo                  # one binary string, several decoding keys (about 40 s)
-python3 pymo/i1.py run examples/main.hum.imo --out spec     # the output notation: bin | spec | hum
+python3 pymo/i1.py examples/predicates.hum.imo              # statements with free parameters, simplified to their simplest form
+python3 pymo/i1.py examples/sets.hum.imo                    # solution sets and the operations on sets
+python3 pymo/i1.py examples/decode.hum.imo                  # one binary string, read as an element of several sets
+python3 pymo/i1.py examples/foundation.hum.imo              # sets and fields, not types: the ideas of docs/foundation.md in one program
+python3 pymo/i1.py run examples/main.hum.imo --out spec     # the output notation: bin | spec | hum | text
+python3 pymo/i1.py run examples/main.hum.imo --verdict      # is the result certified?  T, U or undefined, on the error stream
 
 # check a program: load the prelude + your file, run the class checker
 python3 pymo/i1.py check     examples/target.hum.imo
@@ -129,12 +144,13 @@ python3 pymo/i1.py eval      examples/target.hum.imo z 14
 python3 pymo/i1.py translate examples/target.hum.imo --to spec
 python3 pymo/i1.py translate examples/target.hum.imo --to bin
 
-# run the test-suites (each prints PASS/FAIL lines; together a few minutes).  Nineteen of them also run on Haskimo and Rustimo: add  --core haskimo  or  --core rustimo
+# run the test-suites (each prints PASS/FAIL lines; most take seconds).  Most of them also run on Rustimo: add  --core rustimo
 # (all of them on every core they support:  python3 tests/run_suites.py)
+python3 tests/test_spec.py --core rustimo   # the test obligations of the specification; also  --core pymo | cimo | compimo
 python3 tests/test_layers.py       # notations, docs, class checker, Char/String, order, quantifiers, analysis
 python3 tests/test_algebra.py      # ℤ[i], ℚ[i], Cayley–Dickson tower, lazy ℝ[i], function spaces
 python3 tests/test_axioms.py       # the axiom audit of ℚ[i]: field, meadow, order, conjugation, canonical forms
-python3 tests/test_classes.py      # the class system: lattice, overload sets, human operators (all three cores agree)
+python3 tests/test_classes.py      # the class system: lattice, overload sets, human operators
 python3 tests/test_lists.py        # lists: folds, scans, sorting, searching, combinatorics (against Python)
 python3 tests/test_strings.py      # characters and strings: case, splitting, bases, Roman numerals, edit distance
 python3 tests/test_dict.py         # dictionaries, sets, multisets, heaps, queues (tries over the digits)
@@ -142,7 +158,9 @@ python3 tests/test_theory.py       # theories: packages of axioms, and the decis
 python3 tests/test_library.py      # the library: arithmetic, lists, analysis, linear algebra, sets (from the human notation)
 python3 tests/test_output.py       # main, the three output notations, round trips
 python3 tests/test_prove.py       # predicates: relations on ℝ[i] decided by logic
-python3 tests/test_predicates.py   # statements: unknowns, the class Prop, the printer in three notations
+python3 tests/test_predicates.py   # statements: free parameters, the class Prop, the printer in three notations
+python3 tests/test_params.py       # declarations: free parameters, embedded declarations, placeholders
+python3 tests/test_sets.py         # definition sets: { x in D | statement }, { a, b, … }, their operations and simplest forms
 python3 tests/test_solve.py        # the simplifier: simplest forms for every domain, against exact arithmetic
 python3 tests/test_poly.py         # polynomials: gcd, resultants, Sturm, real roots, factorisation over ℚ
 python3 tests/test_numtheory.py    # number theory: primes, factoring, congruences, arithmetic functions, partitions
@@ -152,7 +170,7 @@ python3 tests/test_complex.py      # functions of a complex variable (about 25 m
 python3 tests/test_ring.py         # Z/n, ideals, quotient rings, multivariate polynomials, Gröbner bases
 python3 tests/test_field.py        # GF(p), GF(p^n), number fields, algebraic numbers
 python3 tests/test_galois.py       # Galois groups of low-degree polynomials, cyclotomy, Frobenius
-python3 tests/test_codec.py        # types as decoding keys: 110101 as 1 - 6i, (1, -6), -1/6; pairs of strings
+python3 tests/test_codec.py        # one code read as an element of several sets: 110101 as 1 - 6i, (1, -6), -1/6; pairs of strings
 python3 tests/test_readme.py       # the hand-written numbers and messages of this README
 ```
 
@@ -160,88 +178,76 @@ python3 tests/test_readme.py       # the hand-written numbers and messages of th
 
 Files choose their notation by extension — `x.hum.imo` human, `x.bin.imo` binary, `x.imo` / `x.spec.imo` spec — or by `@hum`, `@spec`, `@bin` section headers inside one file (see [§4.5](#45-files-extensions-and-mixing-notations)).
 
-### 2.1 Three interpreters: Pymo, Haskimo and Rustimo
+### 2.1 Three interpreters and a compiler
 
-i-1 has three **interpreters**: a program is read, class-checked and evaluated every time it runs ([§9](#9-evaluation-model) says what the evaluator does inside); a fourth program, **Compimo** ([§2.2](#22-compimo-the-compiler)), translates a program to C and compiles it.  The language is defined by what the repository **shares**: the `.imo` files (the standard library `lib/`, the examples, and the two system documents `docs/doc1.sbl` and `docs/doc2.sbl`), the `.md` files (this README and `docs/`) and the test suite (`tests/`).  Everything else is one of three **parallel cores**, three interpreters of that one specification, which read the same files and print the same bytes.  They are peers: none is the reference, and a core is right when the shared test suite passes on it.
+i-1 has three **interpreters**, which read, check and evaluate a program every time it runs ([§9](#9-evaluation-model) says what the evaluator does inside), and a **compiler**, Compimo ([§2.2](#22-compimo-the-compiler)), which translates a program to C.  The language is defined by the specification and by what the repository **shares**: the `.imo` files (the standard library `lib/`, the examples, and the two system documents `docs/doc1.sbl` and `docs/doc2.sbl`), the documentation and the test suite.  The four implementations are peers.  They read the same files and print the same output, and an implementation is right when it agrees with the specification.
 
 ```text
-lib/  examples/  docs/*.sbl               the language: the .imo files and the system documents                          shared
+docs/spec/                                the specification, which defines the language
+lib/  examples/  docs/*.sbl               the language itself: the .imo files and the system documents                  shared
 README.md  readme/  docs/*.md             the documentation                                                              shared
-tests/                                    the test suite (tests/conformance and 19 of the 23 suites run on all cores)    shared
+tests/                                    the test suite                                                                 shared
 pymo/                                     Pymo, the Python core, with the scripts that write the generated files         parallel
-haskimo/                                  Haskimo, the Haskell core                                                      parallel
 rustimo/                                  Rustimo, the Rust core                                                         parallel
-i1  install.sh  Makefile  haskimo.cabal   choose, install and build any of the cores
+cimo/                                     Cimo, the C core                                                               parallel
+compimo/                                  Compimo, the compiler (Rust and C; it uses the front end of Rustimo)           parallel
+i1  install.sh  Makefile                  choose, install and build any of them
 ```
 
-| | **Pymo** | **Haskimo** | **Rustimo** |
-|:--|:--|:--|:--|
-| written in | Python | Haskell | Rust |
-| source | `pymo/` | `haskimo/`, package `haskimo.cabal` | `rustimo/`, package `rustimo/Cargo.toml` |
-| needs | Python 3.11+, standard library only | GHC 9.x and its boot libraries only (`base`, `containers`, `mtl`, `template-haskell`, `directory`); nothing from Hackage | `cargo` and `rustc` 1.70+; no crates at all (the standard library only) |
-| program | `python3 pymo/i1.py` (installed as `pymo`) | `haskimo`: one self-contained executable — the standard library is compiled into it, so it runs from any directory and needs no Python | `rustimo`: one self-contained executable of about 2 MB, the standard library compiled into it, no Python and no runtime |
-| evaluator | lambda terms compiled to Python | closures built with Haskell's own laziness (a generational garbage collector) | flat closures on an explicit stack with update frames (reference counting); depth of recursion limited by memory only |
-| commands | `run` `check` `translate` `eval` `text` | the same commands, options and output | the same commands, options and output |
+| | **Pymo** | **Rustimo** | **Cimo** | **Compimo** |
+|:--|:--|:--|:--|:--|
+| what it is | interpreter | interpreter | interpreter | compiler to C |
+| written in | Python | Rust | C | Rust and C |
+| needs | Python 3.11+, standard library only | `cargo` and `rustc` 1.70+ to build, no crates; nothing to run | a C compiler and the Boehm collector (`libgc-dev`) | `cargo` to build; a C compiler and `libgc-dev` to run |
+| program | `python3 pymo/i1.py` (installed as `pymo`) | `rustimo`, one self-contained executable, the standard library compiled into it | `cimo`, one executable, the standard library compiled into it | `compimo`; the standard library is compiled once and cached |
+| evaluator | lambda terms compiled to Python | flat closures on an explicit stack with update frames (reference counting); depth of recursion limited by memory only | closures on an explicit stack, garbage collected | machine code |
+| commands | `run` `check` `translate` `eval` `text` | the same commands, options and output | the same commands, options and output | the same, and `prelude`, `selftest` |
 
 Install any of them or all, then choose one per command:
 
 ```bash
-./install.sh                           # every interpreter whose compiler is found (python3, ghc, cargo), into ~/.local
-./install.sh --prefix /usr/local       # elsewhere (PREFIX/bin/{i1,pymo,haskimo,rustimo}, PREFIX/share/i1/)
-./install.sh --pymo-only               # or --haskimo-only, or --rustimo-only
-./install.sh --default haskimo         # what `i1` uses when you do not say: pymo | haskimo | rustimo | auto (auto = rustimo, else haskimo, else pymo)
+./install.sh                           # everything that can be built here, into ~/.local
+./install.sh --prefix /usr/local       # elsewhere (PREFIX/bin/{i1,pymo,rustimo,cimo,compimo}, PREFIX/share/i1/)
+./install.sh --rustimo-only            # or --pymo-only, --cimo-only, --compimo-only
+./install.sh --default cimo            # what `i1` uses when you do not say: pymo | rustimo | cimo | compimo | auto (auto = the first of rustimo, cimo, pymo)
 ./install.sh --uninstall
 
-i1 run examples/main.hum.imo                   # the default interpreter
+i1 run examples/main.hum.imo                   # the default implementation
 i1 --impl pymo    run examples/main.hum.imo    # Pymo     (also  I1_IMPL=pymo i1 run …     or   pymo run …)
-i1 --impl haskimo run examples/main.hum.imo    # Haskimo  (also  I1_IMPL=haskimo i1 run …  or   haskimo run …)
 i1 --impl rustimo run examples/main.hum.imo    # Rustimo  (also  I1_IMPL=rustimo i1 run …  or   rustimo run …)
-i1 --impl all     run examples/main.hum.imo    # all of them at the same time: the output is printed once if they agree; if not, exit status 3 and a diff
+i1 --impl cimo    run examples/main.hum.imo    # Cimo     (also  I1_IMPL=cimo i1 run …     or   cimo run …)
+i1 --impl compimo run examples/main.hum.imo    # Compimo, the compiler (chosen by name only)
+i1 --impl all     run examples/main.hum.imo    # the interpreters at the same time: the output is printed once if they agree; if not, exit status 3 and a diff
 ```
 
-`py`, `hs` and `rs` are accepted for `pymo`, `haskimo` and `rustimo` (`--impl rs`, `--default py`).  From a checkout, without installing: `make` builds `build/haskimo` and `build/rustimo` (`make rustimo`, or `./rustimo/build.sh`, for the Rust one alone), and `./i1 --impl rustimo run examples/main.hum.imo` works in place.  `cabal install exe:haskimo` installs Haskimo alone.  `i1` takes the commands and options of `pymo/i1.py` unchanged.  How the three interpreters are kept identical — one interpreter-neutral test that all of them must pass, `tests/conformance/run.py` — is described in [§16.5](#165-the-three-cores-and-the-shared-test-suite).
-
+`py`, `rs` and `c` are accepted for `pymo`, `rustimo` and `cimo` (`--impl rs`, `--default py`).  From a checkout, without installing: `make` builds `build/rustimo` and `build/cimo` (`make rustimo` or `make cimo` for one alone), and `./i1 --impl rustimo run examples/main.hum.imo` works in place.  `i1` takes the commands and options of `pymo/i1.py` unchanged.  How the implementations are kept identical is described in [§16.5](#165-the-four-implementations-and-the-shared-test-suite).
 
 ### 2.2 Compimo, the compiler
 
-**Compimo** is the compiled version of i-1 (`compimo/`, Rust and C, no Python; [`docs/compimo.md`](docs/compimo.md)).  It uses the front end of Rustimo (readers, class checker, printer), translates the
-program to C, compiles it together with the prelude (compiled once and cached) and a small run-time system, and runs it; it prints the same bytes as the interpreters (all the cases of
-`tests/conformance`).  Its speed comes from three things: constructors and pattern matches become data objects and switches, small functions are inlined, and the arithmetic on digit strings —
-almost all that i-1 does — is done on arrays of digits by native versions that return *the same lists* as the definitions (`compimo selftest` checks it on random strings).
+**Compimo** is the compiled version of i-1 (`compimo/`, Rust and C, no Python; [`docs/compimo.md`](docs/compimo.md)).  It uses the front end of Rustimo (readers, checker, printer), translates the program to C, compiles it together with the prelude (compiled once and cached) and a small run-time system, and runs it; it prints the same bytes as the interpreters.  Its speed comes from three things: constructors and pattern matches become data objects and switches, small functions are inlined, and the arithmetic on digit strings — almost all that i-1 does — is done on arrays of digits by native versions that return *the same lists* as the definitions (`compimo selftest` checks it on random strings).
 
 ```bash
 make compimo                       # needs cargo, a C compiler and libgc-dev; build/compimo
-build/compimo prelude              # once: compile the prelude (about 3 minutes)
+build/compimo prelude              # once: compile the prelude (a few minutes)
 build/compimo run examples/prove.hum.imo
-i1 --impl compimo run examples/prove.hum.imo       # it is chosen by name only (not part of auto, both or all)
+i1 --impl compimo run examples/prove.hum.imo       # it is chosen by name only (not part of auto or all)
 ```
 
 ---
 
 ## 3. Design principles
 
-1. **One foundation, everything else defined.**  The Gaussian integers ℤ[i] (binary strings in base i − 1) are the only native domain.  ℚ[i] (pairs of Gaussian integers), ℝ[i] (streams of them), ℕ, ℤ, ℚ, ℝ, `Char`, `String`, lists, pairs, algebras and function spaces are *classes over* ℤ[i], not additional primitives; a class is a decoding key for a binary string ([§6.6](#66-types-are-decoding-keys)).
-2. **Base i − 1.**  Writing numbers in base i − 1 makes the Gaussian integers a free monoid on two digits.  Addition needs a carry that is itself a numeral ([§6.3](#63-addition-with-a-numeral-as-carry)); multiplication by the base is *prepending the digit 0*.
-3. **Laziness instead of limits; logic instead of evaluation.**  A real number is the stream of its approximants, computed on demand.  A relation between reals — or about an unknown — is never decided by evaluating streams: it is simplified by logic, from the definitions ([§13](#13-predicates-relations-simplified-to-their-simplest-form)), and when no rule decides it the answer is *undetermined*.
-4. **Dimension is monotone.**  The Cayley–Dickson construction only adds dimensions.  The only conversion between depths is the inclusion *a ↦ (a, 0)*.
-5. **Declare first, then define.**  A symbol without a class declaration cannot be defined or used.  Classes are written as terms in the language itself, and the same line may be repeated to give a symbol several classes (an *overload set*).
-6. **Three notations, one meaning.**  Notation is a *spelling layer*.  Doc 1 and doc 2 are plain data files; translators between notations are mechanical and are tested for exact round trips.
-7. **Keep the systems apart.**  Mixing notations in one section of code does not break anything — the reader supports `@bin` / `@spec` / `@hum` section headers — but it is **strongly discouraged**: keep one notation per file and let the translators produce the others.
-8. **Honest scope.**  The prelude's class signatures are *trusted declarations* (they are tested, not proved).  User programs are fully checked against them.  Limits are listed in [§17](#17-status-limits-and-roadmap), not hidden.
-9. **Purity at level i − 1.**  Everything is a function and every computation goes through the base-(i−1) digits: arithmetic, gcd, decimal text, the canonical forms printed as output, and the proofs of the predicates all run *in the language* — the all-binary programs give the same answers.  The host only reads digits back (the isomorphism digit string ↔ Gaussian integer) and spells them.
-10. **One system.**  The digits are the truth values, so a relation's answer is a number, and the joins of the different structures — `+` on truth values, `or`, `max`, `union` — are one operation in different places ([§13.5](#135-one-system)).
-
-### 2.3 More interpreters: OCamimo, Schimo, Cimo and Rimo
-
-**OCamimo** (`ocamimo/`, OCaml, standard library only; [`docs/ocamimo.md`](docs/ocamimo.md)) is a fourth interpreter, a peer of Pymo, Haskimo and Rustimo: it reads the same files and prints the same
-bytes for every command (`python3 tests/conformance/run.py --impl ocamimo`: all the cases conform).  Build it with `make ocamimo` and choose it by name, `./i1 --impl ocamimo run program.hum.imo`; it is not part of `auto`, `both` or `all`.
-
-**Schimo** (`schimo/`, Racket, a Scheme; [`docs/schimo.md`](docs/schimo.md)) is a fifth one: `make schimo`, `./i1 --impl schimo run program.hum.imo`, and all the cases conform too.
-
-**Cimo** (`cimo/`, C with the Boehm collector; [`docs/cimo.md`](docs/cimo.md)) is a sixth one: `make cimo`, `./i1 --impl cimo run program.hum.imo`, and all the cases conform too.  (It interprets; the compiler of i-1 to C is Compimo, §2.2.)
-
-**Rimo** (`rimo/`, R with the package gmp; [`docs/rimo.md`](docs/rimo.md)) is a seventh one: `make rimo`, `./i1 --impl rimo run program.hum.imo`.  It is two to three orders of magnitude slower than Rustimo (R is not made for this), so it
-was run on the conformance cases that are not slow, with one in twelve of the library sweep (726 cases, all conform), and on the self-checking `.imo` tests of `tests/imo/small` (33 files, 4057 checks, all pass; [`docs/rimo.md`](docs/rimo.md) says what was run and how long it takes).
+1. **Mathematics, not types.**  A declaration states that a value is an element of a set: a field, a ring, a set given by a statement, a set of functions.  The rules for the value are the theorems about that set.  Nothing in the language refers to storage, and no operation exists only because of the way a value is represented.
+2. **One foundation, everything else defined.**  The Gaussian integers ℤ[i] (binary strings in base i − 1) are the only native domain.  ℚ[i] (pairs of Gaussian integers), ℝ[i] (streams of them), ℕ, ℤ, ℚ, ℝ, `Char`, `String`, lists, pairs, algebras and function spaces are constructed from ℤ[i], not additional primitives.  A set comes with a representation of its elements by binary strings ([§6.6](#66-reading-a-code-as-an-element-of-a-set)).
+3. **Base i − 1.**  Writing numbers in base i − 1 makes the Gaussian integers a free monoid on two digits.  Addition needs a carry that is itself a numeral ([§6.3](#63-addition-with-a-numeral-as-carry)); multiplication by the base is *prepending the digit 0*.
+4. **Laziness instead of limits; logic instead of evaluation.**  A real number is the stream of its approximants, computed on demand.  A relation between reals — or about a free parameter — is never decided by evaluating streams: it is simplified by logic, from the definitions ([§13](#13-predicates-relations-simplified-to-their-simplest-form)), and when no rule decides it the answer is *undetermined*.
+5. **Dimension is monotone.**  The Cayley–Dickson construction only adds dimensions.  The only conversion between depths is the inclusion *a ↦ (a, 0)*.
+6. **Declare first, and state the bounds.**  A symbol without a declaration cannot be used, and a declaration says on which set a definition holds.  Outside that set there is no value, and the program names the element that was refused.  The same line may be repeated to declare a symbol on several sets (an *overload set*).
+7. **Three notations, one meaning.**  Notation is a *spelling layer*.  Doc 1 and doc 2 are plain data files; translators between notations are mechanical and are tested for exact round trips.
+8. **Keep the systems apart.**  Mixing notations in one section of code does not break anything — the reader supports `@bin` / `@spec` / `@hum` section headers — but it is **strongly discouraged**: keep one notation per file and let the translators produce the others.
+9. **Honest scope.**  The prelude's declarations are *trusted* (they are tested, not proved).  User programs are fully checked against them.  Limits are listed in [§17](#17-status-limits-and-roadmap), not hidden.
+10. **Purity at level i − 1.**  Everything is a function and every computation goes through the base-(i−1) digits: arithmetic, gcd, decimal text, the canonical forms printed as output, and the proofs of the predicates all run *in the language* — the all-binary programs give the same answers.  The host only reads digits back (the isomorphism digit string ↔ Gaussian integer) and spells them.
+11. **One system.**  The digits are the truth values, so a relation's answer is a number, and the joins of the different structures — `+` on truth values, `or`, `max`, `union` — are one operation in different places ([§13.5](#135-one-system)).
 
 ---
 
@@ -251,11 +257,11 @@ i-1 has **three notation systems**.  They are spellings of one language: a progr
 
 | | **bin** (binary) | **spec** (specific) | **hum** (human) |
 |:--|:--|:--|:--|
-| Alphabet | exactly `1` `0` `.` space `(` `)` newline | unicode glyphs; one glyph per notion (`⊞`, `ℚ[i]`, `Σ`, `𝕛`, …) | ASCII / TeX-like words and macros (`+`, `geq`, `\Q`, `sum`, …) |
+| Alphabet | exactly `1` `0` `.` space `(` `)` newline | unicode glyphs; one glyph per notion (`⊞`, `ℚ[i]`, `Σ`, `𝕛`, …) | ASCII / TeX-like words and macros (`+`, `>=`, `\Q`, `sum`, …) |
 | Symbols | `.B.`, where B is a bit string | any name | any identifier or `\macro` |
 | Purpose | the *axiomic* layer: what the language is | the layer the prelude is written in; precise, compact | the layer people write |
 | Defined by | doc 1 `[spec sbl] := [bin sbl]` | — (reference notation) | doc 2 `[hum sbl] := [spec sbl] or [bin sbl]` |
-| Types | explicit declarations (`...`) | explicit declarations (`∶`) | declared with `in`; overloads resolved by the class checker |
+| Membership (`x` is an element of `S`) | explicit declarations (`...`) | explicit declarations (`∶`) | declared with `in`; the sets of the arguments decide what an operator means |
 | File | `x.bin.imo` | `x.imo`, `x.spec.imo` | `x.hum.imo` |
 
 ```mermaid
@@ -359,8 +365,12 @@ The human notation is the one examples are written in.  Its symbols are defined 
 
 ```text
 name in Class := expr                    -- declaration and definition together; `--` starts a comment
-name(x, y) in A -> B -> C := expr        -- parameters take their classes from the declaration
-A subseteq B                             -- subclass fact
+name(x, y) in A -> B -> C := expr        -- a function from A and B to C; it has no value outside A and B
+x in \RR := sym "x"                      -- a free parameter: an arbitrary real number
+S in Cls(\RR) := {x in \RR | x^2 < 2}    -- a set; S can then stand wherever a set is named
+class Hour from \NN := quotient(f)       -- a set made from another one: also subclass, setoid, transport
+data Shape = Disc(\QQ) | Box(\QQ, \QQ)  -- a disjoint union
+A subseteq B                             -- a fact: every element of A is an element of B
 ```
 
 **Expressions**
@@ -369,14 +379,18 @@ A subseteq B                             -- subclass fact
 |:--|:--|:--|
 | literals | `12`, `0.25`, `"text"`, `'c'`, `i` | decimal numbers are converted to base-(i−1) numerals (`0.25` is the fraction 25 / 100); `i` is the bin numeral `11` |
 | application | `sum(1, k in \QQ \|-> 1 / k)` | `f(a, b)` is the curried application `(f a b)` |
-| infix | `a + b`, `a - b`, `a * b`, `a / b`, `a ^ n`, `a div b`, `a mod b`, `a == b`, `a != b`, `a geq b`, `a leq b`, `a gt b`, `a lt b`, `a and b`, `a or b`, `p implies q`, `p iff q`, `s ++ t` | precedences are in the table below (they come from doc 2); `==`, `!=`, `lt` … between real or complex numbers are predicates, decided by logic ([§13](#13-predicates-relations-simplified-to-their-simplest-form)) |
+| infix | `a + b`, `a - b`, `a * b`, `a / b`, `a ^ n`, `a div b`, `a mod b`, `a == b`, `a /= b`, `a < b`, `a <= b`, `a > b`, `a >= b`, `a != b`, `a /!= b`, `a and b`, `a or b`, `p implies q`, `p iff q`, `s ++ t` | precedences are in the table below (they come from doc 2); `==`, `/=`, `<` … between real or complex numbers are predicates, decided by logic ([§13](#13-predicates-relations-simplified-to-their-simplest-form)); `!=` says that two values have the **same code** and `/!=` that they do not, so "not equal" is written `/=`.  The older words `lt leq gt geq` are still read |
 | list | `[1, 2, 3]`, `[]` | `[a, b]` is `cons(a, cons(b, nil))` — so a printed list reads back |
-| prefix | `-a`, `not p` | |
-| lambda | `x in \Q \|-> x * x` | the binder's class is mandatory |
-| ascription | `(e in \QQ)` | a *static* check that `e` is in the class (a widening coercion is inserted if needed); it is not a Boolean test |
+| prefix | `-a`, `not p`, `? x`, `!? x`, `! x` | `?` forgets the set of a value, `!?` also its certificate, `!` demands the certificate ([`docs/foundation.md`](docs/foundation.md) §3) |
+| set | `{1, 2, 3}`, `{x in \RR \| x^2 < 2}`, `{}` | a set by its elements, or by a statement about them ([§13.1](#131-free-parameters-statements-simplest-forms)) |
+| mapping | `{1 \|-> 1, 2 \|-> 4}`, `a \|-> b` | a finite mapping is a set of pairs; `a \|-> b` is one pair |
+| quantifiers | `forall x in S . φ`, `exists x in S within 500 . φ` | over the elements of a set; `within` limits a search by the position of the code |
+| free parameters | `[{(sym "x") in \RR}] φ` | x is an arbitrary element of ℝ in the statement φ ([§13.1](#131-free-parameters-statements-simplest-forms)) |
+| lambda | `x in \Q \|-> x * x` | the set over which the function is defined is mandatory |
+| ascription | `(e in \QQ)` | the element `e`, taken as an element of ℚ.  It is an error if `e` is not in the set; it is not a Boolean test |
 | parentheses | `(a + b) * c` | |
 
-**Classes** are written with doc 2's class names: `\NN \ZZ \QQ \RR \Z \Q \R \CC \D`, `Bool`, `Char`, `String`, `Digits`, and the constructors `List(A)`, `Stream(A)`, `Tree(A)`, `Alg(A)`, `Pair(A, B)`, `A -> B`.  Single-letter macros are the *[i]-extended* classes (`\Q` = ℚ[i], `\R` = ℝ[i] = `\CC`, `\Z` = ℤ[i]); doubled letters are the classical ones (`\QQ` = real rationals, `\RR`, `\NN`, `\ZZ`).
+**Sets** are written with doc 2's names: `\NN \ZZ \QQ \RR \Z \Q \R \CC \D`, `Bool`, `Char`, `String`, `Digits`, and the constructors `List(A)`, `Stream(A)`, `Tree(A)`, `CD(A)`, `Alg(A)`, `Pair(A, B)`, `A -> B`.  Single-letter macros are the *[i]-extended* classes (`\Q` = ℚ[i], `\R` = ℝ[i] = `\CC`, `\Z` = ℤ[i]); doubled letters are the classical ones (`\QQ` = real rationals, `\RR`, `\NN`, `\ZZ`).
 
 **Overloads.**  A human operator names a *set* of spec symbols.  `+` is `⊞ | ⊕ | ⊞𝔻 | ∨ | ∪` (numbers, lazy numbers, Cayley–Dickson trees, truth values, sets).  For `pi + e * i` the checker finds that `pi` and `e` are in ℝ and that `i` is the Gaussian integer 11, so it chooses `⊛` for `*` (inserting the coercion `⇡` on `i`) and `⊕` for `+`: exactly the spec line `z ≔ (⊕ π (⊛ 𝕖 (⇡ 11)))`.  The rule is: among the declarations that accept the arguments (allowing widening coercions), take the one with the fewest coercions, and among those the most specific; if no unique one exists the program is rejected with the list of candidates.
 
@@ -388,7 +402,7 @@ A selection of human statements and what they compile to (generated by running t
 | `b in \QQ := 0.5 + 0.25` | `b ∶ ℚ`<br>`b ≔ (⊞ (÷ 111010001 111001100) (÷ 110011000001 11101110111010000))` |
 | `c in \ZZ := -3 + 1` | `c ∶ ℤ`<br>`c ≔ (⊞ (⊖ 1101) 1)` |
 | `w in \Q := (1 + 2 * i) * (3 - i)` | `w ∶ ℚ[i]`<br>`w ≔ (⊠ (⊞ 1 (⊠ 1100 11)) (⊟ 1101 11))` |
-| `v in Bool := 1 geq 2 and not (3 lt 2)` | `v ∶ 𝔹`<br>`v ≔ (∧ (⩾ 1 1100) (¬ (≺ 1101 1100)))` |
+| `v in Bool := 1 >= 2 and not (3 < 2)` | `v ∶ 𝔹`<br>`v ≔ (∧ (⩾ 1 1100) (¬ (≺ 1101 1100)))` |
 | `sq(x) in \Q -> \Q := x * x + 1` | `sq ∶ (→ ℚ[i] ℚ[i])`<br>`sq x ≔ (⊞ (⊠ x x) 1)` |
 | `y in \Q := sq(1 + i)` | `y ∶ ℚ[i]`<br>`y ≔ (sq (⊞ 1 11))` |
 | `u in \R := pi + e` | `u ∶ ℝ[i]`<br>`u ≔ (⊕ π 𝕖)` |
@@ -397,7 +411,7 @@ A selection of human statements and what they compile to (generated by running t
 | `r in \D := j * k + 1` | `r ∶ 𝔻`<br>`r ≔ (⊞𝔻 (⊠𝔻 𝕛 𝕜) (↑ 1))` |
 | `t in String := "ab" ++ "c"` | `t ∶ 𝕊`<br>`t ≔ (⧺ "ab" "c")` |
 | `n in \NN := length("héllo")` | `n ∶ ℕ`<br>`n ≔ (ℓ "héllo")` |
-| `all in Bool := forall(k in \NN \|-> k geq 0, range(5))` | `all ∶ 𝔹`<br>`all ≔ (∀ₗ (k ∶ ℕ ↦ (⩾ k 0)) (⍳ 111010001))` |
+| `all in Bool := forall(k in \NN \|-> k >= 0, range(5))` | `all ∶ 𝔹`<br>`all ≔ (∀ₗ (k ∶ ℕ ↦ (⩾ k 0)) (⍳ 111010001))` |
 | `ex in \R := exp(i / 2)` | `ex ∶ ℝ[i]`<br>`ex ≔ (exp (÷ 11 1100))` |
 | `h in \ZZ := 2 ^ 10 div 3` | `h ∶ ℤ`<br>`h ≔ (div (^ 1100 111001100) 1101)` |
 | `z0 in \Q := 1 / 0` | `z0 ∶ ℚ[i]`<br>`z0 ≔ (÷ 1 0)` |
@@ -414,7 +428,7 @@ A selection of human statements and what they compile to (generated by running t
 | `x.imo`, `x.spec.imo` | spec |
 | `x.sbl` | program-local symbol table for a bin program (same line format as doc 1) |
 
-A line consisting of `@bin`, `@spec` or `@hum` switches the notation for the lines that follow it (and a line `@out bin|spec|hum` chooses the output notation, [§12](#12-programs-main-and-the-output-notations)).  This is supported — and tested — but **not recommended**: a file that mixes systems is harder to read and to translate.  Keep one notation per file.
+A line consisting of `@bin`, `@spec` or `@hum` switches the notation for the lines that follow it (and a line `@out bin|spec|hum|text` chooses the output notation, [§12](#12-programs-main-and-the-output-notations)).  A line `@notation 2` states the version of the human notation that a file is written in; a file for a version that the reader does not know is refused with that reason.  This is supported — and tested — but **not recommended**: a file that mixes systems is harder to read and to translate.  Keep one notation per file.
 
 ```text
 @spec
@@ -425,7 +439,7 @@ e in \RR := sum(1, k in \QQ |-> 1 / k)
 z in \R := pi + e * i
 ```
 
-Bin programs may use symbols that are not in doc 1 (names of your own definitions).  `i1.py translate … --to bin` allocates the next free codes and prints the *local table*, which you keep next to the program as `x.sbl`; the reader picks it up automatically.  Local codes never reuse a doc 1 code.
+Bin programs may use symbols that are not in doc 1 (names of your own definitions).  `i1.py translate … --to bin` allocates the next free codes and prints the *local table*, which you keep next to the program as `x.sbl`; the reader picks it up automatically.  Local codes never reuse a doc 1 code.  A program with statements, translated to the spec notation, holds a table of codes (`ε⌜⌝`).  It contains the codes of the program's own names, which begin after the last code of doc 1, so such a translation belongs to the release that wrote it: keep the human program and translate it again with a newer release.
 
 ---
 
@@ -463,7 +477,7 @@ One line per spec symbol:
 ```
 
 * **Bijection.**  Every spec symbol has exactly one binary symbol and vice versa.  Class names (`ℕ`, `ℚ[i]`, `𝔏`), statement formers (`⊆`, `≣`, `↪`), library symbols and even the bound-variable names used inside the prelude (`ξ`, `η`, …) are all listed — a binary program has no other way to name them.
-* **Codes are ordinals.**  The code of the *n*-th symbol is *n* written in binary: `.1.`, `.10.`, `.11.`, `.100.`, … (2912 symbols at the moment).
+* **Codes are ordinals.**  The code of the *n*-th symbol is *n* written in binary: `.1.`, `.10.`, `.11.`, `.100.`, … (4654 symbols at the moment).
 * **Append-only.**  A released code is never reassigned; new symbols get the next ordinal.  `pymo/mkdoc1.py` reads the existing doc 1 first and only appends, so a symbol keeps its code wherever in the prelude it is used first (the 129 codes of the first release are unchanged).  One entry, `main`, is not a prelude symbol: it is the entry point, listed so that a bin program can name it without a local table.
 * **Reserved tokens** are not listed: `↦` = `.`, `≔` = `..`, `∶` = `...`.
 * **Program-local symbols.**  Names introduced by a user program (`π`, `𝕖`, `𝕫` in the target) are *not* in doc 1; their codes live in the program's own `.sbl` file, in the same line format, always above the highest doc 1 code.
@@ -475,12 +489,12 @@ One line per spec symbol:
 ```
 
 * **rhs** — a spec symbol, a bin numeral (`11`), or a bin symbol (`.B.`, which stands for the spec symbol doc 1 gives that code).
-* **Several right-hand sides** form an **overload set**: the human symbol means *whichever* of them the class checker finds applicable to the arguments ([§4.4](#44-human-notation)).
+* **Several right-hand sides** form an **overload set**: the human symbol means *whichever* of them is defined for the sets of its arguments ([§4.4](#44-human-notation)).
 * **role**
 
 | Role | Meaning |
 |:--|:--|
-| `class` | the symbol is a class (`\NN`, `String`, `List`, …); class constructors take arguments in parentheses |
+| `class` | the symbol names a set (`\NN`, `String`, `List`, …); constructors of sets take arguments in parentheses |
 | `value` | a constant or function (`pi`, `sum`, `conj`, …); also the *name under which a user definition is stored* — defining `pi` in a human program defines the spec symbol `π` |
 | `literal` | a constant that is a bin numeral (`i := 11`) |
 | `infixl P`, `infixr P`, `infix P` | binary operator of precedence P (left-, right- or non-associative; non-associative is parsed as left) |
@@ -511,7 +525,7 @@ The whole of doc 2 as it stands, generated from `docs/doc2.sbl`:
 | `Digits` | `𝔇` | class |  |
 | `List` | `𝔏` | class |  |
 | `Stream` | `𝔖` | class |  |
-| `Tree` | `𝔗` | class |  |
+| `CD` | `𝔗` | class |  |
 | `Alg` | `𝔄` | class |  |
 | `Pair` | `𝔓` | class |  |
 | `alpha` | `α` | class |  |
@@ -525,26 +539,35 @@ The whole of doc 2 as it stands, generated from `docs/doc2.sbl`:
 | `e` | `𝕖` | value |  |
 | `j` | `𝕛` | value |  |
 | `k` | `𝕜` | value |  |
-| `+` | `⊞` \| `⊕` \| `⊞𝔻` \| `∨` \| `∪` \| `∨Ω` \| `madd` \| `addz2` | infixl | 6 |
-| `-` | `⊟` \| `⊟ᴿ` \| `⊟𝔻` \| `msub` \| `subz2` | infixl | 6 |
-| `*` | `⊠` \| `⊛` \| `⊠𝔻` \| `∧` \| `∩` \| `∧Ω` \| `mmul` \| `mvec` \| `mscale` \| `scalez2` | infixl | 7 |
-| `/` | `÷` \| `÷ᴿ` | infixl | 7 |
-| `-` | `⊖` \| `⊖ᴿ` \| `⊖𝔻` \| `mneg` \| `negz2` | prefix | 8 |
-| `==` | `≐` \| `≐ˢ` \| `≐ᴿ` \| `eqz2` | infix | 4 |
-| `!=` | `≠` \| `≠ᴿ` | infix | 4 |
+| `+` | `⊞` \| `⊕` \| `⊞𝔻` \| `∨` \| `∪` \| `∨Ω` \| `madd` \| `addz2` \| `⊕ᴷ` \| `ordinal_sum` | infixl | 6 |
+| `-` | `⊟` \| `⊟ᴿ` \| `⊟𝔻` \| `msub` \| `subz2` \| `⊟ᴷ` | infixl | 6 |
+| `*` | `⊠` \| `⊛` \| `⊠𝔻` \| `∧` \| `∩` \| `∧Ω` \| `mmul` \| `mvec` \| `mscale` \| `scalez2` \| `⊗ᴷ` \| `matrix_product` \| `ordinal_product` | infixl | 7 |
+| `/` | `÷` \| `÷ᴿ` \| `÷ᴷ` | infixl | 7 |
+| `-` | `⊖` \| `⊖ᴿ` \| `⊖𝔻` \| `mneg` \| `negz2` \| `⊖ᴷ` | prefix | 8 |
+| `==` | `≐` \| `≐ᴮ` \| `≐ˢ` \| `≐ᴿ` \| `eqz2` \| `=param` \| `≐ᶜ` \| `≐ᴰ` \| `≐ᴬ` \| `≐ⱽ` | infix | 4 |
+| `/=` | `≠` \| `≠ᴮ` \| `≠ᴿ` \| `≠ᶜ` \| `≠ᴰ` \| `≠ᴬ` \| `≠ⱽ` | infix | 4 |
+| `!=` | `⩶` | infix | 4 |
+| `/!=` | `≠ʳ` | infix | 4 |
+| `>=` | `⩾` \| `⩾ᴿ` | infix | 4 |
+| `<=` | `⩽` \| `⩽ᴿ` \| `⊆ˢ` \| `⊆ᴴ` \| `⊆ᶜ` \| `⊆ᴰ` | infix | 4 |
+| `>` | `≻` \| `≻ᴿ` | infix | 4 |
+| `<` | `≺` \| `≺ᴿ` | infix | 4 |
+| `?` | `⁇` \| `⁇ᴹ` | prefix | 8 |
+| `!?` | `⁉` \| `⁉ᴹ` | prefix | 8 |
+| `!` | `‼` | prefix | 8 |
 | `geq` | `⩾` \| `⩾ᴿ` | infix | 4 |
 | `leq` | `⩽` \| `⩽ᴿ` | infix | 4 |
 | `gt` | `≻` \| `≻ᴿ` | infix | 4 |
 | `lt` | `≺` \| `≺ᴿ` | infix | 4 |
-| `and` | `∧` \| `∩` \| `∧Ω` | infixr | 3 |
-| `or` | `∨` \| `∪` \| `∨Ω` | infixr | 2 |
-| `not` | `¬` \| `¬Ω` | prefix | 4 |
+| `and` | `∧` \| `∩` \| `∧Ω` \| `∧ⱽ` | infixr | 3 |
+| `or` | `∨` \| `∪` \| `∨Ω` \| `∨ⱽ` | infixr | 2 |
+| `not` | `¬` \| `¬Ω` \| `¬ⱽ` | prefix | 4 |
 | `++` | `⧺` | infixr | 5 |
-| `^` | `^` \| `^ᴿ` \| `mpow` | infixr | 9 |
+| `^` | `^` \| `^ᴿ` \| `mpow` \| `↑ᴷ` \| `ordinal_power` | infixr | 9 |
 | `div` | `div` | infixl | 7 |
 | `mod` | `mod` | infixl | 7 |
-| `implies` | `⇒` \| `⇒Ω` | infixr | 1 |
-| `iff` | `⇔` \| `⇔Ω` | infix | 1 |
+| `implies` | `⇒` \| `⇒Ω` \| `⇒ⱽ` | infixr | 1 |
+| `iff` | `⇔` \| `⇔Ω` \| `⇔ⱽ` | infix | 1 |
 | `sum` | `Σ` | value |  |
 | `conj` | `∗` \| `∗ᴿ` \| `∗𝔻` | value |  |
 | `embed` | `⇡` \| `↑` | value |  |
@@ -552,11 +575,17 @@ The whole of doc 2 as it stands, generated from `docs/doc2.sbl`:
 | `ord` | `ord` | value |  |
 | `map` | `⫶` | value |  |
 | `cons` | `∷` | value |  |
-| `if` | `⁇` | value |  |
+| `if` | `⋔` \| `⋔ⱽ` \| `⋔Ω` | value |  |
+| `maplet` | `⊗` | value |  |
+| `mapping` | `mapᴹ` | value |  |
+| `label` | `label_set` \| `label_dset` \| `label_cls` | value |  |
+| `guarded` | `dom_set` \| `dom_dset` \| `dom_cls` | value |  |
+| `undetermined` | `𝐔` | value |  |
+| `verdict_code` | `cdⱽ` | value |  |
 | `inner` | `⟨⟩` | value |  |
 | `delta` | `δ` | value |  |
-| `forall` | `∀ₗ` | value |  |
-| `exists` | `∃ₗ` | value |  |
+| `forall` | `∀ₗ` \| `∀ⱽ` \| `∀ₛ` \| `∀ᵦ` \| `∀ₘ` \| `∀ᶜ` \| `∀ᵝ` \| `∀ᴸ` | value |  |
+| `exists` | `∃ₗ` \| `∃ⱽ` \| `∃ₛ` \| `∃ᵦ` \| `∃ₘ` \| `∃ᶜ` \| `∃ᵝ` \| `∃ᴸ` | value |  |
 | `range` | `⍳` | value |  |
 | `exp` | `exp` \| `expᴿ` | value |  |
 | `sin` | `sin` \| `sinᴿ` | value |  |
@@ -642,13 +671,13 @@ The whole of doc 2 as it stands, generated from `docs/doc2.sbl`:
 | `det` | `det` | value |  |
 | `solve` | `solve` | value |  |
 | `inverse` | `inverse` | value |  |
-| `member` | `∈` | value |  |
+| `member` | `∈` \| `∈ᶜ` \| `∈ˢ` \| `∈ᴰ` \| `∈ᴴ` | value |  |
 | `emptyset` | `∅ˢ` | value |  |
 | `univ` | `𝕌` | value |  |
-| `union` | `∪` | value |  |
-| `inter` | `∩` | value |  |
-| `setminus` | `∖` | value |  |
-| `compl` | `∁` | value |  |
+| `union` | `∪` \| `∪ᶜ` \| `∪ˢ` \| `∪ᴰ` | value |  |
+| `inter` | `∩` \| `∩ᶜ` \| `∩ˢ` \| `∩ᴰ` | value |  |
+| `setminus` | `∖` \| `∖ᶜ` \| `∖ˢ` \| `∖ᴰ` | value |  |
+| `compl` | `∁` \| `∁ᶜ` \| `∁ᴰ` | value |  |
 | `setof` | `setof` | value |  |
 | `members` | `members` | value |  |
 | `pair` | `⊗` | value |  |
@@ -666,7 +695,10 @@ The whole of doc 2 as it stands, generated from `docs/doc2.sbl`:
 | `Prop` | `Ω` | class |  |
 | `prop` | `prop` | value |  |
 | `decide` | `decide` | value |  |
-| `Poly` | `ℚ[i][x]` | class |  |
+| `Cls` | `Cls` | class |  |
+| `setb` | `setb` | value |  |
+| `enum` | `enum` | value |  |
+| `Poly` | `ℚ[i][x]` \| `𝕻` | class |  |
 | `poly` | `poly` | value |  |
 | `deg` | `deg` | value |  |
 | `lc` | `lc` | value |  |
@@ -1501,8 +1533,375 @@ The whole of doc 2 as it stands, generated from `docs/doc2.sbl`:
 | `descents` | `descents` | value |  |
 | `permsign` | `permsign` | value |  |
 | `setpartitions` | `setpartitions` | value |  |
+| `Param` | `Param` | class |  |
+| `Code` | `Code` | class |  |
+| `sym` | `sym` | value |  |
+| `unknown` | `unknown` | value |  |
+| `code` | `code` | value |  |
+| `code_text` | `code_text` | value |  |
+| `code_val` | `code_val` | value |  |
+| `code_of` | `code_of` | value |  |
+| `code_pos` | `code_pos` | value |  |
+| `code_at` | `code_at` | value |  |
+| `code_len` | `code_len` | value |  |
+| `code_next` | `code_next` | value |  |
+| `code_cmp` | `code_cmp` | value |  |
+| `code_lt` | `code_lt` | value |  |
+| `code_eq` | `code_eq` | value |  |
+| `code_pair` | `code_pair` | value |  |
+| `code_fst` | `code_fst` | value |  |
+| `code_snd` | `code_snd` | value |  |
+| `code_block` | `code_block` | value |  |
+| `code_join` | `code_join` | value |  |
+| `code_is_join` | `code_is_join` | value |  |
+| `code_split` | `code_split` | value |  |
+| `code_add` | `code_add` | value |  |
+| `code_sub` | `code_sub` | value |  |
+| `code_neg` | `code_neg` | value |  |
+| `code_mul` | `code_mul` | value |  |
+| `code_conj` | `code_conj` | value |  |
+| `code_norm` | `code_norm` | value |  |
+| `code_re` | `code_re` | value |  |
+| `code_im` | `code_im` | value |  |
+| `code_real` | `code_real` | value |  |
+| `code_natural` | `code_natural` | value |  |
+| `code_sign` | `code_sign` | value |  |
+| `code_quo` | `code_quo` | value |  |
+| `code_rem` | `code_rem` | value |  |
+| `code_assoc` | `code_assoc` | value |  |
+| `code_gcd` | `code_gcd` | value |  |
+| `code_egcd` | `code_egcd` | value |  |
+| `code_and` | `code_and` | value |  |
+| `code_or` | `code_or` | value |  |
+| `code_xor` | `code_xor` | value |  |
+| `code_minus` | `code_minus` | value |  |
+| `code_pred_digit` | `code_pred_digit` | value |  |
+| `code_pred_pair` | `code_pred_pair` | value |  |
+| `code_pred_all` | `code_pred_all` | value |  |
+| `code_pred_blocks` | `code_pred_blocks` | value |  |
+| `code_pred_bits` | `code_pred_bits` | value |  |
+| `Verdict` | `Verdict` | class |  |
+| `Guard` | `Guard` | class |  |
+| `Modulus` | `Modulus` | class |  |
+| `vd` | `vd` | value |  |
+| `all_verdicts` | `all_verdicts` | value |  |
+| `any_verdicts` | `any_verdicts` | value |  |
+| `verdict_true` | `verdict_true` | value |  |
+| `verdict_false` | `verdict_false` | value |  |
+| `verdict_decided` | `verdict_decided` | value |  |
+| `verdict_below` | `verdict_below` | value |  |
+| `verdict_leq` | `verdict_leq` | value |  |
+| `guard` | `guard` | value |  |
+| `guard_at` | `guard_at` | value |  |
+| `guard_ask` | `guard_ask` | value |  |
+| `guard_budget` | `guard_budget` | value |  |
+| `guard_within` | `guard_within` | value |  |
+| `guard_strict` | `guard_strict` | value |  |
+| `guard_open` | `guard_open` | value |  |
+| `guard_refutable` | `guard_refutable` | value |  |
+| `guard_cases` | `guard_cases` | value |  |
+| `guard_and` | `guard_and` | value |  |
+| `guard_or` | `guard_or` | value |  |
+| `guard_not` | `guard_not` | value |  |
+| `no_modulus` | `no_modulus` | value |  |
+| `modulus` | `modulus` | value |  |
+| `Sum` | `Sum` | class |  |
+| `cl` | `cl` | value |  |
+| `inl` | `inl` | value |  |
+| `inr` | `inr` | value |  |
+| `either` | `either` | value |  |
+| `code_of_value` | `code_of_value` | value |  |
+| `is_code_in` | `is_code_in` | value |  |
+| `equal_within` | `equal_within` | value |  |
+| `spell` | `spell` | value |  |
+| `Free` | `𝟏` | class |  |
+| `Zpair` | `ℤ²` | class |  |
+| `Npair` | `ℕ²` | class |  |
+| `Set` | `Set` | class |  |
+| `HF` | `HF` | class |  |
+| `Bits` | `Bits` | class |  |
+| `Dset` | `Dset` | class |  |
+| `Map` | `Map` | class |  |
+| `Any` | `Any` | class |  |
+| `Naive` | `Naive` | class |  |
+| `to_set` | `to_set` | value |  |
+| `elements` | `elements` | value |  |
+| `cardinality` | `cardinality` | value |  |
+| `set_union` | `set_union` | value |  |
+| `set_image` | `set_image` | value |  |
+| `set_filter` | `set_filter` | value |  |
+| `set_product` | `set_product` | value |  |
+| `set_power` | `set_power` | value |  |
+| `set_least` | `set_least` | value |  |
+| `isH` | `isH` | value |  |
+| `hf_set` | `hf_set` | value |  |
+| `hf_members` | `hf_members` | value |  |
+| `hf_union` | `hf_union` | value |  |
+| `hf_power` | `hf_power` | value |  |
+| `hf_pair` | `hf_pair` | value |  |
+| `hf_rank` | `hf_rank` | value |  |
+| `hf_ordinal` | `hf_ordinal` | value |  |
+| `hf_is_ordinal` | `hf_is_ordinal` | value |  |
+| `hf_of` | `hf_of` | value |  |
+| `bits_of` | `bits_of` | value |  |
+| `bits_set` | `bits_set` | value |  |
+| `dset_of` | `dset_of` | value |  |
+| `set_within` | `set_within` | value |  |
+| `set_modulus` | `set_modulus` | value |  |
+| `set_enum` | `set_enum` | value |  |
+| `set_finite` | `set_finite` | value |  |
+| `set_choose` | `set_choose` | value |  |
+| `set_equal` | `set_equal` | value |  |
+| `set_includes` | `set_includes` | value |  |
+| `set_modulus_of` | `set_modulus_of` | value |  |
+| `label_set` | `label_set` | value |  |
+| `label_dset` | `label_dset` | value |  |
+| `fun_check` | `fun_check` | value |  |
+| `of_graph` | `of_graph` | value |  |
+| `graph_of` | `graph_of` | value |  |
+| `guard_map` | `guard_map` | value |  |
+| `map_domain` | `map_domain` | value |  |
+| `map_range` | `map_range` | value |  |
+| `map_compose` | `map_compose` | value |  |
+| `map_inverse` | `map_inverse` | value |  |
+| `is_injective` | `is_injective` | value |  |
+| `is_total` | `is_total` | value |  |
+| `is_onto` | `is_onto` | value |  |
+| `map_tabulate` | `map_tabulate` | value |  |
+| `relation_value` | `relation_value` | value |  |
+| `relation_value_upto` | `relation_value_upto` | value |  |
+| `relation_admissible` | `relation_admissible` | value |  |
+| `relation_is_function` | `relation_is_function` | value |  |
+| `tabulation` | `tabulation` | value |  |
+| `functions_equal` | `functions_equal` | value |  |
+| `dynamic` | `dynamic` | value |  |
+| `universal_set` | `universal_set` | value |  |
+| `Sets` | `Sets` | class |  |
+| `any_set` | `any_set` \| `any_finite` | value |  |
+| `all_sets` | `all_sets` | value |  |
+| `naive` | `naive` | value |  |
+| `naive_code` | `naive_code` | value |  |
+| `naive_member` | `naive_member` | value |  |
+| `naive_is_code` | `naive_is_code` | value |  |
+| `naive_monotone` | `naive_monotone` | value |  |
+| `verdict_of` | `verdict_of` | value |  |
+| `label_cls` | `label_cls` | value |  |
+| `cls_finite` | `cls_finite` | value |  |
+| `cls_dset` | `cls_dset` | value |  |
+| `cls_enum` | `cls_enum` | value |  |
+| `LList` | `LList` | class |  |
+| `Tree` | `Tree` | class |  |
+| `Zmod` | `Zmod` | class |  |
+| `PolyMod` | `PolyMod` | class |  |
+| `GF` | `GF` | class |  |
+| `Mat` | `Mat` | class |  |
+| `lazy` | `lazy` | value |  |
+| `lazy_stream` | `lazy_stream` | value |  |
+| `lazy_cons` | `lazy_cons` | value |  |
+| `lazy_take` | `lazy_take` | value |  |
+| `force` | `force` | value |  |
+| `tree` | `tree` | value |  |
+| `tree_label` | `tree_label` | value |  |
+| `tree_children` | `tree_children` | value |  |
+| `tree_size` | `tree_size` | value |  |
+| `subclass` | `subclass` | value |  |
+| `quotient` | `quotient` | value |  |
+| `setoid` | `setoid` | value |  |
+| `transport` | `transport` | value |  |
+| `transport_on` | `transport_on` | value |  |
+| `code_record` | `code_record` | value |  |
+| `print_with` | `print_with` | value |  |
+| `is_certified` | `is_certified` | value |  |
+| `is_faithful` | `is_faithful` | value |  |
+| `rr` | `rr` | value |  |
+| `one_of` | `one_of` | value |  |
+| `of_int` | `of_int` | value |  |
+| `inverse_of` | `inverse_of` | value |  |
+| `is_field` | `is_field` | value |  |
+| `zmod` | `zmod` | value |  |
+| `residue` | `residue` | value |  |
+| `polynomial` | `polynomial` | value |  |
+| `coefficients` | `coefficients` | value |  |
+| `poly_x` | `poly_x` | value |  |
+| `poly_const` | `poly_const` | value |  |
+| `poly_degree` | `poly_degree` | value |  |
+| `poly_value` | `poly_value` | value |  |
+| `poly_divmod` | `poly_divmod` | value |  |
+| `poly_quo` | `poly_quo` | value |  |
+| `poly_rem` | `poly_rem` | value |  |
+| `poly_monic` | `poly_monic` | value |  |
+| `poly_gcd` | `poly_gcd` | value |  |
+| `poly_egcd` | `poly_egcd` | value |  |
+| `poly_derivative` | `poly_derivative` | value |  |
+| `polymod` | `polymod` | value |  |
+| `lift_polynomial` | `lift_polynomial` | value |  |
+| `gf_element` | `gf_element` | value |  |
+| `gf_coefficients` | `gf_coefficients` | value |  |
+| `all_elements` | `all_elements` | value |  |
+| `matrix` | `matrix` | value |  |
+| `matrix_rows` | `matrix_rows` | value |  |
+| `matrix_transpose` | `matrix_transpose` | value |  |
+| `matrix_product` | `matrix_product` | value |  |
+| `row_reduce` | `row_reduce` | value |  |
+| `Structure` | `Structure` | class |  |
+| `Axioms` | `Axioms` | class |  |
+| `ProofSystem` | `ProofSystem` | class |  |
+| `Theorem` | `Theorem` | class |  |
+| `structure` | `structure` | value |  |
+| `structure_within` | `structure_within` | value |  |
+| `with_relations` | `with_relations` | value |  |
+| `ring_structure` | `ring_structure` | value |  |
+| `zmod_elements` | `zmod_elements` | value |  |
+| `gf_elements` | `gf_elements` | value |  |
+| `axiom_system` | `axiom_system` | value |  |
+| `extend_axioms` | `extend_axioms` | value |  |
+| `axiom_texts` | `axiom_texts` | value |  |
+| `monoid_axioms` | `monoid_axioms` | value |  |
+| `group_axioms` | `group_axioms` | value |  |
+| `abelian_group_axioms` | `abelian_group_axioms` | value |  |
+| `ring_axioms` | `ring_axioms` | value |  |
+| `commutative_ring_axioms` | `commutative_ring_axioms` | value |  |
+| `field_axioms` | `field_axioms` | value |  |
+| `order_axioms` | `order_axioms` | value |  |
+| `lattice_axioms` | `lattice_axioms` | value |  |
+| `models` | `models` | value |  |
+| `models_as` | `models_as` | value |  |
+| `counterexamples` | `counterexamples` | value |  |
+| `certify_structure` | `certify_structure` | value |  |
+| `proof_system` | `proof_system` | value |  |
+| `theorem` | `theorem` | value |  |
+| `theorem_statement` | `theorem_statement` | value |  |
+| `trust_base` | `trust_base` | value |  |
+| `proved` | `proved` | value |  |
+| `program_zero` | `program_zero` | value |  |
+| `program_succ` | `program_succ` | value |  |
+| `program_argument` | `program_argument` | value |  |
+| `program_first` | `program_first` | value |  |
+| `program_second` | `program_second` | value |  |
+| `program_case` | `program_case` | value |  |
+| `program_less` | `program_less` | value |  |
+| `program_cons` | `program_cons` | value |  |
+| `program_length` | `program_length` | value |  |
+| `program_nth` | `program_nth` | value |  |
+| `program_pair` | `program_pair` | value |  |
+| `program_compose` | `program_compose` | value |  |
+| `program_recursion` | `program_recursion` | value |  |
+| `program_block_recursion` | `program_block_recursion` | value |  |
+| `program_universal` | `program_universal` | value |  |
+| `is_program` | `is_program` | value |  |
+| `program_level` | `program_level` | value |  |
+| `universal` | `universal` | value |  |
+| `diagonal` | `diagonal` | value |  |
+| `Rule` | `Rule` | class |  |
+| `Axiom` | `Axiom` | class |  |
+| `Hook` | `Hook` | class |  |
+| `Package` | `Package` | class |  |
+| `System` | `System` | class |  |
+| `FormalSystem` | `FormalSystem` | class |  |
+| `Rel` | `Rel` | class |  |
+| `relative` | `relative` | value |  |
+| `absolute` | `absolute` | value |  |
+| `rewrite` | `rewrite` | value |  |
+| `rewrite_if` | `rewrite_if` | value |  |
+| `rewrite_equation` | `rewrite_equation` | value |  |
+| `axiom` | `axiom` | value |  |
+| `hook` | `hook` | value |  |
+| `decision_hook` | `decision_hook` | value |  |
+| `package` | `package` | value |  |
+| `rule_package` | `rule_package` | value |  |
+| `core_package` | `core_package` | value |  |
+| `package_name` | `package_name` | value |  |
+| `grounded_system` | `grounded_system` | value |  |
+| `formal_system` | `formal_system` | value |  |
+| `default_system` | `default_system` | value |  |
+| `packages` | `packages` | value |  |
+| `formal_packages` | `formal_packages` | value |  |
+| `cn_or` | `cn_or` | value |  |
+| `cauchy_modulus` | `cauchy_modulus` | value |  |
+| `cauchy_name` | `cauchy_name` | value |  |
+| `cauchy_equal` | `cauchy_equal` | value |  |
+| `cauchy_less` | `cauchy_less` | value |  |
+| `cauchy_at_most` | `cauchy_at_most` | value |  |
+| `alternatives` | `alternatives` | value |  |
+| `verdict_pair` | `verdict_pair` | value |  |
+| `verdict_pair_at` | `verdict_pair_at` | value |  |
+| `roots_between` | `roots_between` | value |  |
+| `Fact` | `Fact` | class |  |
+| `Qbar` | `Qbar` | class |  |
+| `Sub` | `Sub` | class |  |
+| `Ideal` | `Ideal` | class |  |
+| `Dist` | `Dist` | class |  |
+| `Ord` | `Ord` | class |  |
+| `Graph` | `Graph` | class |  |
+| `PermGroup` | `PermGroup` | class |  |
+| `factored` | `factored` | value |  |
+| `factorisation` | `factorisation` | value |  |
+| `fact_unit` | `fact_unit` | value |  |
+| `fact_primes` | `fact_primes` | value |  |
+| `fact_value` | `fact_value` | value |  |
+| `fact_product` | `fact_product` | value |  |
+| `poly_factorisation` | `poly_factorisation` | value |  |
+| `algebraic` | `algebraic` | value |  |
+| `algebraic_of` | `algebraic_of` | value |  |
+| `minimal_polynomial` | `minimal_polynomial` | value |  |
+| `algebraic_sum` | `algebraic_sum` | value |  |
+| `algebraic_negative` | `algebraic_negative` | value |  |
+| `algebraic_product` | `algebraic_product` | value |  |
+| `algebraic_conjugate` | `algebraic_conjugate` | value |  |
+| `algebraic_inverse` | `algebraic_inverse` | value |  |
+| `algebraic_less` | `algebraic_less` | value |  |
+| `algebraic_roots` | `algebraic_roots` | value |  |
+| `algebraic_value` | `algebraic_value` | value |  |
+| `spectrum` | `spectrum` | value |  |
+| `subspace` | `subspace` | value |  |
+| `subspace_basis` | `subspace_basis` | value |  |
+| `subspace_dimension` | `subspace_dimension` | value |  |
+| `subspace_sum` | `subspace_sum` | value |  |
+| `subspace_orthogonal` | `subspace_orthogonal` | value |  |
+| `subspace_intersection` | `subspace_intersection` | value |  |
+| `subspace_contains` | `subspace_contains` | value |  |
+| `ideal` | `ideal` | value |  |
+| `ideal_basis` | `ideal_basis` | value |  |
+| `ideal_has` | `ideal_has` | value |  |
+| `ideal_sum` | `ideal_sum` | value |  |
+| `ideal_product` | `ideal_product` | value |  |
+| `outcomes` | `outcomes` | value |  |
+| `distribution` | `distribution` | value |  |
+| `uniform` | `uniform` | value |  |
+| `probability` | `probability` | value |  |
+| `expectation` | `expectation` | value |  |
+| `dist_image` | `dist_image` | value |  |
+| `dist_chain` | `dist_chain` | value |  |
+| `dist_product` | `dist_product` | value |  |
+| `dist_given` | `dist_given` | value |  |
+| `ordinal` | `ordinal` | value |  |
+| `ordinal_omega` | `ordinal_omega` | value |  |
+| `ordinal_omega_power` | `ordinal_omega_power` | value |  |
+| `ordinal_of` | `ordinal_of` | value |  |
+| `ordinal_terms` | `ordinal_terms` | value |  |
+| `ordinal_compare` | `ordinal_compare` | value |  |
+| `ordinal_sum` | `ordinal_sum` | value |  |
+| `ordinal_product` | `ordinal_product` | value |  |
+| `ordinal_power` | `ordinal_power` | value |  |
+| `hereditary_ordinal` | `hereditary_ordinal` | value |  |
+| `goodstein` | `goodstein` | value |  |
+| `graph` | `graph` | value |  |
+| `graph_vertices` | `graph_vertices` | value |  |
+| `graph_edges` | `graph_edges` | value |  |
+| `graph_levels` | `graph_levels` | value |  |
+| `graph_distance` | `graph_distance` | value |  |
+| `perm_group` | `perm_group` | value |  |
+| `perm_group_generators` | `perm_group_generators` | value |  |
+| `perm_group_order` | `perm_group_order` | value |  |
+| `perm_group_has` | `perm_group_has` | value |  |
+| `word_problem` | `word_problem` | value |  |
+| `limit_with` | `limit_with` | value |  |
+| `datum` | `datum` | value |  |
+| `known` | `known` | value |  |
+| `named` | `named` | value |  |
+| `native` | `native` | value |  |
 
-Notes on the table: `\R` and `\CC` are the same class ℝ[i] (`\R == \CC`); `-` appears twice because infix and prefix minus are different symbols; `embed` is the overload set of the two canonical coercions `⇡` (to streams) and `↑` (to the Cayley–Dickson tower); `+ * max min or and` are one overload family across numbers, truth values and sets ([§13.5](#135-one-system)); `==`, `!=`, `lt`, `leq`, `gt`, `geq` include the relations on ℝ[i] that the prover decides.
+Notes on the table: `\R` and `\CC` are the same class ℝ[i] (`\R == \CC`); `-` appears twice because infix and prefix minus are different symbols; `embed` is the overload set of the two canonical coercions `⇡` (to streams) and `↑` (to the Cayley–Dickson tower); `+ * max min or and` are one overload family across numbers, truth values and sets ([§13.5](#135-one-system)); `==`, `/=`, `<`, `<=`, `>`, `>=` include the relations on ℝ[i] that the prover decides.
 
 ### 5.3 What is checked
 
@@ -1620,37 +2019,37 @@ their definitions, by logic ([§13](#13-predicates-relations-simplified-to-their
 
 The checker gives a literal the smallest class containing its *value*: ℕ if it is a non-negative integer, ℤ if an integer, ℤ[i] if a Gaussian integer, ℚ if a real fraction, otherwise ℚ[i].  So `1100` is a ℕ, `11101` a ℤ, `11` (= *i*) a ℤ[i], and `0.1` a ℚ[i]; the widening ℕ ⊆ ℤ ⊆ ℚ ⊆ ℚ[i] is automatic ([§7](#7-classes-every-symbol-is-declared-first)).
 
-### 6.6 Types are decoding keys
+### 6.6 Reading a code as an element of a set
 
-A value is stored as a **binary string** — the digits of a Gaussian integer in base i − 1 — and a type is the **key that decodes it**.  The string
-never changes (classes are erased at run time); a different class selects a different decoding algorithm.  The class of a bare number is the
-smallest one containing its value (§6.5); an *ascription* `(x in Z2)` assigns another key.  `110101` is 1 − 6i:
+Every value has a **code**, the binary string of digits of a Gaussian integer in base i − 1, and a set comes with the **representation** of its
+elements by codes.  Naming the set says which element a string stands for.  The string itself never changes.  A bare number is taken as an element
+of the smallest number set that contains it (§6.5); an *ascription* `(x in Z2)` names another set.  `110101` is 1 − 6i:
 
-| key | decodes `110101` as |
+| set | the element with the code `110101` |
 |:--|:--|
-| ℤ[i] (the default) | the Gaussian integer 1 − 6i |
+| ℤ[i] (when nothing is said) | the Gaussian integer 1 − 6i |
 | ℤ² (`Z2`) | the ordered pair (1, −6) — an ordered pair of integers **is** the Gaussian integer, **a + b·i := (a, b)**, and its operations (`+ - k*`, `==`) are those of the Gaussian integers |
-| a fraction (`fracz` of the pair) | 1/(−6) = −1/6 |
+| ℚ, by `fracz` of the pair | 1/(−6) = −1/6 |
 | `String²` | the pair of strings coded by 1 and 6 |
 
-A pair of strings is one binary string too: a string is coded as a natural number (bijective numeration over the code points), and the pair of
-naturals (a, b) is the Gaussian integer a + b·i.  The pair `("Hello, world!", "Welcome to i - 1!")` is a binary string of 658 digits, and the key
-`String2` reads it back.  `examples/decode.hum.imo` (about 40 seconds: the numbers have hundreds of digits):
+A pair of strings is one binary string too: a string is coded as a natural number, and the pair of naturals (a, b) is the Gaussian integer
+a + b·i.  The pair `("Hello, world!", "Welcome to i - 1!")` is a binary string of 658 digits, and `String2` reads it back.
+`examples/decode.hum.imo`:
 
 ```text
--- types are decoding keys (docs/lib-codec.md): one binary string, several keys.
---   python3 pymo/i1.py examples/decode.hum.imo        (about 40 seconds: the strings are numbers of hundreds of digits)
--- `s` is the string 110101 (base i - 1).  A bare number decodes as a Gaussian integer; the ascription `(s in Z2)` makes it a pair of integers,
+-- one binary string, read as an element of several sets (docs/lib-codec.md).
+--   python3 pymo/i1.py examples/decode.hum.imo
+-- `s` is the string 110101 (base i - 1).  A bare number is a Gaussian integer; the ascription `(s in Z2)` makes it a pair of integers,
 -- a + b*i := (a, b); `fracz` reads that pair as the fraction a/b; `(s in String2)` reads it as a pair of strings.
 s in \Z := parsebits("110101")
 p in String2 := strpair("Hello, world!", "Welcome to i - 1!")
-main in List(String) := [
+main in String := unlines([
   decode(s),
   decode((s in Z2)),
   decode(fracz((s in Z2))),
   decode(pairz(3, 4) + pairz(1, -2)),
   bits(gaussian(p)),
-  decode(p)]
+  decode(p)])
 ```
 
 ```text
@@ -1659,19 +2058,22 @@ $ python3 pymo/i1.py examples/decode.hum.imo
 (1, -6)
 -1/6
 (4, 2)
-1100000100010000000111010001110111011100110000001100110100011100110011001101000100001100000100010000110111001100110100000001110100010001000011001100110000000011101111110010000010010011111110001011010110101101100111101001101111000000110011111010110110111010000001000101111011010010001111011100010100100000101000010110010001100010100110000100010000111110000000010011011111101000000010010101111110101011001000001011010011001010111001100101100000011011111000110110001110010100010110100111110111011011010001001111101010100001111011111010111011011101100011111011010111101101111010001001110001000111100000000001101101101000100110010100000000000000000000100000001000
+1100000100011100110100000000000000000000000000001101110111011100110000011100110111000000000111000001000000000001000111001101000000011100110100001100000111010010101000000100101110011101011000000000101110110100101111100110000000100110001011010001011000111011100111000111110010001001100001000101101010011101011101001111111001100010101110100100010000100110001000111110100010010000010111001101111111111100100111110001011000110000111001111100000110011011110000110100001011001110011110011101111001011001011111001110011100011001111011000010000101000100001110010100111001101101111011110000011001000100000000000001101101101111011101001100000000000000000000100000001110
 ("Hello, world!", "Welcome to i - 1!")
 ```
 
-The checker keeps the keys apart (`fstz(strpair("a", "b"))` is a class error; `gaussian` changes the key without changing the string).  The
-functions are in [`docs/lib-codec.md`](docs/lib-codec.md).  Ordered pairs of *arbitrary* values remain lambda terms (`pair`, [§9](#9-evaluation-model)):
+The sets are kept apart: `fstz(strpair("a", "b"))` is an error, because a pair of strings is not a pair of integers, while `gaussian` names the
+other set without changing the string.  Not every string is the code of an element of a given set, and reading one that is not is an error with that
+reason.  The functions are in [`docs/lib-codec.md`](docs/lib-codec.md).  Ordered pairs of *arbitrary* values remain lambda terms (`pair`, [§9](#9-evaluation-model)):
 the Gaussian integer holds a pair of integers.
 
 ---
 
 ## 7. Classes: every symbol is declared first
 
-> **The rule.**  Every value, variant and function must have its *class* (its domain → codomain) declared **before** it is defined or used.  A definition of an undeclared symbol, a use of an undeclared symbol, and a lambda binder without a class are all errors.
+> **The rule.**  Every value and every function is declared **before** it is used.  The declaration of a value names the set that it is an element of; the declaration of a function names its domain and its codomain.  A definition of an undeclared symbol, a use of an undeclared symbol, and a lambda binder without its set are all errors.
+
+A **class** in this document is a set of mathematics together with the representation of its elements by codes.  It is not a data type: `x in \RR` says that x is an element of the field ℝ, and nothing about how x is stored.  "ℕ is a subclass of ℤ" means ℕ ⊆ ℤ.  The error messages use the same word.  [`docs/foundation.md`](docs/foundation.md) explains the ideas with examples.
 
 ### 7.1 Declaring
 
@@ -1720,11 +2122,14 @@ Classes are *terms of the language itself*: atoms, and constructors applied to c
 |:--|:--|:--|
 | `ℕ` `ℤ` `ℚ` `ℝ` | naturals, integers, real rationals, real numbers | `\NN` `\ZZ` `\QQ` `\RR` |
 | `ℤ[i]` `ℚ[i]` `ℝ[i]` | Gaussian integers (**the foundation**), Gaussian rationals (pairs of Gaussian integers), lazy complex numbers | `\Z` `\Q` `\R` (= `\CC`) |
-| `ℤ²` `𝕊²` | decoding keys for a binary string: an ordered pair of integers (the Gaussian integer a + b·i), a pair of strings (§6.6); a `ℤ[i]` becomes either by an automatic coercion that is the identity on the string | `Z2` `String2` |
+| `ℤ²` `𝕊²` | two other readings of a binary string: an ordered pair of integers (the Gaussian integer a + b·i), a pair of strings (§6.6); a `ℤ[i]` becomes either by an automatic coercion that is the identity on the string | `Z2` `String2` |
 | `𝔻` | the Cayley–Dickson tower over ℚ[i] | `\D` |
 | `𝔹` `𝕮` `𝕊` | Booleans, characters, strings | `Bool` `Char` `String` |
 | `𝔇` | digit strings (the representation of ℤ[i]) | `Digits` |
-| `𝔏 A` `𝔖 A` `𝔗 A` `𝔄 A` `𝔓 A B` `A → B` | lists, streams, Cayley–Dickson trees, algebra records, pairs, functions | `List(A)` `Stream(A)` `Tree(A)` `Alg(A)` `Pair(A, B)` `A -> B` |
+| `𝔏 A` `𝔖 A` `𝔗 A` `𝔄 A` `𝔓 A B` `A → B` | lists, streams, Cayley–Dickson trees, algebra records, pairs, functions | `List(A)` `Stream(A)` `CD(A)` `Alg(A)` `Pair(A, B)` `A -> B` |
+| `Tree A` | the finite rooted ordered trees with elements of A at the nodes: `tree(1, [tree(2, [])])` | `Tree(A)` |
+| `Set A` `Map A B` `Cls A` | finite sets, finite mappings, sets given by a statement | `Set(A)` `Map(A, B)` `Cls(A)` |
+| `Ω` `Verdict` | statements; the three answers true, false and undetermined | `Prop` `Verdict` |
 
 Class variables are `α β γ δ ε` (human: `alpha beta gamma`; the human `delta` is the function δ, so `δ` and `ε` are written in spec only); in a declaration they are universally quantified, in the *body* of a definition they are rigid.
 
@@ -1746,7 +2151,7 @@ flowchart BT
 
 Solid arrows are **subclass facts** `(⊆ A B)`: a value of class A may be used wherever B is expected, at no cost.  Dotted arrows are **canonical coercions** `(↪ f)`: a declared function that is inserted automatically when it makes an argument fit.  Coercions only ever *widen*; there is no implicit narrowing (`𝔻 → ℚ[i]` and `ℝ[i] → ℝ` are errors), which is the class-level counterpart of "dimension never reduces".
 
-Seven **class equations** `(≣ A B)` are used: `𝔇 ≣ 𝔏 𝔹`, `𝕊 ≣ 𝔏 𝕮`, `ℝ[i] ≣ 𝔖 ℚ[i]`, `ℝ ≣ 𝔖 ℚ`, `𝔻 ≣ 𝔗 ℚ[i]`, and the two polynomial classes `ℚ[i][x] ≣ 𝔏 ℚ[i]`, `ℚ[i][𝐱] ≣ 𝔏 (𝔓 ℚ[i] (𝔏 ℕ))` (so a `String` *is* a list of characters, and ℝ[i] *is* the class of streams over ℚ[i]).  Error messages show classes with equations expanded, e.g. `(𝔖 ℚ[i])` for ℝ[i].  Besides the subclass facts of the figure there are seven canonical coercions: `⇡` (ℚ → ℝ, ℚ[i] → ℝ[i]), `↑` (ℚ[i] → 𝔻), `asz2` and `asstr2` (ℤ[i] → ℤ², ℤ[i] → 𝕊², §6.6), `ι` (𝔹 → ℕ), `prop` (𝔹 → Ω) and `decide` (Ω → 𝔹, cost 2).  The three checkers are tested against each other and against a model written from this section only (`tests/test_classes.py`): every pair of 137 classes fits or does not fit identically, and so does every overload set of the prelude.
+Seven **class equations** `(≣ A B)` are used: `𝔇 ≣ 𝔏 𝔹`, `𝕊 ≣ 𝔏 𝕮`, `ℝ[i] ≣ 𝔖 ℚ[i]`, `ℝ ≣ 𝔖 ℚ`, `𝔻 ≣ 𝔗 ℚ[i]`, and the two polynomial classes `ℚ[i][x] ≣ 𝔏 ℚ[i]`, `ℚ[i][𝐱] ≣ 𝔏 (𝔓 ℚ[i] (𝔏 ℕ))` (so a `String` *is* a list of characters, and ℝ[i] *is* the class of streams over ℚ[i]).  Error messages show classes with equations expanded, e.g. `(𝔖 ℚ[i])` for ℝ[i].  Besides the subclass facts of the figure there are canonical coercions, each the embedding of one set in another: `⇡` (ℚ → ℝ, ℚ[i] → ℝ[i]), `↑` (ℚ[i] → 𝔻), `asz2` and `asstr2` (ℤ[i] → ℤ², ℤ[i] → 𝕊², §6.6), `ι` (𝔹 → ℕ), `prop` (𝔹 → Ω), `vd` (𝔹 → Verdict), `propⱽ` and `truthⱽ` (between decided verdicts and statements), `algebraic_of` (ℚ[i] → the algebraic numbers), `ordinal` (ℕ → the ordinals); and two that need a decided statement, `decide` (Ω → 𝔹) and `decideⱽ` (Verdict → 𝔹), at the cost 2.  The checkers are tested against each other and against a model written from this section only (`tests/test_classes.py`): every pair of 137 classes fits or does not fit identically, and so does every overload set of the prelude.
 
 Subclassing between compound classes: `A → B` is contravariant in A and covariant in B; `𝔏`, `𝔖`, `𝔗`, `𝔓` are covariant; `𝔄` is invariant.
 
@@ -1764,7 +2169,7 @@ A human operator is an overload set across *symbols* (`+` ↦ `⊞`, `⊕`, `⊞
 ### 7.5 What is checked and what is trusted
 
 * **User programs** (everything outside `lib/`) are fully checked: every definition's body is synthesised and must fit its declared class; every identifier must be declared; every binder annotated; coercions are inserted where declared.
-* **The prelude** (`lib/*.imo`, `lib/prelude.bin.imo`) is loaded **trusted**: its declarations are recorded as the classes of the standard symbols, but its *bodies are not type-checked* — they are untyped lambda terms (Church booleans, Scott lists, pairs as selectors) that no simple class system can express.  The signatures are therefore **assertions**, validated by the test-suites ([§16](#16-implementation-and-tests)), not proofs.
+* **The prelude** (`lib/*.imo`, `lib/prelude.bin.imo`) is loaded **trusted**: its declarations are recorded as the classes of the standard symbols, but its *bodies are not checked* — they are pure lambda terms (Church booleans, Scott lists, pairs as selectors) that belong to no set of the list above.  The signatures are therefore **assertions**, validated by the test-suites ([§16](#16-implementation-and-tests)), not proofs.
 * The checker proves *class* correctness only.  It does not prove that a series converges or that a stream declared `ℝ` really has imaginary part 0 — see [§17](#17-status-limits-and-roadmap).
 
 ### 7.6 Error messages (as the checker prints them)
@@ -1780,19 +2185,34 @@ A human operator is an overload set across *symbols* (`+` ↦ `⊞`, `⊕`, `⊞
 | `b in \NN := 1 - 2` | `b: the body has class ℤ but ℕ was declared` |
 | `g ∶ ℕ` / `g ξ ≔ 1` | `g has 1 parameters but its class ℕ has only 0` |
 
-### 7.7 Your own classes
+### 7.7 New sets
 
-In spec (or bin) a program may declare new classes and facts:
+A program adds sets of its own.  In the human notation there are three ways ([`docs/foundation.md`](docs/foundation.md) §7):
+
+```text
+Even in Cls(\ZZ) := {n in \ZZ | n mod 2 == 0}          -- the elements of ℤ with a property
+class Hour from \NN := quotient(n in \NN |-> n mod 24) -- a set made from ℕ: numbers with the same normal form are identified
+data Shape = Disc(\QQ) | Box(\QQ, \QQ)                -- the disjoint union of ℚ and ℚ × ℚ
+```
+
+A `class` declaration takes one of `subclass(test)`, `quotient(nf)`, `setoid(eq)` and `transport(f, g, R)`; it may have sets as parameters (`class P2(a) from Pair(a, a) := …`), and it defines the functions `to_Hour` and `from_Hour`.  An element that does not belong is refused with the reason:
+
+```text
+class Even from \NN := subclass(n in \NN |-> n mod 2 == 0)
+main in Even := to_Even(7)
+
+the value 7 (code 111011101) is not an element of Even
+```
+
+In spec (or bin) a program may also declare a bare class and state facts about it:
 
 ```text
 Foo ∶ 𝒦            ⍝ a new class
-(⊆ Foo ℕ)          ⍝ every Foo is a natural number
+(⊆ Foo ℕ)          ⍝ every element of Foo is a natural number
 foo ∶ Foo          ⍝ a (declared) constant of that class
 bar ∶ ℕ
-bar ≔ foo          ⍝ accepted: Foo widens to ℕ;   (foo ≔ 1100) would be rejected: ℕ is not a Foo
+bar ≔ foo          ⍝ accepted: Foo ⊆ ℕ;   (foo ≔ 1100) would be rejected: ℕ is not contained in Foo
 ```
-
-The human notation can state subclass facts between existing classes (`\NN subseteq \QQ`) but cannot yet declare a new class.
 
 ---
 
@@ -1805,7 +2225,7 @@ The human notation can state subclass facts between existing classes (`\NN subse
 | **Char** `𝕮` | the Unicode **code point as a natural numeral** — `'A'` is 65, `'λ'` is 955 | `(⊆ 𝕮 ℕ)`: a `Char` widens to ℕ (and so to ℤ, ℚ, ℚ[i]); `ord ∶ 𝕮 → ℕ` |
 | **String** `𝕊` | a lazy list of `Char`: `"hi"` = `(∷ 'h' (∷ 'i' ⊘))` | `(≣ 𝕊 (𝔏 𝕮))`: all list operations apply |
 
-* **Literals** exist in spec and hum: `'λ'` (exactly one code point), `"text"`; escapes `\n \t \\ \" \'`.  A backslash before any other character stands for that character (`"\r"` is the letter r, `"\x41"` is x41): there are no escapes for other control characters, so such a character is typed itself.  A source file is UTF-8 and is read exactly as it is — a carriage return is white space between tokens and a character inside a literal, a file with CRLF line ends reads like one with LF, and a file that is not valid UTF-8 is an error (status 1), never a text with replacement characters — and the printer writes every character but `\ \n \t` and the quote of the literal as it is.  Strings are sequences of *code points*, not UTF-8 bytes.  In the binary notation a literal is **expanded** to `(𝕔 numeral)` (`'A'` → `𝕔` of the numeral of 65, in base i − 1; `𝕔 ∶ ℕ → 𝕮` keeps the class) or to nested `∷` applications ending in `⊘`.
+* **Literals** exist in spec and hum: `'λ'` (exactly one code point), `"text"`; escapes `\n \t \\ \" \'` and `\u{D800}`, a code point by its number.  A backslash before any other character stands for that character (`"\x41"` is x41).  A source file is UTF-8 and is read exactly as it is — a carriage return is white space between tokens and a character inside a literal, a file with CRLF line ends reads like one with LF, and a file that is not valid UTF-8 is an error (status 1), never a text with replacement characters — and the printer writes every character but `\ \n \t` and the quote of the literal as it is.  Strings are sequences of *code points*, not UTF-8 bytes.  In the binary notation a literal is **expanded** to `(𝕔 numeral)` (`'A'` → `𝕔` of the numeral of 65, in base i − 1; `𝕔 ∶ ℕ → 𝕮` keeps the class) or to nested `∷` applications ending in `⊘`.
 * **Operations in the prelude**: `⧺` (`++`) append, `ℓ` (`length`) → ℕ, `⫶` (`map`), `ord`; comparison of characters with `==` (via ℚ[i]).
 * A `String` can be infinite (it is a lazy list); `length` of an infinite string does not terminate.
 * `chr ∶ ℕ → 𝕮` is total: a number that is not a Unicode scalar value (above U+10FFFF, or a surrogate) gives U+FFFD.  `dec`, `showq`, `showc`, `decimals`, `unlines`, `join` turn numbers and lists into text ([§14](#14-standard-library-reference)).
@@ -1828,14 +2248,14 @@ greeting ≔ (⧺ "Hello, " "λ")
 **bin**
 
 ```text
-.101101100001. ... .10011.
-.101101100001. .. (.110000. (.101000. (.11111000. 11101000111000000) (.101000. (.11111000. 11101110111010001) (.101000. (.11111000. 11101110100010000) (.101000. (.11111000. 11101110100010000) (.101000. (.11111000. 11101110100011101) (.101000. (.11111000. 110100010000) (.101000. (.11111000. 110000000000) .101010.))))))) (.101000. (.11111000. 1110100000001000011001101) .101010.))
+.1001000101111. ... .10011.
+.1001000101111. .. (.110000. (.101000. (.11111000. 11101000111000000) (.101000. (.11111000. 11101110111010001) (.101000. (.11111000. 11101110100010000) (.101000. (.11111000. 11101110100010000) (.101000. (.11111000. 11101110100011101) (.101000. (.11111000. 110100010000) (.101000. (.11111000. 110000000000) .101010.))))))) (.101000. (.11111000. 1110100000001000011001101) .101010.))
 ```
 
 program-local symbols the bin text introduced (same line format as doc 1; this is the `.sbl` file that goes with it):
 
 ```text
-greeting := .101101100001.
+greeting := .1001000101111.
 ```
 `i1.py eval examples/hello.hum.imo greeting` prints `Hello, i-1 — λ`.
 
@@ -1843,7 +2263,7 @@ greeting := .101101100001.
 
 ## 9. Evaluation model
 
-The core of the language is an **untyped lambda calculus evaluated by need** (call-by-need: an argument is evaluated at most once, and only if it is used).  Classes, notations and literals all disappear before evaluation.
+The core of the language is a **pure lambda calculus evaluated by need** (call-by-need: an argument is evaluated at most once, and only if it is used).  Notations and literals disappear before evaluation.  Of the set that a value was declared in, only its conditions remain: they are checked when the value is used.
 
 | Notion | Encoding |
 |:--|:--|
@@ -1859,9 +2279,11 @@ The core of the language is an **untyped lambda calculus evaluated by need** (ca
 * **Definitions** are global and may be recursive; a global is evaluated at most once.  A definition `f x y ≔ t` abbreviates `f ≔ (x y ↦ t)`.
 * **Application is curried**: `(f a b)` is `((f a) b)`.
 * **Laziness is what makes ℝ[i] possible**: a stream such as `π` exists as a value although it has infinitely many elements; `stream_nth` / `i1.py eval … N` forces exactly the first N + 1 of them.
-* **No runtime errors, no runtime classes.**  Classes are erased.  A user program that passes the checker cannot misuse the prelude's declared classes, and the operations it can reach are total (`x ÷ 0 = 0`, `x div 0 = 0`, `chr` of a non-character is U+FFFD).  The one exception is deliberate: a predicate may be *undetermined*, as a truth value it is `⍰`, and the printer reports that instead of printing a truth value ([§13](#13-predicates-relations-simplified-to-their-simplest-form)).
-* **i-1 is interpreted.**  All three interpreters (Pymo, Haskimo and Rustimo, [§2.1](#21-three-interpreters-pymo-haskimo-and-rustimo)) take the source of a program every time it runs, check its classes, erase them, and evaluate the resulting lambda terms; no command produces an executable, a bytecode file or machine code for an i-1 program (`translate` only re-spells a program in another notation).  Inside, each interpreter first turns the lambda terms into something its host language runs directly — Python source, Haskell closures, code for a small abstract machine — so that nothing re-reads the terms while they run — an implementation technique, not a compiler for i-1.
-* Pymo turns terms into Python source (one function per definition, saturated calls uncurried, closed sub-terms floated out as constants evaluated once) with memoised thunks, run in a thread with a very large stack (the recursion is deep: a numeral of n digits is a list n cells long).  One step on one digit costs about 10 µs.  Haskimo builds Haskell closures from the terms, lazily, one global at a time; call-by-need is Haskell's own laziness, closed sub-terms are floated out in the same way, and it is several times faster ([§16.5](#165-the-three-cores-and-the-shared-test-suite)).
+* **The outcome of a run** is a value, an error with its reason, no value (the program asked for something undefined, such as a mapping outside its domain), or a halted run (a bound that you set was reached).  The arithmetic is total: `x ÷ 0 = 0`, `x div 0 = 0`, `chr` of a non-character is U+FFFD.  An error arises when a condition fails, for instance when an element is not in the set that was declared for it, and the message names the element and the set.
+* **The certificate.**  Next to the value the evaluator keeps one bit: whether every condition on the way to it was established.  A condition that is *undetermined* does not stop the program, but the result is then not certified.  `--verdict` prints the bit and `--strict` turns an uncertified result into the exit status 1 ([`docs/foundation.md`](docs/foundation.md) §6).
+* **Interpreting and compiling.**  Pymo, Rustimo and Cimo take the source of a program every time it runs, check it, and evaluate the resulting lambda terms.  Inside, each of them first turns the terms into something its host language runs directly.  Compimo translates the terms to C and compiles them ([§2.2](#22-compimo-the-compiler)).
+* Pymo turns terms into Python source (one function per definition, saturated calls uncurried, closed sub-terms floated out as constants evaluated once) with memoised thunks, run in a thread with a very large stack (the recursion is deep: a numeral of n digits is a list n cells long).  Rustimo and Cimo run flat closures on an explicit stack and are many times faster ([§16.5](#165-the-four-implementations-and-the-shared-test-suite)).
+* **Bounds.**  `--steps N` and `--timeout S` halt a run.  A halted run has no result and ends with the exit status 4; it is never reported as `false` or `undetermined`, because those are answers.
 
 ---
 
@@ -1878,7 +2300,7 @@ A real or complex number is a **stream of ℚ[i] elements** — its approximants
 ⊕ ⊛ ⊖ᴿ ∗ᴿ ⊟ᴿ            addition, multiplication, negation, conjugation, subtraction on ℝ and ℝ[i]
 ```
 
-What a stream *means* is its limit when it converges.  The language **does not carry a Cauchy modulus**, so:
+What a stream *means* is its limit when it converges.  A real number can also be given together with a **modulus**, a function that says how far to go for a given precision (`limit_with(stream, modulus)`, `lib/cauchy.imo`); its approximations then come with a guaranteed error, and `cauchy_less` and `cauchy_equal` compare two such numbers up to a precision: the first can establish x < y, the second can only show that two numbers differ, and otherwise the answer is undetermined.  A plain stream carries no modulus, so:
 
 * it can say what the N-th approximant is, exactly, as a fraction;
 * evaluating streams cannot decide whether two of them denote the same real number — so `==` and the order on ℝ[i] are not evaluated: they are decided from the *definitions* of the two sides by logic ([§13](#13-predicates-relations-simplified-to-their-simplest-form));
@@ -1979,7 +2401,7 @@ main in \D := x * y                                    -- but x * y is the zero 
 | sense | question | answer |
 |:--|:--|:--|
 | **totality** | does every closed term denote an element? | **yes** — division is total (x ÷ 0 = 0) and every operation terminates |
-| **closed decidability** | is every closed equation `s == t` (ℚ[i]) and inequation `s lt t` (ℚ) decided? | **yes** — by evaluation, in time polynomial in the number of digits |
+| **closed decidability** | is every closed equation `s == t` (ℚ[i]) and inequation `s < t` (ℚ) decided? | **yes** — by evaluation, in time polynomial in the number of digits |
 | **normal forms** | does every element have exactly one representative? | **yes** — `⊜` (`canon`) gives the canonical z/m |
 | **first-order completeness** | is every sentence *with quantifiers* decided? | **no — and no computable axiom system can do it** |
 
@@ -2045,7 +2467,7 @@ No instruction is given to the implementation: what is printed is decided by the
 
 | class of `main` | output |
 |:--|:--|
-| `String` (𝕊) | the text itself — the program formats its own output with `str`, `decimals`, `bits`, `unlines`, `join` (`lib/text.imo`) |
+| `String` (𝕊), `Char` (𝕮) | the text itself — the program formats its own output with `str`, `decimals`, `bits`, `unlines`, `join` (`lib/text.imo`) |
 | `List(String)`, `Stream(String)` | one line per element (a stream: as many lines as `--n`) |
 | anything else | the value as a **normal-form term** in the output notation, and a newline |
 
@@ -2061,9 +2483,11 @@ base-(i−1) digits (b⁸ = 16) and accumulated by Horner's rule on lists of dec
 
 | priority | how | example |
 |:--|:--|:--|
-| 1 | command line | `i1.py run x.hum.imo --out spec` |
-| 2 | a line `@out bin`, `@out spec` or `@out hum` in the program | |
+| 1 | command line: `--out bin`, `spec`, `hum` or `text` | `i1.py run x.hum.imo --out spec` |
+| 2 | a line `@out …` in the program, with the same four words | `@out bin` |
 | 3 | **default: the notation in which `main` is written** | a `.hum.imo` program prints hum, a `.bin.imo` program prints bin |
+
+`text` writes the characters of a `String` or a `Char` and nothing else.  It is the default for such a `main`, and an error for any other.
 
 The default keeps every program closed under its own notation: what it prints can be pasted back into it.  The same value in the
 three notations (`examples/point.hum.imo`):
@@ -2080,32 +2504,45 @@ $ python3 pymo/i1.py examples/point.hum.imo
 $ python3 pymo/i1.py examples/point.hum.imo --out spec
 (∷ (÷ 1111010 111001100) (∷ (÷ 11101001110 111001100) (∷ (÷ 1 1100) (∷ (÷ 1 1100) ⊘))))
 $ python3 pymo/i1.py examples/point.hum.imo --out bin
-(.101000. (.111110. 1111010 111001100) (.101000. (.111110. 11101001110 111001100) (.101000. (.111110. 1 1100) (.101000. (.111110. 1 1100) .101010.))))
+1110010111011101111100011101010001000011001111000110100001111000110100001
 ```
 
 `(÷ 1111010 111001100)` is (1 + 7i)/10 in canonical form z/m: m = 10 is the least natural number that clears the denominator.  A Boolean prints as `true` / `false` (hum), `⊤` / `⊥` (spec), `.11001.` / `.11010.` (bin); a tree, a pair or a list prints
-part by part.  If a Boolean that has to be printed is *undetermined* (§13.4), nothing is printed for it: `i1.py` reports it and exits
-with status 1.
+part by part.  A `Verdict` prints as `true`, `false` or `undetermined`.  If a *Boolean* that has to be printed is undetermined (§13.4), nothing is printed for
+it: the program reports it and exits with status 1.
+
+### 12.4 Settings and exit statuses
+
+| Setting | Effect |
+|:--|:--|
+| `--out bin\|spec\|hum\|text` | the output notation (§12.3) |
+| `--n N` | the element of a stream, or the approximation of a real number, that is printed (default 10) |
+| `--verdict` | also report `certified: T`, `certified: U` or `certified: undefined` on the error stream |
+| `--strict` | exit status 1, with the message `uncertified`, when the result is not certified or undefined; the result itself is unchanged |
+| `--steps N`, `--timeout S` | halt the run after N steps, after S seconds |
+| `--trace FILE` | write the states of the run to a file, each one a program (Pymo, Rustimo) |
+
+A setting never changes the result.  The exit status is 0 for a result, 1 for an error, 2 for a wrong command line and 4 for a halted run.
 
 ---
 
 ## 13. Predicates: relations simplified to their simplest form
 
-A **predicate** is a function whose value is **true**, **false** or **undetermined**: the relations (`==  !=  lt  leq  gt  geq`), the
+A **predicate** is a function whose value is **true**, **false** or **undetermined**: the relations (`==  /=  <  <=  >  >=`), the
 connectives (`and or not implies iff`) and every function a program declares with the codomain `Bool` or `Prop` are predicates.  Nothing
 has to be asked for.  The output of the system is exactly the evaluated function or value, and a relation is **simplified to its simplest
 form whenever it is evaluated** — an output request included — recursively, with operations on base-(i−1) numbers, until it cannot be
-simplified any further.  The simplest forms include `true` and `false`: if the relation holds for every value of its unknowns (a
+simplified any further.  The simplest forms include `true` and `false`: if the relation holds for every value of its free parameters (a
 tautology) its value is **`true`**; if it holds for none (a contradiction) **`false`**; otherwise it is **undetermined** — it depends on
-its unknowns, or no rule decides it — and what is output is the **simplest equivalent statement**, for one unknown its solution set
+its free parameters, or no rule decides it — and what is output is the **simplest equivalent statement**, for one free parameter its solution set
 written out.  A relation between closed elements of ℚ[i] needs no simplifier: it is decided by evaluation (§11).  A relation that
-involves ℝ[i] ∖ ℚ[i] (series, `exp`, π …) or an unknown is decided by logic, from the definitions.  There is no `reduce`: evaluating a
+involves ℝ[i] ∖ ℚ[i] (series, `exp`, π …) or a free parameter is decided by logic, from the definitions.  There is no `reduce`: evaluating a
 relation already simplifies it, so the operator was removed from the language (a program that writes it is rejected with *undeclared
 symbol reduce*).
 
 ```text
 $ python3 pymo/i1.py examples/predicates.hum.imo
-[x lt -sqrt(7) or (sqrt(7) lt x and x lt 3), false, false, y == -i or y == i, y == -1/2 - 1/2*sqrt(-3) or y == -1/2 + 1/2*sqrt(-3), x leq -sqrt(2) or sqrt(2) leq x, x == root([-2, 0, 0, 1], 1), -3 leq n and n leq 3, true]
+[x < -sqrt(7) or (sqrt(7) < x and x < 3), false, false, y == -i or y == i, y == -1/2 - 1/2*sqrt(-3) or y == -1/2 + 1/2*sqrt(-3), x <= -sqrt(2) or sqrt(2) <= x, x == root([-2, 0, 0, 1], 1), -3 <= n and n <= 3, true]
 ```
 
 The program is [`examples/predicates.hum.imo`](examples/predicates.hum.imo):
@@ -2113,23 +2550,23 @@ The program is [`examples/predicates.hum.imo`](examples/predicates.hum.imo):
 ```text
 -- predicates: a statement is simplified to its simplest form when it is evaluated (docs/predicates.md)
 --   python3 pymo/i1.py examples/predicates.hum.imo                (also --out spec, --out bin: every answer reads back)
--- x, z, y, n are UNKNOWNS: declared, never defined.  A relation about an unknown, or between elements of R[i], is a statement
--- (class Prop): true if it holds for every value of its unknowns, false if for none, otherwise its simplest equivalent form.
-x in \RR
-z in \CC
-y in \CC
-n in \ZZ
+-- x, z, y, n are FREE PARAMETERS, declared by their formal names.  A relation about a free parameter, or between elements of R[i], is a statement
+-- (class Prop): true if it holds for every value of its free parameters, false if for none, otherwise its simplest equivalent form.
+x in \RR := sym "x"
+z in \CC := sym "z"
+y in \CC := sym "y"
+n in \ZZ := sym "n"
 pi in \RR := sum(2, k in \QQ |-> k / (2 * k + 1))
 e in \RR := sum(1, k in \QQ |-> 1 / k)
 main in List(Prop) := [
-  x^2 gt 7 and x^3 lt 27,
+  x^2 > 7 and x^3 < 27,
   z * conj(z) + 1 == 0,
   x^2 + 1 == 0,
   y^2 + 1 == 0,
   y^2 + y + 1 == 0,
-  x^2 - 2 geq 0,
+  x^2 - 2 >= 0,
   x^3 == 2,
-  n^2 lt 10,
+  n^2 < 10,
   pi + e - pi == e]
 ```
 
@@ -2138,28 +2575,44 @@ and for √7 < x < 3.)  The same program prints in spec and in bin notation (`--
 the notation it is printed in.  The full account is [`docs/predicates.md`](docs/predicates.md); the engine is described in
 [`docs/lib-solve.md`](docs/lib-solve.md); the rules for relations between closed real numbers are [`docs/prove.md`](docs/prove.md).
 
-### 13.1 Unknowns, statements, simplest forms
+### 13.1 Free parameters, statements, simplest forms
 
-* **Unknowns.**  A symbol that is declared and never defined is an *unknown*, and its class is its domain: `x in \RR` (no `:=`) declares
-  x an unknown real.  The domains are ℂ (`\CC`, `\R`), ℝ (`\RR`), ℚ(i) (`\Q`), ℚ (`\QQ`), ℤ[i] (`\Z`), ℤ (`\ZZ`), ℕ (`\NN`).  An unknown has
-  no value: a definition may mention it, but evaluating it as a number is a run-time error.
-* **Statements** are the values of predicates, the class `Prop` (spec `Ω`).  A relation (`==  !=  lt  leq  gt  geq`) with an unknown on either side, or between
+* **Every declaration has a definition.**  `x in \RR := sym "x"` makes x a *free parameter* of the project, an arbitrary real number: `sym` turns the string
+  into a formal name (class `Param`), and the name ascribed to its domain is the symbol x.  It occupies the name.  `[{(sym "x") in \RR, …}] φ` declares x
+  for the statement φ alone.  `x in \RR := unknown "x"` is a *placeholder*: the program compiles, and demanding x ends the run with `x unknown`.  A
+  bare `x in \RR` is an error.  The rules are in [`docs/predicates.md`](docs/predicates.md) §2.
+* **Domains.**  ℂ (`\CC`, `\R`), ℝ (`\RR`), ℚ(i) (`\Q`), ℚ (`\QQ`), ℤ[i] (`\Z`), ℤ (`\ZZ`), ℕ (`\NN`), and the universal domain `Code` (the raw codes, read in base i−1),
+  which an embedded declaration has when it states none.  A free parameter has no value: a definition may mention it, but demanding it as a number is an error.
+* **Statements** are the values of predicates, the class `Prop` (spec `Ω`).  A relation (`==  /=  <  <=  >  >=`) with a free parameter on either side, or between
   elements of ℝ[i], has class `Prop`; `and or not implies iff` with a `Prop` operand combine into one statement (simplified together).
   A relation between closed ℚ[i] values stays a `Bool`, evaluated.  `Bool` ⊆ `Prop` through a canonical coercion (`prop`); where a
   `Bool` is required a statement becomes one by `decide` (true → ⊤, false → ⊥, anything else → undetermined).
-* **Simplest forms.**  One unknown and polynomial relations with ℚ[i] coefficients: the *solution set*.  Over ℂ, ℚ(i), ℤ[i]: `x == a or
-  x == b …` (sorted by (Re, Im)); over ℝ and ℚ: a union of points and intervals (`x lt a`, `a lt x and x lt b`, merged); over ℤ and
-  ℕ: integer bounds (`-3 leq n and n leq 3`).  Roots are written exactly: a numeral in ℚ(i), `u + v*sqrt(d)` for a quadratic factor,
-  `root(p, k)` — the k-th real root of the irreducible factor p, a coefficient list — for higher degrees.  Several unknowns: linear
-  systems are solved by elimination, sums of squares decided (`x^2 + y^2 + 1 gt 0` is `true`, `x^2 + y^2 == 0` is `x == 0 and y == 0`),
-  a complex unknown under `conj` is split into real and imaginary parts (`z*conj(z) + 1 == 0` is `false`); what remains is left as a
-  relation `P rel c` in a normal form.  Connectives are flattened and absorbed (`not (x == a)` is `x != a`).
+* **Simplest forms.**  One free parameter and polynomial relations with ℚ[i] coefficients: the *solution set*.  Over ℂ, ℚ(i), ℤ[i]: `x == a or
+  x == b …` (sorted by (Re, Im)); over ℝ and ℚ: a union of points and intervals (`x < a`, `a < x and x < b`, merged); over ℤ and
+  ℕ: integer bounds (`-3 <= n and n <= 3`).  Roots are written exactly: a numeral in ℚ(i), `u + v*sqrt(d)` for a quadratic factor,
+  `root(p, k)` — the k-th real root of the irreducible factor p, a coefficient list — for higher degrees.  Several free parameters: linear
+  systems are solved by elimination, sums of squares decided (`x^2 + y^2 + 1 > 0` is `true`, `x^2 + y^2 == 0` is `x == 0 and y == 0`),
+  a complex free parameter under `conj` is split into real and imaginary parts (`z*conj(z) + 1 == 0` is `false`); what remains is left as a
+  relation `P rel c` in a normal form.  Connectives are flattened and absorbed (`not (x == a)` is `x /= a`).
+
+* **Sets.**  A set over a number class is given by a statement about its elements: `{x in D | φ}`, a value of the class `Cls(D)`; `{a, b, …}` is written out.  Evaluating
+  a set simplifies its statement, so the solution set of an equation *is* its solution: `{x in \RR | x^2 == 6}` prints `{-sqrt(6), sqrt(6)}`, and
+  `{n in \ZZ | n^2 < 10}` prints `{n in \ZZ | -3 <= n and n <= 3}`.  `member(a, S)` is the statement of S with a for x; `union`, `inter`, `setminus` and `compl` are
+  *or*, *and*, *and not* and *not* of memberships.  Sets are passed to functions and returned by them (`Root(c) in \QQ -> Cls(\RR) := {u in \RR | u^2 == c}`).  The
+  program [`examples/sets.hum.imo`](examples/sets.hum.imo) shows them; the rules are in [`docs/predicates.md`](docs/predicates.md) §7.
+
+* **Quantifiers.**  `forall x in S . φ` and `exists x in S . φ` are statements.  Over ℝ, ℂ and the other number sets they are decided by eliminating x where the
+  relations are polynomial (`forall x in \RR . x^2 - 2*x + 1 >= 0` is `true`, `exists x in \RR . x^2 == y` depends on y and stays a statement).  Over any other set, or where no
+  rule applies, a search with a budget decides what it can: `exists k in \NN within 500 . φ` is `true` when it meets a witness, and undetermined when it does not.
+
+* **Equality of sets.**  `S == T` and `S <= T` compare two sets by their elements, however they were written: `{1, 2} == {2, 1}` is `true`, and so is
+  `{x in \RR | x^2 < 1} <= {x in \RR | x < 2}`.
 
 ### 13.2 How it works
 
 ```mermaid
 flowchart LR
-    S["a statement φ<br/>(a relation with unknowns,<br/>or on ℝ[i])"] -- "class checker" --> Q["quotation:<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
+    S["a statement φ<br/>(a relation with free parameters,<br/>or on ℝ[i])"] -- "checker" --> Q["quotation:<br/>φ and the definitions it uses,<br/>as codes made of numbers"]
     Q --> R["simplify′ ε⌜⌝ ⌜φ⌝<br/>(lib/solve.imo, in the language)"]
     R --> E["expand · polynomials · factor over ℚ ·<br/>isolate roots · exact signs · cells ·<br/>combine (∧ ∨ ¬)"]
     E --> A["the simplest form, a code"]
@@ -2169,7 +2622,7 @@ flowchart LR
 A term is quoted as **data made of numbers**: five constructors (a value, a symbol, an application, a λ, a bound variable), and a
 symbol is named by its **doc 1 code** read as a base-(i−1) numeral — `⊕` is the number whose digits are its `.B.` code.  The
 compiler only spells: a statement φ becomes `(simplify′ ε⌜⌝ ⌜φ⌝)`, where `ε⌜⌝` is one table of `(code, ⌜definition⌝)` for the symbols the
-statement mentions (an unknown's entry is `⌜𝔲 k⌝`, k its domain).  Everything after that — expansion, terms as multivariate polynomials,
+statement mentions (a free parameter's entry is `⌜𝔲 k⌝`, k its domain).  Everything after that — expansion, terms as multivariate polynomials,
 factorisation over ℚ, isolation of the real roots by Sturm sequences, exact signs of the other polynomials at the roots, the cells of
 the line, merging — is `lib/solve.imo`, written in the language on top of `lib/poly.imo`; the host only reads digits back.  The printer
 spells a code in the human notation (reverse doc 2, precedences) and, for spec and bin, reads that text again in the program's context.
@@ -2185,9 +2638,9 @@ spells a code in the human notation (reverse doc 2, precedences) and, for spec a
 | roots | exact roots in ℚ(i); (√c)² = c; √a·√b = √(ab) for a, b ≥ 0 | properties of the principal root |
 | certified discs | a series whose ratio tends to \|L\| < 1 lies in a disc around its partial sum, of radius from the ratio test; discs are added and multiplied (ball arithmetic, rounded outward) | the ratio test |
 | decision | x = y is **proved** when the normal form of x − y is 0, **refuted** when a disc of x − y excludes 0; x < y likewise from a disc of y − x | the rules above |
-| logic | three values false < undetermined < true; `and` = min, `or` = max, `not` reverses | Kleene's strong three-valued logic: a decided answer never depends on an undecided part |
+| logic | three answers, false < undetermined < true; `and` = min, `or` = max, `not` reverses | Kleene's strong three-valued logic: a decided answer never depends on an undecided part |
 
-For a statement with unknowns the rules above are applied to the closed part, and the unknowns are handled by the algebra of
+For a statement with free parameters the rules above are applied to the closed part, and the free parameters are handled by the algebra of
 §13.1: factorisation of the polynomial relations over ℚ (`polyfactor`: square-free decomposition, Zassenhaus with Hensel lifting),
 **exact isolation** of the real roots (Sturm sequences, bisection), **exact signs** of every other polynomial at each root (a root of
 the gcd with the square-free part, or a bisection until the sign is certain), the sign on each cell between roots by its own
@@ -2195,10 +2648,10 @@ evaluation, and the integer domains by floor and ceiling of the real solution.  
 
 ### 13.4 True, false — or undetermined, never a guess
 
-The value of a predicate is **true** (proved), **false** (refuted) or **undetermined**.  For a relation between closed elements of ℝ[i]
+The answer to a statement is **true** (proved), **false** (refuted) or **undetermined**, and `Verdict` is the set of these three.  For a relation between closed elements of ℝ[i]
 the third value is what is left when no rule decides it; as a truth value it is `⍰`, which absorbs whatever it is applied to, so an `if`
 on it is undetermined too, and the printer reports it instead of printing true or false (`i1.py` exits with status 1).  For example
-`sqrt(8) == 2 * sqrt(2)` is true but undetermined today: no rule extracts square factors yet.  A statement about unknowns that is
+`sqrt(8) == 2 * sqrt(2)` is true but undetermined today: no rule extracts square factors yet.  A statement about free parameters that is
 neither a tautology nor a contradiction is undetermined as well, but it is not left blank: its value is its simplest form (the solution
 set), and only `decide` — the conversion to a `Bool` — turns it into `⍰`.
 
@@ -2223,14 +2676,15 @@ number 1 or 0 (`1 + true` is `2`).  Inside the prover, *and* and *or* are litera
 
 ### 13.6 Limits
 
-* **Unknowns.**  The solution set is written out for one unknown and for the cases of §13.1 with several; a general system of
-  polynomial relations in several unknowns is left as a relation `P rel c` (no Gröbner-based elimination in the simplifier; the
+* **Free parameters.**  The solution set is written out for one free parameter and for the cases of §13.1 with several; a general system of
+  polynomial relations in several free parameters is left as a relation `P rel c` (no Gröbner-based elimination in the simplifier; the
   Gröbner machinery of `lib/ring.imo` is a library, see §14).  Non-real roots of an irreducible factor of degree ≥ 3 are not written
-  out: the factor's equation `p(x) == 0` stays.  Relations that are not polynomial in the unknown (`exp(x) == 1`, `sin(x) lt x`) stay.
+  out: the factor's equation `p(x) == 0` stays.  Relations that are not polynomial in the free parameter (`exp(x) == 1`, `sin(x) < x`) stay.
+* **Sets.**  No set-builder with several names; a search in a set without a modulus can prove that an element exists, but not that none does.
 * **Closed relations.**  Atoms that are not series with a rational ratio, roots or exponentials (`tan`, pointwise `÷ᴿ`, user streams
   built with `iterate`, derivatives, integrals) take part in the ring normal form but have no error bound, so a relation that needs their
   value is undetermined.  `log 2 + log 3 == log 6` is undetermined: the log rule is the next one to write.
-* There is no general induction over user-defined recursive streams and no quantifier over ℕ inside a statement yet.
+* There is no general induction: a statement about all natural numbers is decided when it is linear or polynomial in the cases above, and is otherwise left as it is.
 * Pymo is slow: a statement of the kinds above takes a fraction of a second to a few seconds (the program above
   prints in a few seconds), a certified separation of closed reals a few seconds, and an undetermined answer can take most of a minute.
 
@@ -2238,12 +2692,12 @@ number 1 or 0 (`1 + true` is `2`).  Inside the prover, *and* and *or* are litera
 
 ## 14. Standard library reference
 
-The prelude is twenty-four spec files in `lib/`, listed in `lib/MANIFEST` (the one list every core reads) and loaded in this order — `logic` (classes, Booleans, pairs, lists), `number` (base-(i−1) arithmetic, ℚ[i], order), `algebra` (algebras, lazy ℝ[i], series, Cayley–Dickson, function spaces), `bounded` (bounded quantifiers), `analysis` (exp, sin, cos), `arith` (exact division, gcd, canonical form, floor, powers, factorial, integer roots), `list` (list functions, sorting, digit-wise operations, characters), `real` (√, log, atan, hyperbolic functions, tan, derivative, integral), `linalg` (vectors, matrices, determinant, solving, inverse — and §14.1), `set` (sets as membership tests), `text` (decimal output), `poly`, `complex`, `numtheory`, `ring`, `field`, `group`, `galois` (§14.1), `prove` (§13), `solve` (the simplifier of §13), `codec` (§6.6), `lists` (folds, scans, sorting, searching, combinatorics), `strings` (characters, case, splitting, bases, Roman numerals, edit distance) and `dict` (dictionaries, finite sets, multisets, heaps, queues as tries over the digits of the keys) — and their all-binary form `lib/prelude.bin.imo`.  The tables below are **generated** from doc 1, doc 2 and the declared classes (`pymo/mkref.py`), so they cannot drift from the implementation.  *Class* lists every declaration of the symbol (an overload set has several); *human* lists the human symbols that can resolve to it; *bin* is its doc 1 code.
+The prelude is sixty-two files in `lib/`, listed in `lib/MANIFEST` (the one list every core reads) and loaded in this order — `logic` (classes, Booleans, pairs, lists), `number` (base-(i−1) arithmetic, ℚ[i], order), `algebra` (algebras, lazy ℝ[i], series, Cayley–Dickson, function spaces), `bounded` (bounded quantifiers), `analysis` (exp, sin, cos), `arith` (exact division, gcd, canonical form, floor, powers, factorial, integer roots), `list` (list functions, sorting, digit-wise operations, characters), `real` (√, log, atan, hyperbolic functions, tan, derivative, integral), `linalg` (vectors, matrices, determinant, solving, inverse — and §14.1), `set` (sets of numbers as membership tests, functions into `Bool`), `text` (decimal output), `poly`, `complex`, `numtheory`, `ring`, `field`, `group`, `galois` (§14.1), `prove` (§13), `solve` (the simplifier of §13), `codec` (§6.6), `lists` (folds, scans, sorting, searching, combinatorics), `strings` (characters, case, splitting, bases, Roman numerals, edit distance), `dict` (dictionaries, finite sets, multisets, heaps, queues as tries over the digits of the keys), the terms and theories of [`docs/lib-theory.md`](docs/lib-theory.md) (`term`, `parse`, `rewrite`, `boolalg`, `psd`, `polynf`, `fm`, `intuit`, `theory`, `theories`, `th_algebra`, `th_found`, `th_prob`, and later `th_piece`, `th_geom`, `th_topo`), the libraries written in the human notation (`calendar`, `graph`, `stats`, `geom`, `regex`, `encode`, `prng`, `combin`: one page each in `docs/`), `param` (formal names, `sym` and `unknown`: §2 of [`docs/predicates.md`](docs/predicates.md)) `sets` (sets given by a statement, `Cls`: §7 of the same document), and the modules of the foundation, each of which implements the sections of the [specification](docs/spec/i-1-spec.pdf) named in its first line: `code` (codes and the algorithms on them), `verdict` (true, false, undetermined; guards; searches with a budget), `class` (representation classes), `finset` (finite sets, pure sets, finite mappings), `struct` (records, quotients, ring structures), `domain` (factorised numbers, algebraic numbers, subspaces, ideals, distributions, ordinals …), `model` (structures and their axioms, certificates), `decide` (the decision core and the quantifiers), `ground` (statements about the values of every set), `level` (the hierarchy of searches), `system` (axiom systems) and `cauchy` (reals with a modulus) — and their all-binary form `lib/prelude.bin.imo`.  The tables below are **generated** from doc 1, doc 2 and the declared classes (`pymo/mkref.py`), so they cannot drift from the implementation.  *Class* lists every declaration of the symbol (an overload set has several); *human* lists the human symbols that can resolve to it; *bin* is its doc 1 code.
 
 ### 14.1 The mathematical library by area
 
-Everything below is written in the language (spec notation, in `lib/`) and runs on base-(i−1) digit strings; the Python host only parses,
-checks classes and spells digits.  Each area has a document with the representation, every function with its class and algorithm, the
+Everything below is written in the language (spec notation, in `lib/`) and runs on base-(i−1) digit strings; the host only parses,
+checks declarations and spells digits.  Each area has a document with the representation, every function with its domain, codomain and algorithm, the
 limits, and the tests.  "Any operation with an output is a function": predicates return `Bool`, constructions return lists, groups and
 fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` the pair `(p, m)`).
 
@@ -2256,7 +2710,7 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | group theory | `lib/group.imo` | [`docs/lib-group.md`](docs/lib-group.md) | permutations, generated groups, symmetric/alternating/dihedral/quaternion groups, products, cosets, normality, conjugacy classes, centre, Sylow subgroups, subgroup lattice, isomorphism, actions, Burnside, necklaces |
 | ring theory | `lib/ring.imo` | [`docs/lib-ring.md`](docs/lib-ring.md) | ℤ/n (units, zero divisors, nilpotents, idempotents, ideals), principal ideals, ℚ[x]/(f), polynomial CRT, multivariate polynomials, the division algorithm, **Gröbner bases** (Buchberger, reduced bases, membership, elimination) |
 | field theory | `lib/field.imo` | [`docs/lib-field.md`](docs/lib-field.md) | polynomials over GF(p) and their factorisation (Yun, Cantor–Zassenhaus), irreducible and primitive polynomials, GF(pⁿ) (order, primitive element, logarithm, Frobenius, trace, norm, minimal polynomial), number fields ℚ(α), minimal polynomials of α+β, αβ, αᵏ, α^(1/k) |
-| types as decoding keys | `lib/codec.imo` | [`docs/lib-codec.md`](docs/lib-codec.md) | ordered pairs of integers as Gaussian integers (**a + b·i := (a, b)**, with `+ - * ==`), fractions as pairs, strings as natural numbers (bijective numeration), pairs of strings as one Gaussian integer; `decode` reads one binary string by the key its class names ([§6.6](#66-types-are-decoding-keys)) |
+| one code read in several sets | `lib/codec.imo` | [`docs/lib-codec.md`](docs/lib-codec.md) | ordered pairs of integers as Gaussian integers (**a + b·i := (a, b)**, with `+ - * ==`), fractions as pairs, strings as natural numbers (bijective numeration), pairs of strings as one Gaussian integer; `decode` writes the element that a binary string stands for in the set that is named ([§6.6](#66-reading-a-code-as-an-element-of-a-set)) |
 | Galois theory | `lib/galois.imo` | [`docs/lib-galois.md`](docs/lib-galois.md) | Galois groups of polynomials of degree ≤ 4 over ℚ (as permutation groups, with the subfield degrees), Gal(ℚ(ζₙ)/ℚ) = (ℤ/n)×, Gal(GF(pⁿ)/GF(p)), Frobenius patterns (Dedekind), Eisenstein |
 | lists, more | `lib/lists.imo` | [`docs/lib-lists.md`](docs/lib-lists.md) | folds, scans, unfolds, zips and transposes, searching with a given equality, stable merge sort on any order, subsequences, permutations, combinations, combinators |
 | characters and strings | `lib/strings.imo` | [`docs/lib-strings.md`](docs/lib-strings.md) | classes of characters and case (ASCII, Latin-1, Greek, Cyrillic), trim, split, words, lines, replace, search, padding, numbers in bases 2–36, Roman numerals, Levenshtein distance, run lengths |
@@ -2290,7 +2744,7 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `→` | `.101.` | `->` | class | function class  A → B |
 | `𝔏` | `.110.` | `List` | class | lazy lists |
 | `𝔖` | `.111.` | `Stream` | class | infinite streams |
-| `𝔗` | `.1000.` | `Tree` | class | Cayley–Dickson trees over a class |
+| `𝔗` | `.1000.` | `CD` | class | Cayley–Dickson trees over a class |
 | `𝔄` | `.1001.` | `Alg` | class | algebra records over a class (+ × neg conj 0 1) |
 | `𝔓` | `.100.` | `Pair` | class | pairs |
 
@@ -2304,8 +2758,8 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `∧` | `.11110.` | `*`, `and`, `min` | `𝔹 → 𝔹 → 𝔹` | and |
 | `∨` | `.11111.` | `+`, `or`, `max` | `𝔹 → 𝔹 → 𝔹` | or |
 | `⊻` | `.100000.` | `xor` | `𝔹 → 𝔹 → 𝔹` | xor |
-| `⁇` | `.100011.` | `if` | `𝔹 → α → α → α` | if b then x else y |
-| `⊗` | `.100100.` | `pair` | `α → β → (𝔓 α β)` | pair |
+| `⋔` | `.100011.` | `if` | `𝔹 → α → α → α` | if b then x else y |
+| `⊗` | `.100100.` | `maplet`, `pair` | `α → β → (𝔓 α β)` | pair |
 | `◀` | `.100110.` | `fst` | `(𝔓 α β) → α` | first component |
 | `▶` | `.100111.` | `snd` | `(𝔓 α β) → β` | second component |
 | `∷` | `.101000.` | `cons` | `α → (𝔏 α) → (𝔏 α)` | cons |
@@ -2334,10 +2788,10 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `∗` | `.111101.` | `conj` | `ℕ → ℕ`<br>`ℤ → ℤ`<br>`ℚ → ℚ`<br>`ℤ[i] → ℤ[i]`<br>`ℚ[i] → ℚ[i]` | complex conjugation |
 | `÷` | `.111110.` | `/` | `ℚ → ℚ → ℚ`<br>`ℚ[i] → ℚ[i] → ℚ[i]` | division (denominator must be non-zero) |
 | `≐` | `.111111.` | `==` | `ℚ[i] → ℚ[i] → 𝔹` | equality of ℚ[i] elements (cross-multiplied) |
-| `⩾` | `.1000010.` | `geq` | `ℚ → ℚ → 𝔹` | x ≥ y on ℚ |
-| `⩽` | `.1000110.` | `leq` | `ℚ → ℚ → 𝔹` | x ≤ y |
-| `≻` | `.1000111.` | `gt` | `ℚ → ℚ → 𝔹` | x > y |
-| `≺` | `.1001000.` | `lt` | `ℚ → ℚ → 𝔹` | x < y |
+| `⩾` | `.1000010.` | `>=`, `geq` | `ℚ → ℚ → 𝔹` | x ≥ y on ℚ |
+| `⩽` | `.1000110.` | `<=`, `leq` | `ℚ → ℚ → 𝔹` | x ≤ y |
+| `≻` | `.1000111.` | `>`, `gt` | `ℚ → ℚ → 𝔹` | x > y |
+| `≺` | `.1001000.` | `<`, `lt` | `ℚ → ℚ → 𝔹` | x < y |
 
 ### Algebras, lazy ℝ[i], series
 
@@ -2445,14 +2899,14 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 |:--:|:--|:--|:--|:--|
 | `⇒` | `.11010011.` | `implies` | `𝔹 → 𝔹 → 𝔹` | implies |
 | `⇔` | `.11010100.` | `iff` | `𝔹 → 𝔹 → 𝔹` | iff |
-| `hd` | `.11010101.` | `head` | `(𝔏 α) → α` | head (⊥ for the empty list) |
+| `hd` | `.11010101.` | `head` | `(𝔏 α) → α` | the first element of a list that is not empty |
 | `foldr` | `.11010110.` | `foldr` | `(α → β → β) → β → (𝔏 α) → β` | right fold |
 | `foldl` | `.11010111.` | `foldl` | `(β → α → β) → β → (𝔏 α) → β` | left fold |
 | `filter` | `.11011000.` | `filter` | `(α → 𝔹) → (𝔏 α) → (𝔏 α)` | filter |
 | `take` | `.11011010.` | `take` | `ℕ → (𝔏 α) → (𝔏 α)`<br>`ℕ → (𝔖 α) → (𝔏 α)` | first n elements |
 | `drop` | `.11011100.` | `drop` | `ℕ → (𝔏 α) → (𝔏 α)`<br>`ℕ → (𝔖 α) → (𝔖 α)` | all but the first n |
-| `nth` | `.11011101.` | `nth` | `(𝔏 α) → ℕ → α`<br>`(𝔖 α) → ℕ → α` | element n (from 0) |
-| `last` | `.11011110.` | `last` | `(𝔏 α) → α` | last element |
+| `nth` | `.11011101.` | `nth` | `(𝔏 α) → ℕ → α`<br>`(𝔖 α) → ℕ → α` | element n (from 0) of a list that has one |
+| `last` | `.11011110.` | `last` | `(𝔏 α) → α` | the last element of a list that is not empty |
 | `reverse` | `.11011111.` | `reverse` | `(𝔏 α) → (𝔏 α)` | reverse |
 | `concat` | `.11100000.` | `concat` | `(𝔏 (𝔏 α)) → (𝔏 α)` | concatenation of a list of lists |
 | `zip` | `.11100001.` | `zip` | `(𝔏 α) → (𝔏 β) → (𝔏 (𝔓 α β))` | pairs |
@@ -2551,12 +3005,12 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | spec | bin | human | class | meaning |
 |:--:|:--|:--|:--|:--|
 | `≐ᴿ` | `.101110100.` | `==` | `ℝ[i] → ℝ[i] → Ω` | equality of elements of ℝ[i]: a predicate (true, false or undetermined) |
-| `≠ᴿ` | `.101110101.` | `!=` | `ℝ[i] → ℝ[i] → Ω` | ≠ on ℝ[i]: a predicate |
-| `≺ᴿ` | `.101110110.` | `lt` | `ℝ → ℝ → Ω` | < on ℝ: a predicate |
-| `⩽ᴿ` | `.101110111.` | `leq` | `ℝ → ℝ → Ω` | ≤ on ℝ |
-| `≻ᴿ` | `.101111000.` | `gt` | `ℝ → ℝ → Ω` | > on ℝ |
-| `⩾ᴿ` | `.101111001.` | `geq` | `ℝ → ℝ → Ω` | ≥ on ℝ |
-| `≠` | `.101111010.` | `!=` | `ℚ[i] → ℚ[i] → 𝔹` | ≠ on ℚ[i] |
+| `≠ᴿ` | `.101110101.` | `/=` | `ℝ[i] → ℝ[i] → Ω` | ≠ on ℝ[i]: a predicate |
+| `≺ᴿ` | `.101110110.` | `<`, `lt` | `ℝ → ℝ → Ω` | < on ℝ: a predicate |
+| `⩽ᴿ` | `.101110111.` | `<=`, `leq` | `ℝ → ℝ → Ω` | ≤ on ℝ |
+| `≻ᴿ` | `.101111000.` | `>`, `gt` | `ℝ → ℝ → Ω` | > on ℝ |
+| `⩾ᴿ` | `.101111001.` | `>=`, `geq` | `ℝ → ℝ → Ω` | ≥ on ℝ |
+| `≠` | `.101111010.` | `/=` | `ℚ[i] → ℚ[i] → 𝔹` | ≠ on ℚ[i] |
 | `⍰` | `.101100011.` |  | `𝔹` | undetermined: absorbs its arguments; reported by the host, never printed as true or false |
 | `ι` | `.110011.` | `iverson` | `𝔹 → ℕ` | Iverson bracket ⊤ ↦ 1, ⊥ ↦ 0 (canonical coercion 𝔹 → ℕ) |
 | `supp` | `.101100111.` | `supp` | `ℕ → 𝔹` | support: n ↦ (n ≠ 0) |
@@ -2577,6 +3031,13 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `sgnᴾ` | `.111101000.` |  | `(𝔏 α) → 𝔒` | decide the sign of x |
 | `fo` | `.111101001.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → 𝔔 → 𝔒` | three-valued logic over relations |
 
+### Lists and streams, more Boolean connectives, digit-wise ("bitwise") (`lib/list.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `nth₀` | `.1000111011010.` |  | `(𝔏 α) → ℕ → α` | … ⊥ outside of the list |
+| `last₀` | `.1000111011011.` |  | `(𝔏 α) → α` | … ⊥ for the empty list |
+
 ### More of analysis on the lazy ℝ[i] (`lib/real.imo`)
 
 | spec | bin | human | class | meaning |
@@ -2587,6 +3048,12 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 
 | spec | bin | human | class | meaning |
 |:--:|:--|:--|:--|:--|
+| `nu_la` | `.1000111011110.` |  | `(𝔏 α) → 𝕊 → 𝕊 → 𝕊` | "1 row", "3 rows": the length of a list with its unit |
+| `vv_la` | `.1000111011101.` |  | `(𝔏 α) → (𝔏 β) → γ → γ` | two vectors of the same length |
+| `mx_la` | `.1000111011111.` |  | `(𝔏 (𝔏 α)) → β → β` | a matrix: its rows have the same length |
+| `sq_la` | `.1000111100001.` |  | `(𝔏 (𝔏 α)) → β → β` | a square matrix |
+| `mm_la` | `.1000111100011.` |  | `(𝔏 (𝔏 α)) → (𝔏 (𝔏 β)) → γ → γ` | two matrices of the same shape |
+| `ri_la` | `.1000111100100.` |  | `(𝔏 (𝔏 α)) → (𝔏 β) → γ → γ` | a system A x = b: as many components in b as rows in A |
 | `vsub` | `.10111101011.` | `vsub` | `(𝔏 ℚ[i]) → (𝔏 ℚ[i]) → (𝔏 ℚ[i])` | difference of two vectors |
 | `vneg` | `.10111101100.` | `vneg` | `(𝔏 ℚ[i]) → (𝔏 ℚ[i])` | negated vector |
 | `outer` | `.10111101101.` | `outer` | `(𝔏 ℚ[i]) → (𝔏 ℚ[i]) → (𝔏 (𝔏 ℚ[i]))` | outer product u vᵀ (rows indexed by u) |
@@ -2606,15 +3073,16 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `trace` | `.10111111111.` | `trace` | `(𝔏 (𝔏 ℚ[i])) → ℚ[i]` | trace (sum of the diagonal) |
 | `mdiag` | `.11000000000.` | `mdiag` | `(𝔏 (𝔏 ℚ[i])) → (𝔏 ℚ[i])` | the diagonal of a matrix as a vector |
 | `diagm` | `.11000000001.` | `diagm` | `(𝔏 ℚ[i]) → (𝔏 (𝔏 ℚ[i]))` | the diagonal matrix with the given diagonal |
-| `mpow` | `.11000000010.` | `^`, `mpow` | `(𝔏 (𝔏 ℚ[i])) → ℤ → (𝔏 (𝔏 ℚ[i]))` | A^n for a square matrix (n < 0: a power of the inverse; singular A gives garbage for n < 0) |
+| `mpow` | `.11000000010.` | `^`, `mpow` | `(𝔏 (𝔏 ℚ[i])) → ℤ → (𝔏 (𝔏 ℚ[i]))` | A^n for a square matrix (n < 0: a power of the inverse) |
 | `issymmetric` | `.11000000100.` | `issymmetric` | `(𝔏 (𝔏 ℚ[i])) → 𝔹` | A = Aᵀ |
 | `ishermitian` | `.11000000110.` | `ishermitian` | `(𝔏 (𝔏 ℚ[i])) → 𝔹` | A = Aᴴ |
 | `isunitary` | `.11000000111.` | `isunitary` | `(𝔏 (𝔏 ℚ[i])) → 𝔹` | Aᴴ A = I |
 | `isdiagonal` | `.11000001000.` | `isdiagonal` | `(𝔏 (𝔏 ℚ[i])) → 𝔹` | every off-diagonal entry is 0 |
 | `isupper` | `.11000001001.` | `isupper` | `(𝔏 (𝔏 ℚ[i])) → 𝔹` | every entry below the diagonal is 0 |
 | `islower` | `.11000001010.` | `islower` | `(𝔏 (𝔏 ℚ[i])) → 𝔹` | every entry above the diagonal is 0 |
-| `isinvertible` | `.11000001011.` | `isinvertible` | `(𝔏 (𝔏 ℚ[i])) → 𝔹` | det A ≠ 0 |
+| `isinvertible` | `.11000001011.` | `isinvertible` | `(𝔏 (𝔏 ℚ[i])) → 𝔹` | A is square and det A ≠ 0 |
 | `rref` | `.11000001111.` | `rref` | `(𝔏 (𝔏 ℚ[i])) → (𝔏 (𝔏 ℚ[i]))` | reduced row echelon form (pivots 1, zero rows last) |
+| `rmv_la` | `.11000010010.` |  | `𝕊 → ℕ → (𝔏 α) → (𝔏 α)` | a matrix without the row ν, or a row without the element of the column ν |
 | `rank` | `.11000010100.` | `rank` | `(𝔏 (𝔏 ℚ[i])) → ℕ` | rank (number of pivots) |
 | `rowspace` | `.11000010101.` | `rowspace` | `(𝔏 (𝔏 ℚ[i])) → (𝔏 (𝔏 ℚ[i]))` | a basis of the row space (the non-zero rows of the reduced echelon form) |
 | `colspace` | `.11000010110.` | `colspace` | `(𝔏 (𝔏 ℚ[i])) → (𝔏 (𝔏 ℚ[i]))` | a basis of the column space (the pivot columns of A, as vectors) |
@@ -2936,6 +3404,7 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 
 | spec | bin | human | class | meaning |
 |:--:|:--|:--|:--|:--|
+| `lp_fd` | `.1000111110011.` |  | `(𝔏 ℚ) → 𝕊` | a list of coefficients, as it is printed |
 | `fpoly` | `.11111100011.` | `fpoly` | `ℕ → (𝔏 ℤ) → (𝔏 ℕ)` | fpoly(p, f): the coefficients reduced modulo p, trailing zeros removed — the canonical form over GF(p) |
 | `fpadd` | `.11111100100.` | `fpadd` | `ℕ → (𝔏 ℤ) → (𝔏 ℤ) → (𝔏 ℕ)` | f + g over GF(p) |
 | `fpneg` | `.11111100101.` | `fpneg` | `ℕ → (𝔏 ℤ) → (𝔏 ℕ)` | −f over GF(p) |
@@ -3009,6 +3478,10 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 |:--:|:--|:--|:--|:--|
 | `pid` | `.10000101000.` | `pid` | `ℕ → (𝔏 ℕ)` | the identity permutation of n points [0, 1, …, n − 1] |
 | `isperm` | `.10000101001.` | `isperm` | `(𝔏 ℕ) → 𝔹` | is the list a permutation of {0, …, n − 1} (n its length)? |
+| `pm_gr` | `.1000111101011.` |  | `(𝔏 ℕ) → α → α` | the bound of the functions on permutations: the argument is one |
+| `pl_gr` | `.1000111101101.` |  | `(𝔏 (𝔏 ℕ)) → α → α` | … every element of the list is one |
+| `gp_gr` | `.1000111101110.` |  | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 (𝔏 𝔹))) → α → α` | the bound of the functions on groups: ξ (read as σ) is one |
+| `sb_gr` | `.1000111101111.` |  | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → (𝔓 (𝔏 (𝔏 (𝔏 𝔹))) (𝔏 (𝔏 (𝔏 𝔹)))) → α → α` | … η is a subgroup of the group ξ |
 | `pcompose` | `.10000101010.` | `pcompose` | `(𝔏 ℕ) → (𝔏 ℕ) → (𝔏 ℕ)` | composition (p ∘ q)(i) = p(q(i)); the shorter permutation is extended by fixed points |
 | `pinverse` | `.10000101011.` | `pinverse` | `(𝔏 ℕ) → (𝔏 ℕ)` | the inverse permutation p⁻¹ |
 | `papply` | `.10000101100.` | `papply` | `(𝔏 ℕ) → ℕ → ℕ` | the image p(i) of a point (a point beyond the list is fixed) |
@@ -3026,7 +3499,7 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `cyclicgroup` | `.10001000001.` | `cyclicgroup` | `ℕ → (𝔏 (𝔏 ℕ))` | the cyclic group Cₙ: the n rotations of n points, sorted (C₀ is the trivial group [[]]) |
 | `kleingroup` | `.10001000010.` | `kleingroup` | `(𝔏 (𝔏 ℕ))` | the Klein four-group V₄ = {id, (0 1)(2 3), (0 2)(1 3), (0 3)(1 2)} on 4 points |
 | `dihedralgroup` | `.10001000011.` | `dihedralgroup` | `ℕ → (𝔏 (𝔏 ℕ))` | the dihedral group of order 2n: the symmetries of the n-gon on its n vertices (n ≥ 3); D₁ = C₂ on 2 points, D₂ = V₄ on 4 points, D₀ = [[]] |
-| `regular` | `.10001001100.` | `regular` | `(𝔏 ℕ) → (ℕ → ℕ → ℕ) → (𝔏 (𝔏 ℕ))`<br>`(𝔏 ℤ) → (ℤ → ℤ → ℤ) → (𝔏 (𝔏 ℕ))`<br>`(𝔏 ℚ) → (ℚ → ℚ → ℚ) → (𝔏 (𝔏 ℕ))`<br>`(𝔏 ℤ[i]) → (ℤ[i] → ℤ[i] → ℤ[i]) → (𝔏 (𝔏 ℕ))`<br>`(𝔏 ℚ[i]) → (ℚ[i] → ℚ[i] → ℚ[i]) → (𝔏 (𝔏 ℕ))` | Cayley's theorem: the group of the left multiplications x ↦ g·x, as permutations of the positions of the (distinct) elements; [] unless the elements form a group under the operation (closed, every x ↦ g·x a bijection, g ↦ (x ↦ g·x) injective, associative; O(n⁴) checks, small n) |
+| `regular` | `.10001001100.` | `regular` | `(𝔏 ℕ) → (ℕ → ℕ → ℕ) → (𝔏 (𝔏 ℕ))`<br>`(𝔏 ℤ) → (ℤ → ℤ → ℤ) → (𝔏 (𝔏 ℕ))`<br>`(𝔏 ℚ) → (ℚ → ℚ → ℚ) → (𝔏 (𝔏 ℕ))`<br>`(𝔏 ℤ[i]) → (ℤ[i] → ℤ[i] → ℤ[i]) → (𝔏 (𝔏 ℕ))`<br>`(𝔏 ℚ[i]) → (ℚ[i] → ℚ[i] → ℚ[i]) → (𝔏 (𝔏 ℕ))` | Cayley's theorem: the group of the left multiplications x ↦ g·x, as permutations of the positions of the (distinct) elements; an error unless the elements form a group under the operation (closed, every x ↦ g·x a bijection, g ↦ (x ↦ g·x) injective, associative; O(n⁴) checks, small n) |
 | `regular𝔻` | `.10001001101.` | `regular` | `(𝔏 𝔻) → (𝔻 → 𝔻 → 𝔻) → (𝔏 (𝔏 ℕ))` | Cayley's theorem for elements of the Cayley–Dickson tower (e.g. the quaternion units under ⊠𝔻) |
 | `regularᵖ` | `.10001001110.` | `regular` | `(𝔏 (𝔏 ℕ)) → ((𝔏 ℕ) → (𝔏 ℕ) → (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | Cayley's theorem for elements that are lists (e.g. permutations under pcompose; compared entry by entry) |
 | `regularᵐ` | `.10001001111.` | `regular` | `(𝔏 (𝔏 (𝔏 ℚ[i]))) → ((𝔏 (𝔏 ℚ[i])) → (𝔏 (𝔏 ℚ[i])) → (𝔏 (𝔏 ℚ[i]))) → (𝔏 (𝔏 ℕ))` | Cayley's theorem for matrices (e.g. under mmul) |
@@ -3035,34 +3508,34 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `isgroup` | `.10010010000.` | `isgroup` | `(𝔏 (𝔏 ℕ)) → 𝔹` | is the list a group: non-empty, permutations (padded to one degree), closed under composition? |
 | `issubgroup` | `.10010010001.` | `issubgroup` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → 𝔹` | is H a subgroup of G (G a group, H ⊆ G non-empty and closed)? |
 | `isnormal` | `.10010010010.` | `isnormal` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → 𝔹` | is H a normal subgroup of the group G (g H g⁻¹ = H for every g ∈ G)? |
-| `leftcosets` | `.10010010011.` | `leftcosets` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 (𝔏 ℕ)))` | the left cosets gH of the subgroup H in G, each sorted, in order of their least element; [] unless H is a subgroup of the group G |
-| `rightcosets` | `.10010010100.` | `rightcosets` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 (𝔏 ℕ)))` | the right cosets Hg of the subgroup H in G, each sorted, in order of their least element; [] unless H is a subgroup of the group G |
-| `index` | `.10010010101.` | `index` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → ℕ` | the index [G : H] = |G| / |H| of the subgroup H; 0 unless H is a subgroup of the group G |
-| `conjclasses` | `.10010010110.` | `conjclasses` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 (𝔏 ℕ)))` | the conjugacy classes {x g x⁻¹} of the group G, each sorted, in order of their least element; [] unless G is a group |
+| `leftcosets` | `.10010010011.` | `leftcosets` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 (𝔏 ℕ)))` | the left cosets gH of the subgroup H in G, each sorted, in order of their least element; an error unless H is a subgroup of the group G |
+| `rightcosets` | `.10010010100.` | `rightcosets` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 (𝔏 ℕ)))` | the right cosets Hg of the subgroup H in G, each sorted, in order of their least element; an error unless H is a subgroup of the group G |
+| `index` | `.10010010101.` | `index` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → ℕ` | the index [G : H] = |G| / |H| of the subgroup H; an error unless H is a subgroup of the group G |
+| `conjclasses` | `.10010010110.` | `conjclasses` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 (𝔏 ℕ)))` | the conjugacy classes {x g x⁻¹} of the group G, each sorted, in order of their least element; an error unless G is a group |
 | `center` | `.10010010111.` | `center` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | the centre Z(G): the elements that commute with every element (sorted) |
 | `centralizer` | `.10010011000.` | `centralizer` | `(𝔏 ℕ) → (𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | the centralizer C_G(x): the elements of G that commute with x (sorted; x and G padded to one degree) |
 | `normalizer` | `.10010011001.` | `normalizer` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | the normalizer N_G(H): the elements g of G with g H g⁻¹ = H (H any set of permutations; sorted) |
-| `commutatorsubgroup` | `.10010011010.` | `commutatorsubgroup` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | the derived subgroup G′ = [G, G], generated by the commutators a b a⁻¹ b⁻¹ (sorted); [] unless G is a group |
+| `commutatorsubgroup` | `.10010011010.` | `commutatorsubgroup` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | the derived subgroup G′ = [G, G], generated by the commutators a b a⁻¹ b⁻¹ (sorted); an error unless G is a group |
 | `issolvable` | `.10010011011.` | `issolvable` | `(𝔏 (𝔏 ℕ)) → 𝔹` | is the group solvable (its derived series G ⊇ G′ ⊇ G″ ⊇ … reaches the trivial group)? ⊥ unless G is a group |
 | `isabelian` | `.10010011100.` | `isabelian` | `(𝔏 (𝔏 ℕ)) → 𝔹` | is G an abelian group (a b = b a for all elements)? ⊥ unless G is a group |
 | `iscyclic` | `.10010011101.` | `iscyclic` | `(𝔏 (𝔏 ℕ)) → 𝔹` | is G a cyclic group (it has an element of order |G|)? ⊥ unless G is a group |
-| `elementorders` | `.10010011110.` | `elementorders` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔓 ℕ ℕ))` | the element-order statistics: the pairs (order, number of elements of that order), by increasing order; [] unless G is a group |
-| `exponent` | `.10010011111.` | `exponent` | `(𝔏 (𝔏 ℕ)) → ℕ` | the exponent of G: the lcm of the orders of its elements; 0 unless G is a group |
+| `elementorders` | `.10010011110.` | `elementorders` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔓 ℕ ℕ))` | the element-order statistics: the pairs (order, number of elements of that order), by increasing order; an error unless G is a group |
+| `exponent` | `.10010011111.` | `exponent` | `(𝔏 (𝔏 ℕ)) → ℕ` | the exponent of G: the lcm of the orders of its elements; an error unless G is a group |
 | `orbit` | `.10010100000.` | `orbit` | `(𝔏 (𝔏 ℕ)) → ℕ → (𝔏 ℕ)` | the orbit of the point i under the group generated by the list (a group or generators), sorted; [i] for a point beyond the degree |
 | `orbits` | `.10010100001.` | `orbits` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | the orbits on 0 … n − 1 (n the degree) of the group generated by the list, each sorted, in order of their least point |
 | `stabilizer` | `.10010100010.` | `stabilizer` | `(𝔏 (𝔏 ℕ)) → ℕ → (𝔏 (𝔏 ℕ))` | the stabilizer of the point i: the elements g with g(i) = i (sorted; all of G for a point beyond the degree) |
-| `burnside` | `.10010100011.` | `burnside` | `(𝔏 (𝔏 ℕ)) → ℕ` | the number of orbits of the group on its points 0 … n − 1, by Burnside's lemma (the mean number of fixed points); 0 unless G is a group |
-| `cayleytable` | `.10010100100.` | `cayleytable` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | the Cayley table: entry (i, j) is the position k of gᵢ∘gⱼ = g_k in the sorted element list; [] unless G is a group |
+| `burnside` | `.10010100011.` | `burnside` | `(𝔏 (𝔏 ℕ)) → ℕ` | the number of orbits of the group on its points 0 … n − 1, by Burnside's lemma (the mean number of fixed points); an error unless G is a group |
+| `cayleytable` | `.10010100100.` | `cayleytable` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | the Cayley table: entry (i, j) is the position k of gᵢ∘gⱼ = g_k in the sorted element list; an error unless G is a group |
 | `directproduct` | `.10010100101.` | `directproduct` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | the direct product G × H acting on disjoint points: (g, h) acts as g on 0 … n − 1 and as h on n, n + 1, … (sorted) |
-| `sylow` | `.10010100110.` | `sylow` | `(𝔏 (𝔏 ℕ)) → ℕ → (𝔏 (𝔏 ℕ))` | a Sylow p-subgroup of G (order the largest power of p dividing |G|; sorted), grown inside normalizers; the trivial subgroup when p is not a prime or does not divide |G|; [] unless G is a group |
-| `subgroups` | `.10010100111.` | `subgroups` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 (𝔏 ℕ)))` | all subgroups of G, by increasing order then lexicographically (cyclic subgroups joined until closure; small groups: S₄ ~3 s, order 48 ~1 min); [] unless G is a group |
+| `sylow` | `.10010100110.` | `sylow` | `(𝔏 (𝔏 ℕ)) → ℕ → (𝔏 (𝔏 ℕ))` | a Sylow p-subgroup of G (order the largest power of p dividing |G|; sorted), grown inside normalizers; the trivial subgroup when p is not a prime or does not divide |G|; an error unless G is a group |
+| `subgroups` | `.10010100111.` | `subgroups` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 (𝔏 ℕ)))` | all subgroups of G, by increasing order then lexicographically (cyclic subgroups joined until closure; small groups: S₄ ~3 s, order 48 ~1 min); an error unless G is a group |
 | `sameinvariants` | `.10010101001.` | `sameinvariants` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → 𝔹` | do the groups agree in order, element-order statistics, centre size, and being abelian, cyclic, solvable? A necessary condition for isomorphism, NOT a proof of it (⊥ unless both are groups) |
 | `isomorphic` | `.10010101010.` | `isomorphic` | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ)) → 𝔹` | are the groups isomorphic? A real test: images of a generating list of G (same orders) are searched for a map that respects every edge of the Cayley graph and is injective; exponential in the number of generators (small groups, order ≲ 32) |
 | `abelianinvariants` | `.10010101011.` | `abelianinvariants` | `(𝔏 (𝔏 ℕ)) → (𝔏 ℕ)` | the invariant factors d₁ | d₂ | … (all > 1) of the abelianization G/G′ ≅ ℤ/d₁ × ℤ/d₂ × … (of G itself when G is abelian), by a Smith normal form of the Cayley-graph relations; [] for a perfect group or a list that is not a group |
-| `colorings` | `.10010101100.` | `colorings` | `(𝔏 (𝔏 ℕ)) → ℕ → ℕ` | the number of colourings of the n points with k colours up to the group (orbits on the kⁿ colourings, by Burnside: the mean of k^(number of cycles)); 0 unless G is a group |
+| `colorings` | `.10010101100.` | `colorings` | `(𝔏 (𝔏 ℕ)) → ℕ → ℕ` | the number of colourings of the n points with k colours up to the group (orbits on the kⁿ colourings, by Burnside: the mean of k^(number of cycles)); an error unless G is a group |
 | `necklaces` | `.10010101101.` | `necklaces` | `ℕ → ℕ → ℕ` | the number of necklaces of n beads in k colours (colourings up to rotation) |
 | `bracelets` | `.10010101110.` | `bracelets` | `ℕ → ℕ → ℕ` | the number of bracelets of n beads in k colours (colourings up to rotation and reflection) |
-| `semidirect` | `.10010101111.` | `semidirect` | `ℕ → ℕ → ℕ → (𝔏 (𝔏 ℕ))` | the semidirect product ℤ/m ⋊ ℤ/n, the generator of ℤ/n acting by x ↦ a x, as its regular permutation group on m n points ((b, j) is the point b + m j, (b, j)(b′, j′) = (b + aʲ b′, j + j′)); [] unless m, n ≥ 1, gcd(a, m) = 1 and aⁿ ≡ 1 (mod m) |
+| `semidirect` | `.10010101111.` | `semidirect` | `ℕ → ℕ → ℕ → (𝔏 (𝔏 ℕ))` | the semidirect product ℤ/m ⋊ ℤ/n, the generator of ℤ/n acting by x ↦ a x, as its regular permutation group on m n points ((b, j) is the point b + m j, (b, j)(b′, j′) = (b + aʲ b′, j + j′)); for m, n ≥ 1, gcd(a, m) = 1 and aⁿ ≡ 1 (mod m) |
 
 ### Galois theory: Galois groups of polynomials over ℚ, cyclotomy, Frobenius (`lib/galois.imo`)
 
@@ -3080,14 +3553,16 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `isdiscsquare` | `.100001011001.` | `isdiscsquare` | `(𝔏 ℚ) → 𝔹` | is the discriminant of f a square of a rational number? (then the Galois group of f is contained in the alternating group Aₙ; false when the discriminant is 0 or negative) |
 | `resolventcubic` | `.100001011011.` | `resolventcubic` | `(𝔏 ℚ) → (𝔏 ℚ)` | the resolvent cubic of a quartic: for the monic x⁴ + a x³ + b x² + c x + d it is y³ − b y² + (ac − 4d) y − (a²d − 4bd + c²), whose roots are α₁α₂ + α₃α₄, α₁α₃ + α₂α₄, α₁α₄ + α₂α₃ and which has the same discriminant as the quartic; [] unless the degree is 4 |
 | `galoisgroup` | `.100001101001.` | `galoisgroup` | `(𝔏 ℚ) → (𝔏 (𝔏 ℕ))` | the Galois group of the splitting field of f over ℚ (f of degree ≤ 4; repeated roots are ignored) as a permutation group of its roots, up to relabelling of the roots: S₄, A₄, V₄, D₄, C₄ for an irreducible quartic (discriminant and resolvent cubic; D₄ against C₄ by Kappe–Warren), S₃ or C₃ for an irreducible cubic, C₂ for a quadratic, and for a reducible polynomial the group of the product of its factors (two quadratics with the same quadratic field give C₂, otherwise V₄ = C₂ × C₂); [] for degree ≥ 5 and for the zero polynomial |
-| `galoisname` | `.100001101100.` | `galoisname` | `(𝔏 ℚ) → 𝕊` | the isomorphism type of the Galois group of f (degree ≤ 4): "1", "C2", "C3", "S3", "V4" (the Klein four-group), "C4", "D4" (the dihedral group of order 8), "A4", "S4"; "" outside the cases handled |
-| `galoisorder` | `.100001101101.` | `galoisorder` | `(𝔏 ℚ) → ℕ` | the order of the Galois group of f (degree ≤ 4) — the degree [K : ℚ] of the splitting field K of f over ℚ; 0 outside the cases handled |
+| `ng_gl` | `.1000111110000.` |  | `ℤ → α` | outside the cases handled |
+| `galoisname` | `.100001101100.` | `galoisname` | `(𝔏 ℚ) → 𝕊` | the isomorphism type of the Galois group of f (degree ≤ 4): "1", "C2", "C3", "S3", "V4" (the Klein four-group), "C4", "D4" (the dihedral group of order 8), "A4", "S4" |
+| `galoisorder` | `.100001101101.` | `galoisorder` | `(𝔏 ℚ) → ℕ` | the order of the Galois group of f (degree ≤ 4) — the degree [K : ℚ] of the splitting field K of f over ℚ |
 | `intermediatefielddegrees` | `.100001101110.` | `intermediatefielddegrees` | `(𝔏 ℚ) → (𝔏 ℕ)` | the degrees [F : ℚ] of the intermediate fields ℚ ⊆ F ⊆ K of the splitting field K of f (degree ≤ 4), one for each subgroup H of the Galois group G (the Galois correspondence: [F : ℚ] = |G|/|H|), ascending |
 
 ### The predicates on ℝ[i] — relations decided by logic (true, false, undetermined) (`lib/prove.imo`)
 
 | spec | bin | human | class | meaning |
 |:--:|:--|:--|:--|:--|
+| `𝔮ᵘ` | `.1001000101110.` |  | `𝕊 → 𝔔` | a name whose definition is still a placeholder (unknown "x"): whoever reads this part of the statement demands it |
 | `truth_rd` | `.10010110001.` |  | `Ω → 𝔒` | the truth of a statement in simplest form: ⋗ true, ⋖ false, ≖ neither (helper) |
 | `prop` | `.10010110010.` | `prop` | `𝔹 → Ω` | a truth value as a statement: ⊤ is the statement true, ⊥ the statement false (canonical coercion 𝔹 → Ω) |
 | `decide` | `.10010110011.` | `decide` | `Ω → 𝔹` | a statement as a truth value: ⊤ if it is true, ⊥ if it is false, ⍰ (undetermined) otherwise (canonical coercion Ω → 𝔹) |
@@ -3096,15 +3571,18 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `¬Ω` | `.10010110110.` | `not (prefix)` | `Ω → Ω` | negation of a statement (simplified) |
 | `⇒Ω` | `.10010110111.` | `implies` | `Ω → Ω → Ω` | implication between statements (simplified together) |
 | `⇔Ω` | `.10010111000.` | `iff` | `Ω → Ω → Ω` | equivalence of statements (simplified together) |
-| `code_rd` | `.10010111001.` |  | `Ω → 𝔔` | the code of a statement (a statement is its code; helper of the compiler) |
+| `code_rd` | `.10010111001.` |  | `Ω → 𝔔`<br>`(Cls α) → 𝔔` | the code of a statement (a statement is its code; helper of the compiler) |
+| `evʷ` | `.1000111000000.` |  | `(𝔓 𝔹 ℚ[i]) → (𝔓 𝔹 ℚ[i]) → (𝔓 𝔹 ℚ[i])` | a power with a whole exponent of at most 4096 in absolute value; 0 has no negative power here |
 
 ### The simplifier — every statement reduced to its simplest form (`lib/solve.imo`)
 
 | spec | bin | human | class | meaning |
 |:--:|:--|:--|:--|:--|
+| `spl_sv` | `.1000011111101.` |  | `ℚ[i] → 𝔹` | … that conj, re and im split: not the domain 8 of the values that are not numbers |
+| `dj_sv` | `.110100001000.` |  | `α → (𝔏 α)` | the alternatives |
 | `simplify′` | `.111110001.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → Ω` | the simplest form of the statement ξ (a code), given the table ε of the definitions it uses |
 
-### Types as decoding keys (`lib/codec.imo`)
+### Classes as decoding keys (`lib/codec.imo`)
 
 | spec | bin | human | class | meaning |
 |:--:|:--|:--|:--|:--|
@@ -3156,8 +3634,8 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `rotate` | `.100010100100.` | `rotate` | `ℕ → (𝔏 α) → (𝔏 α)` | rotate left by n places (n mod length) |
 | `chunks` | `.100010100110.` | `chunks` | `ℕ → (𝔏 α) → (𝔏 (𝔏 α))` | consecutive pieces of n elements (the last may be shorter); n = 0 gives [] |
 | `windows` | `.100010100111.` | `windows` | `ℕ → (𝔏 α) → (𝔏 (𝔏 α))` | the sublists of n consecutive elements |
-| `foldl₁` | `.100010101000.` | `foldl1` | `(α → α → α) → (𝔏 α) → α` | foldl without a start value (⊥ for the empty list) |
-| `foldr₁` | `.100010101001.` | `foldr1` | `(α → α → α) → (𝔏 α) → α` | foldr without a start value (⊥ for the empty list) |
+| `foldl₁` | `.100010101000.` | `foldl1` | `(α → α → α) → (𝔏 α) → α` | foldl without a start value, for a list that is not empty |
+| `foldr₁` | `.100010101001.` | `foldr1` | `(α → α → α) → (𝔏 α) → α` | foldr without a start value, for a list that is not empty |
 | `scanl` | `.100010101010.` | `scanl` | `(β → α → β) → β → (𝔏 α) → (𝔏 β)` | the running folds from the left: scanl f z [a,b] = [z, f z a, f (f z a) b] |
 | `scanl₁` | `.100010101011.` | `scanl1` | `(α → α → α) → (𝔏 α) → (𝔏 α)` | scanl without a start value |
 | `scanr` | `.100010101100.` | `scanr` | `(α → β → β) → β → (𝔏 α) → (𝔏 β)` | the running folds from the right |
@@ -3416,6 +3894,7 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `psubst` | `.101011111011.` |  | `(Term → Poly) → Poly → Poly` | replace every atom by a polynomial |
 | `acdeep` | `.101000110010.` |  | `Env → Term → Term` | the laws of the operators applied everywhere, bottom-up |
 | `monosign` | `.101000110101.` |  | `𝔹 → α → ℕ` | the sign of one term c·m: 2 non-negative, 1 non-positive, 4 unknown (a zero-degree term is a number) |
+| `pfsign′` | `.101101110001.` |  | `Env → Poly → ℕ` | the sign by the signs of the monomials: 3 positive, 2 non-negative, 1 non-positive, 0 negative, 4 unknown (a polynomial that is not zero) |
 | `pfsign` | `.101000111000.` |  | `Env → Poly → ℕ` | the sign of a polynomial that is not zero: by its monomials, and for polynomials of degree 2 by an exact positive semidefiniteness test (lib/psd.imo) |
 | `hasconst` | `.101000111010.` |  | `Poly → 𝔹` | is there a term of degree 0 (it comes last) |
 
@@ -3520,6 +3999,1023 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `probmt` | `.101101011011.` |  | `(𝔏 Term) → (𝔏 (𝔓 Poly ℕ))` | the minterm probabilities are ≥ 0 and their sum is 1 |
 | `probprep` | `.101100011010.` |  | `Env → (𝔏 (𝔓 Poly ℕ)) → (𝔏 (𝔓 Poly ℕ))` | rows over the probabilities of intersections, written over the probabilities of the minterms (up to five events) |
 
+### The Gregorian calendar (`lib/calendar.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `isleap` | `.101101111011.` | `isleap` | `ℤ → 𝔹` |  |
+| `yearlen` | `.101101111100.` | `yearlen` | `ℤ → ℤ` |  |
+| `monthlen` | `.101101111101.` | `monthlen` | `ℤ → ℤ → ℤ` |  |
+| `daysbefore` | `.101101111110.` | `daysbefore` | `ℤ → ℤ → ℤ` |  |
+| `isvalid` | `.101101111111.` | `isvalid` | `ℤ → ℤ → ℤ → 𝔹` |  |
+| `dayofyear` | `.101110000000.` | `dayofyear` | `ℤ → ℤ → ℤ → ℤ` |  |
+| `daynumber` | `.101110000001.` | `daynumber` | `ℤ → ℤ → ℤ → ℤ` |  |
+| `fromdaynumber` | `.101110001000.` | `fromdaynumber` | `ℤ → (𝔓 ℤ (𝔓 ℤ ℤ))` |  |
+| `weekday` | `.101110001001.` | `weekday` | `ℤ → ℤ` |  |
+| `weekdayof` | `.101110001010.` | `weekdayof` | `ℤ → ℤ → ℤ → ℤ` |  |
+| `datediff` | `.101110001011.` | `datediff` | `ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ` |  |
+| `adddays` | `.101110010010.` | `adddays` | `ℤ → ℤ → ℤ → ℤ → (𝔓 ℤ (𝔓 ℤ ℤ))` |  |
+| `isoyear` | `.101110010011.` | `isoyear` | `ℤ → ℤ` |  |
+| `isoweek` | `.101110010100.` | `isoweek` | `ℤ → ℤ` |  |
+| `easter` | `.101110011001.` | `easter` | `ℤ → (𝔓 ℤ ℤ)` |  |
+| `monthname` | `.101110011010.` | `monthname` | `ℕ → 𝕊` |  |
+| `dayname` | `.101110011011.` | `dayname` | `ℕ → 𝕊` |  |
+| `isodate` | `.101110011100.` | `isodate` | `ℕ → ℕ → ℕ → 𝕊` |  |
+| `parseisodate` | `.101110011110.` | `parseisodate` | `𝕊 → (𝔏 (𝔓 ℕ (𝔓 ℕ ℕ)))` |  |
+
+### Graphs (`lib/graph.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `digraph` | `.101110100010.` | `digraph` | `(𝔏 ℤ[i]) → (𝔏 (𝔓 ℤ[i] ℤ[i])) → (Dict (𝔏 ℤ[i]))` |  |
+| `ugraph` | `.101110100100.` | `ugraph` | `(𝔏 ℤ[i]) → (𝔏 (𝔓 ℤ[i] ℤ[i])) → (Dict (𝔏 ℤ[i]))` |  |
+| `neighbors` | `.101110100101.` | `neighbors` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → (𝔏 ℤ[i])` |  |
+| `vertices` | `.101110100110.` | `vertices` | `(Dict (𝔏 ℤ[i])) → (𝔏 ℤ[i])` |  |
+| `degree` | `.101110100111.` | `degree` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → ℕ` |  |
+| `edges` | `.101110101000.` | `edges` | `(Dict (𝔏 ℤ[i])) → (𝔏 (𝔓 ℤ[i] ℤ[i]))` |  |
+| `reversed` | `.101110101001.` | `reversed` | `(Dict (𝔏 ℤ[i])) → (Dict (𝔏 ℤ[i]))` |  |
+| `bfs` | `.101110101110.` | `bfs` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → (𝔏 ℤ[i])` |  |
+| `dfs` | `.101110110001.` | `dfs` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → (𝔏 ℤ[i])` |  |
+| `reachable` | `.101110110010.` | `reachable` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → ℤ[i] → 𝔹` |  |
+| `components` | `.101110110100.` | `components` | `(Dict (𝔏 ℤ[i])) → (𝔏 (𝔏 ℤ[i]))` |  |
+| `distances` | `.101110111000.` | `distances` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → (Dict ℤ)` |  |
+| `shortestpath` | `.101110111101.` | `shortestpath` | `(Dict (𝔏 ℤ[i])) → ℤ[i] → ℤ[i] → (𝔏 (𝔏 ℤ[i]))` |  |
+| `toposort` | `.101111000000.` | `toposort` | `(Dict (𝔏 ℤ[i])) → (𝔏 ℤ[i])` |  |
+| `isacyclic` | `.101111000001.` | `isacyclic` | `(Dict (𝔏 ℤ[i])) → 𝔹` |  |
+| `isbipartite` | `.101111000100.` | `isbipartite` | `(Dict (𝔏 ℤ[i])) → 𝔹` |  |
+| `isconnected` | `.101111000101.` | `isconnected` | `(Dict (𝔏 ℤ[i])) → 𝔹` |  |
+| `wdigraph` | `.101111001000.` | `wdigraph` | `(𝔏 ℤ[i]) → (𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ))) → (Dict (𝔏 (𝔓 ℤ[i] ℚ)))` |  |
+| `wugraph` | `.101111001001.` | `wugraph` | `(𝔏 ℤ[i]) → (𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ))) → (Dict (𝔏 (𝔓 ℤ[i] ℚ)))` |  |
+| `dijkstra` | `.101111001110.` | `dijkstra` | `(Dict (𝔏 (𝔓 ℤ[i] ℚ))) → ℤ[i] → (Dict ℚ)` |  |
+| `kruskal` | `.101111010001.` | `kruskal` | `(𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ))) → (𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ)))` |  |
+| `mstweight` | `.101111010010.` | `mstweight` | `(𝔏 (𝔓 ℤ[i] (𝔓 ℤ[i] ℚ))) → ℚ` |  |
+
+### Exact statistics on lists of rational numbers (`lib/stats.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `total` | `.101111010100.` | `total` | `(𝔏 ℚ) → ℚ` |  |
+| `average` | `.101111010101.` | `average` | `(𝔏 ℚ) → ℚ` |  |
+| `spread` | `.101111010110.` | `spread` | `(𝔏 ℚ) → ℚ` |  |
+| `median` | `.101111011000.` | `median` | `(𝔏 ℚ) → ℚ` |  |
+| `modes` | `.101111011001.` | `modes` | `(𝔏 ℚ) → (𝔏 ℚ)` |  |
+| `variance` | `.101111011010.` | `variance` | `(𝔏 ℚ) → ℚ` |  |
+| `svariance` | `.101111011011.` | `svariance` | `(𝔏 ℚ) → ℚ` |  |
+| `quantile` | `.101111011110.` | `quantile` | `ℚ → (𝔏 ℚ) → ℚ` |  |
+| `iqr` | `.101111011111.` | `iqr` | `(𝔏 ℚ) → ℚ` |  |
+| `covariance` | `.101111100000.` | `covariance` | `(𝔏 ℚ) → (𝔏 ℚ) → ℚ` |  |
+| `correlation2` | `.101111100010.` | `correlation2` | `(𝔏 ℚ) → (𝔏 ℚ) → ℚ` |  |
+| `linreg` | `.101111100011.` | `linreg` | `(𝔏 ℚ) → (𝔏 ℚ) → (𝔓 ℚ ℚ)` |  |
+| `cumsum` | `.101111100100.` | `cumsum` | `(𝔏 ℚ) → (𝔏 ℚ)` |  |
+| `movingavg` | `.101111100101.` | `movingavg` | `ℕ → (𝔏 ℚ) → (𝔏 ℚ)` |  |
+| `weightedmean` | `.101111100110.` | `weightedmean` | `(𝔏 ℚ) → (𝔏 ℚ) → ℚ` |  |
+| `ranks` | `.101111100111.` | `ranks` | `(𝔏 ℚ) → (𝔏 ℚ)` |  |
+
+### Plane geometry with exact rational coordinates (`lib/geom.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `ptx` | `.101111101001.` | `ptx` | `(𝔓 ℚ ℚ) → ℚ` |  |
+| `pty` | `.101111101010.` | `pty` | `(𝔓 ℚ ℚ) → ℚ` |  |
+| `vsub2` | `.101111101011.` | `vsub2` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ)` |  |
+| `vadd2` | `.101111101100.` | `vadd2` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ)` |  |
+| `vscale2` | `.101111101101.` | `vscale2` | `ℚ → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ)` |  |
+| `dotp` | `.101111101110.` | `dotp` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `crossp` | `.101111101111.` | `crossp` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `dist2` | `.101111110000.` | `dist2` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `cross3` | `.101111110001.` | `cross3` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `orient` | `.101111110010.` | `orient` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℤ` |  |
+| `triarea2` | `.101111110011.` | `triarea2` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → ℚ` |  |
+| `iscollinear` | `.101111110100.` | `iscollinear` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → 𝔹` |  |
+| `midpoint` | `.101111110101.` | `midpoint` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ)` |  |
+| `centroid` | `.101111110110.` | `centroid` | `(𝔏 (𝔓 ℚ ℚ)) → (𝔓 ℚ ℚ)` |  |
+| `bbox` | `.101111110111.` | `bbox` | `(𝔏 (𝔓 ℚ ℚ)) → (𝔓 (𝔓 ℚ ℚ) (𝔓 ℚ ℚ))` |  |
+| `onsegment` | `.101111111000.` | `onsegment` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → 𝔹` |  |
+| `segmentsintersect` | `.101111111001.` | `segmentsintersect` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → 𝔹` |  |
+| `lineintersection` | `.101111111010.` | `lineintersection` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔏 (𝔓 ℚ ℚ))` |  |
+| `circumcenter` | `.101111111011.` | `circumcenter` | `(𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔓 ℚ ℚ) → (𝔏 (𝔓 ℚ ℚ))` |  |
+| `polyarea2` | `.101111111101.` | `polyarea2` | `(𝔏 (𝔓 ℚ ℚ)) → ℚ` |  |
+| `polyarea` | `.101111111110.` | `polyarea` | `(𝔏 (𝔓 ℚ ℚ)) → ℚ` |  |
+| `signedarea2` | `.101111111111.` | `signedarea2` | `(𝔏 (𝔓 ℚ ℚ)) → ℚ` |  |
+| `polyperimeter2` | `.110000000000.` | `polyperimeter2` | `(𝔏 (𝔓 ℚ ℚ)) → (𝔏 ℚ)` |  |
+| `inpolygon` | `.110000000011.` | `inpolygon` | `(𝔓 ℚ ℚ) → (𝔏 (𝔓 ℚ ℚ)) → ℤ` |  |
+| `isconvex` | `.110000000100.` | `isconvex` | `(𝔏 (𝔓 ℚ ℚ)) → 𝔹` |  |
+| `convexhull` | `.110000001001.` | `convexhull` | `(𝔏 (𝔓 ℚ ℚ)) → (𝔏 (𝔓 ℚ ℚ))` |  |
+| `closestpair2` | `.110000001010.` | `closestpair2` | `(𝔏 (𝔓 ℚ ℚ)) → ℚ` |  |
+
+### Regular expressions by Brzozowski derivatives (`lib/regex.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `rxempty` | `.110000010000.` | `rxempty` | `Term` |  |
+| `rxeps` | `.110000010001.` | `rxeps` | `Term` |  |
+| `rxchar` | `.110000010010.` | `rxchar` | `𝕮 → Term` |  |
+| `rxrange` | `.110000010011.` | `rxrange` | `𝕮 → 𝕮 → Term` |  |
+| `rxclass` | `.110000010101.` | `rxclass` | `ℕ → (𝔏 Term) → Term` |  |
+| `rxany` | `.110000010111.` | `rxany` | `Term` |  |
+| `rxcat` | `.110000011000.` | `rxcat` | `Term → Term → Term` |  |
+| `rxalt` | `.110000011001.` | `rxalt` | `Term → Term → Term` |  |
+| `rxstar` | `.110000011010.` | `rxstar` | `Term → Term` |  |
+| `rxnullable` | `.110000011011.` | `rxnullable` | `Term → 𝔹` |  |
+| `rxderiv` | `.110000011110.` | `rxderiv` | `𝕮 → Term → Term` |  |
+| `rxderivs` | `.110000011111.` | `rxderivs` | `𝕊 → Term → Term` |  |
+| `rxmatches` | `.110000100000.` | `rxmatches` | `Term → 𝕊 → 𝔹` |  |
+| `rxparse` | `.110000101111.` | `rxparse` | `𝕊 → Term` |  |
+| `rxfull` | `.110000110000.` | `rxfull` | `𝕊 → 𝕊 → 𝔹` |  |
+| `rxprefix` | `.110000110100.` | `rxprefix` | `𝕊 → 𝕊 → (𝔏 ℕ)` |  |
+| `rxsearch` | `.110000110110.` | `rxsearch` | `𝕊 → 𝕊 → (𝔏 (𝔓 ℕ ℕ))` |  |
+| `rxfindall` | `.110000111000.` | `rxfindall` | `𝕊 → 𝕊 → (𝔏 𝕊)` |  |
+| `rxreplace` | `.110000111010.` | `rxreplace` | `𝕊 → 𝕊 → 𝕊 → 𝕊` |  |
+| `rxsplit` | `.110000111100.` | `rxsplit` | `𝕊 → 𝕊 → (𝔏 𝕊)` |  |
+
+### Encodings and checksums (`lib/encode.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `binand` | `.110000111110.` | `binand` | `ℕ → ℕ → ℕ` |  |
+| `binor` | `.110000111111.` | `binor` | `ℕ → ℕ → ℕ` |  |
+| `binxor` | `.110001000000.` | `binxor` | `ℕ → ℕ → ℕ` |  |
+| `binshl` | `.110001000001.` | `binshl` | `ℕ → ℕ → ℕ` |  |
+| `binshr` | `.110001000010.` | `binshr` | `ℕ → ℕ → ℕ` |  |
+| `graycode` | `.110001000011.` | `graycode` | `ℕ → ℕ` |  |
+| `fromgray` | `.110001000100.` | `fromgray` | `ℕ → ℕ` |  |
+| `utf8bytes` | `.110001000110.` | `utf8bytes` | `𝕊 → (𝔏 ℕ)` |  |
+| `utf8string` | `.110001001101.` | `utf8string` | `(𝔏 ℕ) → (𝔏 𝕊)` |  |
+| `hexencode` | `.110001001111.` | `hexencode` | `(𝔏 ℕ) → 𝕊` |  |
+| `hexdecode` | `.110001010001.` | `hexdecode` | `𝕊 → (𝔏 (𝔏 ℕ))` |  |
+| `base64encode` | `.110001010100.` | `base64encode` | `(𝔏 ℕ) → 𝕊` |  |
+| `base64decode` | `.110001011001.` | `base64decode` | `𝕊 → (𝔏 (𝔏 ℕ))` |  |
+| `percentencode` | `.110001011100.` | `percentencode` | `𝕊 → 𝕊` |  |
+| `percentdecode` | `.110001011110.` | `percentdecode` | `𝕊 → (𝔏 𝕊)` |  |
+| `adler32` | `.110001100000.` | `adler32` | `(𝔏 ℕ) → ℕ` |  |
+| `crc32` | `.110001100111.` | `crc32` | `(𝔏 ℕ) → ℕ` |  |
+| `luhncheck` | `.110001101011.` | `luhncheck` | `𝕊 → 𝔹` |  |
+| `luhndigit` | `.110001101100.` | `luhndigit` | `𝕊 → ℕ` |  |
+| `numwords` | `.110001110011.` | `numwords` | `ℕ → 𝕊` |  |
+| `vigenere` | `.110001111011.` | `vigenere` | `𝕊 → 𝕊 → 𝕊` |  |
+| `unvigenere` | `.110001111100.` | `unvigenere` | `𝕊 → 𝕊 → 𝕊` |  |
+
+### Pseudo-random numbers as pure functions of an explicit state, low-discrepancy sequences, and hash functions (`lib/prng.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `minstd` | `.110001111101.` | `minstd` | `ℕ → ℕ` |  |
+| `lcgansi` | `.110001111110.` | `lcgansi` | `ℕ → ℕ` |  |
+| `lcgmmix` | `.110001111111.` | `lcgmmix` | `ℕ → ℕ` |  |
+| `xorshift32` | `.110010001000.` | `xorshift32` | `ℕ → ℕ` |  |
+| `xorshift64` | `.110010001001.` | `xorshift64` | `ℕ → ℕ` |  |
+| `prngstream` | `.110010001100.` | `prngstream` | `(ℕ → ℕ) → ℕ → ℕ → (𝔏 ℕ)` |  |
+| `prngbelow` | `.110010001110.` | `prngbelow` | `(ℕ → ℕ) → ℕ → ℕ → ℕ → (𝔏 ℕ)` |  |
+| `shuffle` | `.110010010001.` | `shuffle` | `(ℕ → ℕ) → ℕ → (𝔏 α) → (𝔏 α)` |  |
+| `sample` | `.110010010010.` | `sample` | `(ℕ → ℕ) → ℕ → ℕ → (𝔏 α) → (𝔏 α)` |  |
+| `choice` | `.110010010011.` | `choice` | `(ℕ → ℕ) → ℕ → (𝔏 α) → (𝔏 α)` |  |
+| `vandercorput` | `.110010010100.` | `vandercorput` | `ℕ → ℕ → ℚ` |  |
+| `halton` | `.110010010101.` | `halton` | `ℕ → (𝔓 ℚ ℚ)` |  |
+| `fnvhash32` | `.110010010110.` | `fnvhash32` | `(𝔏 ℕ) → ℕ` |  |
+| `fnvhash64` | `.110010010111.` | `fnvhash64` | `(𝔏 ℕ) → ℕ` |  |
+| `djbhash` | `.110010011000.` | `djbhash` | `(𝔏 ℕ) → ℕ` |  |
+
+### Enumerative combinatorics: triangles of numbers, lists of combinatorial objects, permutations as numbers (`lib/combin.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `pascalrow` | `.110010011110.` | `pascalrow` | `ℕ → (𝔏 ℕ)` |  |
+| `pascaltriangle` | `.110010100000.` | `pascaltriangle` | `ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `multinomial` | `.110010100001.` | `multinomial` | `(𝔏 ℕ) → ℕ` |  |
+| `multichoose` | `.110010100011.` | `multichoose` | `ℕ → ℕ → ℕ` |  |
+| `fallingfactorial` | `.110010100100.` | `fallingfactorial` | `ℕ → ℕ → ℕ` |  |
+| `risingfactorial` | `.110010100101.` | `risingfactorial` | `ℕ → ℕ → ℕ` |  |
+| `derangements` | `.110010100110.` | `derangements` | `ℕ → ℕ` |  |
+| `rencontres` | `.110010100111.` | `rencontres` | `ℕ → ℕ → ℕ` |  |
+| `eulerianrow` | `.110010101010.` | `eulerianrow` | `ℕ → (𝔏 ℕ)` |  |
+| `eulerian` | `.110010101011.` | `eulerian` | `ℕ → ℕ → ℕ` |  |
+| `narayana` | `.110010101100.` | `narayana` | `ℕ → ℕ → ℕ` |  |
+| `motzkin` | `.110010101101.` | `motzkin` | `ℕ → ℕ` |  |
+| `schroeder` | `.110010101110.` | `schroeder` | `ℕ → ℕ` |  |
+| `compositions` | `.110010101111.` | `compositions` | `ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `partitionlist` | `.110010110001.` | `partitionlist` | `ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `dyckpaths` | `.110010110011.` | `dyckpaths` | `ℕ → (𝔏 𝕊)` |  |
+| `lyndonwords` | `.110010110111.` | `lyndonwords` | `ℕ → ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `lehmer` | `.110010111000.` | `lehmer` | `(𝔏 ℕ) → (𝔏 ℕ)` |  |
+| `unlehmer` | `.110010111101.` | `unlehmer` | `(𝔏 ℕ) → (𝔏 ℕ)` |  |
+| `permrank` | `.110010111111.` | `permrank` | `(𝔏 ℕ) → ℕ` |  |
+| `permunrank` | `.110011000001.` | `permunrank` | `ℕ → ℕ → (𝔏 (𝔏 ℕ))` |  |
+| `nextperm` | `.110011000010.` | `nextperm` | `(𝔏 ℕ) → (𝔏 (𝔏 ℕ))` |  |
+| `inversions` | `.110011000011.` | `inversions` | `(𝔏 ℕ) → ℕ` |  |
+| `descents` | `.110011000100.` | `descents` | `(𝔏 ℕ) → ℕ` |  |
+| `permsign` | `.110011000101.` | `permsign` | `(𝔏 ℕ) → ℤ` |  |
+| `setpartitions` | `.110011001000.` | `setpartitions` | `(𝔏 α) → (𝔏 (𝔏 (𝔏 α)))` |  |
+
+### Formal names, the two bodies a declaration may have, and the raw codes (`lib/param.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `sym` | `.110011110111.` | `sym` | `𝕊 → Param` | the formal name a string spells; x in D := sym "x" declares the free parameter x |
+| `=param` | `.110011111000.` | `==` | `Param → Param → 𝔹` | two formal names are the same |
+| `unknown` | `.110011111001.` | `unknown` | `𝕊 → α` | a placeholder: demanding it ends the run with "x unknown" |
+
+### Definition sets (`lib/sets.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `setb` | `.110100001100.` | `setb` | `α → Ω → (Cls α)` | {x in D \| φ}: the elements x of D at which φ is true |
+| `enum` | `.110100001101.` | `enum` | `(𝔏 α) → (Cls α)` | {a, b, …}: the elements of the list |
+| `enumᴿ` | `.110100001110.` |  | `(𝔏 α) → (Cls α)` | the same over ℝ or ℝ[i], where the elements are compared by ≐ᴿ |
+| `∈ᶜ` | `.110100001111.` | `member` | `α → (Cls α) → Ω` | α is an element of S (a statement) |
+| `∪ᶜ` | `.110100010000.` | `union` | `(Cls α) → (Cls α) → (Cls α)` | union |
+| `∩ᶜ` | `.110100010001.` | `inter` | `(Cls α) → (Cls α) → (Cls α)` | intersection |
+| `∖ᶜ` | `.110100010010.` | `setminus` | `(Cls α) → (Cls α) → (Cls α)` | the elements of the first set that are not in the second |
+| `∁ᶜ` | `.110100010011.` | `compl` | `(Cls α) → (Cls α)` | the elements of the class that are not in the set |
+
+### Codes and the reference algorithms on them (`lib/code.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `nfᵏ` | `.110100110010.` |  | `𝔇 → 𝔇` | the code of a digit string: the leading zeros dropped |
+| `ndᵏ` | `.110100110011.` |  | `𝔹 → 𝔇 → 𝔇` | the code τδ (append the last digit δ) |
+| `sucᵏ` | `.110100110110.` |  | `𝔇 → 𝔇` | the shortlex successor: the binary increment |
+| `preᵏ` | `.110100110111.` |  | `𝔇 → 𝔇` | the shortlex predecessor of a code that is not 0 |
+| `cmpᵏ` | `.110100111000.` |  | `𝔇 → 𝔇 → 𝔒` | the shortlex comparison of two codes |
+| `lnᵏ` | `.110100111011.` |  | `(𝔏 α) → 𝔇` | the length of a list as a binary number |
+| `adᵏ` | `.110100111100.` |  | `𝔇 → 𝔇 → 𝔹 → 𝔇` | binary addition with a carry |
+| `sbᵏ` | `.110100111101.` |  | `𝔇 → 𝔇 → 𝔹 → 𝔇` | binary subtraction with a borrow, of a number that is not greater |
+| `dvᵏ` | `.110100111110.` |  | `𝔇 → 𝔇 → (𝔓 𝔇 𝔇)` | binary long division by η ≠ 0: (quotient, remainder) |
+| `blᵏ` | `.110101000100.` |  | `𝔇 → 𝔇` | the digits of pf(w), least significant first:  w, then β, then 0, then the ones |
+| `ibᵏ` | `.110101000101.` |  | `𝔇 → 𝔇` | a list without its last element |
+| `jnᵏ` | `.110101000110.` |  | `(𝔏 𝔇) → 𝔇` | the concatenation pf(w₁) … pf(wₙ), the code of the finite list; 0 for the empty list |
+| `unᵏ` | `.110101001011.` |  | `𝔇 → (𝔏 𝔹) → (𝔓 𝔹 (𝔏 𝔇))` | the leading ones, counted by κ; then the digits β, which give ℓ + 1 |
+| `ctᵏ` | `.110101001110.` |  | `𝔇 → (𝔏 𝔹)` | a list with as many elements as the binary number says, made as far as it is read |
+| `wdᵏ` | `.110101001101.` |  | `(𝔏 𝔹) → 𝔇 → (𝔓 𝔹 (𝔏 𝔇))` | the word of the length of κ: one digit, or a word that begins with 1 |
+| `psᵏ` | `.110101010001.` |  | `𝔇 → (𝔏 𝔇)` | the blocks of a concatenation, and the empty list for any other code (Pred_S) |
+| `⊞ᵏ` | `.110101111001.` |  | `𝔇 → 𝔇 → 𝔇` | serial addition (Theorem 4.4) |
+| `⊠ᵏ` | `.110101111100.` |  | `𝔇 → 𝔇 → 𝔇` | shift-and-add (Definition 4.6): the digits of the second operand are scanned |
+| `∗ᵏ` | `.110101111110.` |  | `𝔇 → 𝔇` | the conjugate: z̄ = z₀ + z̄′·(−1 − i), z′ the code without its last digit |
+| `𝒩ᵏ` | `.110101111111.` |  | `𝔇 → 𝔇` | the norm z·z̄ |
+| `ℜᵏ` | `.110110000000.` |  | `𝔇 → 𝔇` | the code of the real part (Theorem 4.11) |
+| `ebᵏ` | `.110110000111.` |  | `𝔹 → 𝔹 → 𝔇 → 𝔇` | the block (h, h, 0, l) in front of the blocks ρ of higher weight |
+| `tqᵏ` | `.110110001011.` |  | `𝔹 → 𝔹 → 𝔹 → 𝔹 → 𝔇 → 𝔇` | the two binary digits of the positive part (σ = ⊤) or of the negative part of r = d₀ − d₁ + 2d₃ |
+| `sgᵏ` | `.110110001100.` |  | `(𝔓 𝔒 𝔇) → 𝔇` | the code of an integer given by its sign and its absolute value in binary |
+| `utᵏ` | `.110110010000.` |  | `𝔇 → 𝔇` | the unit u for which u·z lies in the quadrant |
+| `code` | `.110010111011.` | `code` | `𝕊 → Code` | the code written by a string of the digits 1 and 0, most significant first (leading zeros are dropped) |
+| `code_text` | `.110110011000.` | `code_text` | `Code → 𝕊` | the digits of a code as text: the inverse of code |
+| `code_val` | `.110110011001.` | `code_val` | `Code → ℤ[i]` | the Gaussian integer of a code (Theorem 2.2): Σ dₖ (i − 1)ᵏ |
+| `code_of` | `.110110011010.` | `code_of` | `ℤ[i] → Code` | the code of a Gaussian integer: the inverse of val |
+| `code_pos` | `.110110011011.` | `code_pos` | `Code → ℕ` | the position of a code in the shortlex order (Proposition 2.3): Σ dₖ 2ᵏ |
+| `code_at` | `.110110011100.` | `code_at` | `ℕ → Code` | the code at a position: the inverse of pos |
+| `code_len` | `.110110011101.` | `code_len` | `Code → ℕ` | the number of digits of a code (the code 0 has one) |
+| `code_next` | `.110110011110.` | `code_next` | `Code → Code` | the next code in the shortlex order |
+| `code_cmp` | `.110110011111.` | `code_cmp` | `Code → Code → 𝔒` | the shortlex comparison of two codes |
+| `code_lt` | `.110110100000.` | `code_lt` | `Code → Code → 𝔹` | does the first code stand before the second one in the shortlex order? |
+| `code_eq` | `.110110100001.` | `code_eq` | `Code → Code → 𝔹` | are two codes the same string? |
+| `code_pair` | `.110110100010.` | `code_pair` | `Code → Code → Code` | the positional pair ⟨x, y⟩ (Definition 2.5): the digits of x at the even positions, those of y at the odd ones |
+| `code_fst` | `.110110100011.` | `code_fst` | `Code → Code` | the first component of a positional pair: the even positions |
+| `code_snd` | `.110110100100.` | `code_snd` | `Code → Code` | the second component of a positional pair: the odd positions |
+| `code_block` | `.110110100101.` | `code_block` | `Code → Code` | the self-delimiting block pf(w) = u(|w|) w of a code (Definition 2.8) |
+| `code_join` | `.110110100110.` | `code_join` | `(𝔏 Code) → Code` | the concatenation pf(w₁) … pf(wₙ) of blocks; 0 for the empty list |
+| `code_is_join` | `.110110100111.` | `code_is_join` | `Code → 𝔹` | is the code 0 or a concatenation of blocks? |
+| `code_split` | `.110110101000.` | `code_split` | `Code → (𝔏 Code)` | the words of a concatenation of blocks, and the empty list for any other code (Pred_S) |
+| `code_add` | `.110110101001.` | `code_add` | `Code → Code → Code` | the serial adder (Theorem 4.4): 15 carries |
+| `code_sub` | `.110110101010.` | `code_sub` | `Code → Code → Code` | the serial subtractor: 15 carries |
+| `code_neg` | `.110110101011.` | `code_neg` | `Code → Code` | serial negation: 5 carries |
+| `code_mul` | `.110110101100.` | `code_mul` | `Code → Code → Code` | shift-and-add (Definition 4.6) |
+| `code_conj` | `.110110101101.` | `code_conj` | `Code → Code` | the code of the conjugate (Theorem 4.7) |
+| `code_norm` | `.110110101110.` | `code_norm` | `Code → Code` | the code of the norm z·z̄ |
+| `code_re` | `.110110101111.` | `code_re` | `Code → Code` | the code of the real part, by the block machine of Theorem 4.11 |
+| `code_im` | `.110110110000.` | `code_im` | `Code → Code` | the code of the imaginary part, by the block machine |
+| `code_real` | `.110110110001.` | `code_real` | `Code → 𝔹` | does the code lie on the real axis?  (every block is 0000, 0001, 1100 or 1101: Theorem 4.9) |
+| `code_natural` | `.110110110010.` | `code_natural` | `Code → 𝔹` | is it the code of a natural number?  (real, and 0 or an odd number of blocks: Corollary 4.15) |
+| `code_sign` | `.110110110011.` | `code_sign` | `Code → 𝔒` | the sign of the real part, read from the blocks in one pass (Theorem 4.14) |
+| `code_quo` | `.110110110100.` | `code_quo` | `Code → Code → Code` | the quotient of the centred Euclidean division (Definition 4.16); quo(z, 0) = 0 |
+| `code_rem` | `.110110110101.` | `code_rem` | `Code → Code → Code` | the remainder: z = q·w + r with r/w in [−1/2, 1/2)²; rem(z, 0) = z |
+| `code_assoc` | `.110110110110.` | `code_assoc` | `Code → Code` | the associate in the quadrant Re > 0, Im ≥ 0 (0 for 0) |
+| `code_gcd` | `.110110110111.` | `code_gcd` | `Code → Code → Code` | the greatest common divisor in that quadrant, by Euclid's algorithm (Theorem 4.20) |
+| `code_egcd` | `.110110111000.` | `code_egcd` | `Code → Code → (𝔏 Code)` | [g, u, v] with u·z + v·w = g = gcd(z, w) |
+| `code_and` | `.110110111001.` | `code_and` | `Code → Code → Code` | the conjunction of the digits: the intersection of two sets of positions (Proposition 4.22) |
+| `code_or` | `.110110111010.` | `code_or` | `Code → Code → Code` | the disjunction of the digits: the union |
+| `code_xor` | `.110110111011.` | `code_xor` | `Code → Code → Code` | the exclusive or of the digits: the symmetric difference |
+| `code_minus` | `.110110111100.` | `code_minus` | `Code → Code → Code` | the digits of x and not y: the difference |
+| `code_pred_digit` | `.110110111101.` | `code_pred_digit` | `Code → (𝔏 Code)` | digit recursion: the code without its last digit (Proposition 5.5(a)) |
+| `code_pred_pair` | `.110110111110.` | `code_pred_pair` | `Code → (𝔏 Code)` | pair recursion: the two components of a code at a position ≥ 2 |
+| `code_pred_all` | `.110110111111.` | `code_pred_all` | `Code → (𝔏 Code)` | position recursion: every code of smaller position, in increasing order |
+| `code_pred_blocks` | `.110111000000.` | `code_pred_blocks` | `Code → (𝔏 Code)` | sparse-membership recursion: the words of a concatenation of blocks |
+| `code_pred_bits` | `.110111000001.` | `code_pred_bits` | `Code → (𝔏 Code)` | dense-membership recursion: the codes at the positions of the digits 1 |
+
+### Verdicts, guards and search guards (`lib/verdict.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `𝐔` | `.110111000101.` | `undetermined` | `Verdict` |  |
+| `vd` | `.110111000110.` | `vd` | `𝔹 → Verdict` | a Boolean is a decided verdict (the embedding of {𝐓, 𝐅}) |
+| `asⱽ` | `.110111000111.` |  | `Verdict → Verdict` | a truth value as a verdict (the checker writes it around the condition of a set) |
+| `¬ⱽ` | `.110111001000.` | `not (prefix)` | `Verdict → Verdict` |  |
+| `∧ⱽ` | `.110111001001.` | `and` | `Verdict → Verdict → Verdict` | Kleene's conjunction: the second operand is not asked when the first one is 𝐅 |
+| `∨ⱽ` | `.110111001010.` | `or` | `Verdict → Verdict → Verdict` |  |
+| `⇒ⱽ` | `.110111001011.` | `implies` | `Verdict → Verdict → Verdict` |  |
+| `⇔ⱽ` | `.110111001100.` | `iff` | `Verdict → Verdict → Verdict` |  |
+| `all_verdicts` | `.110111001101.` | `all_verdicts` | `(𝔏 Verdict) → Verdict` | the conjunction of a list of verdicts, its infimum in the truth order |
+| `any_verdicts` | `.110111001110.` | `any_verdicts` | `(𝔏 Verdict) → Verdict` | the disjunction of a list of verdicts, its supremum |
+| `verdict_true` | `.110111001111.` | `verdict_true` | `Verdict → 𝔹` | is the verdict true? |
+| `verdict_false` | `.110111010000.` | `verdict_false` | `Verdict → 𝔹` | is the verdict false? |
+| `verdict_decided` | `.110111010001.` | `verdict_decided` | `Verdict → 𝔹` | is the verdict true or false? |
+| `verdict_below` | `.110111010010.` | `verdict_below` | `Verdict → Verdict → 𝔹` | the information order: undetermined is below every verdict, a decided one only below itself |
+| `verdict_leq` | `.110111010011.` | `verdict_leq` | `Verdict → Verdict → 𝔹` | the truth order: false, undetermined, true |
+| `cdⱽ` | `.110111010100.` | `verdict_code` | `Verdict → 𝔇` |  |
+| `errᴷ` | `.110111010111.` |  | `𝕊 → α` | the failure; it ends the run with this reason |
+| `undefᴷ` | `.110111011000.` |  | `α` | the undefined value ⊥: no value, no failure |
+| `unsureᴷ` | `.110111011001.` |  | `α → α` | the value with the certified bit U |
+| `resetᴷ` | `.110111011010.` |  | `𝔇 → 𝔇` | the code with the bit T |
+| `assertᴷ` | `.110111011011.` |  | `𝔇 → 𝔇` | the code if its bit is T; a failure if the bit is U or there is no value |
+| `⋔ⱽ` | `.110111011100.` | `if` | `Verdict → α → α → α` | the conditional on a verdict: an undetermined condition chooses nothing (the rule (wrong) of docs/spec §10.1) |
+| `⋔Ω` | `.1000101110000.` | `if` | `Ω → α → α → α` | … on a statement about parameters: a term of the statement around it |
+| `≐ᴮ` | `.1000101110001.` | `==` | `𝔹 → 𝔹 → 𝔹` | the equality of truth values |
+| `≠ᴮ` | `.1000101110010.` | `/=` | `𝔹 → 𝔹 → 𝔹` |  |
+| `guard` | `.110111011110.` | `guard` | `(ℕ → α → Verdict) → ℕ → (Guard α)` | the guard of a monotone family of verdicts, with the budget it is asked at |
+| `guard_at` | `.110111011111.` | `guard_at` | `(Guard α) → ℕ → α → Verdict` | the verdict of a guard at a budget |
+| `guard_ask` | `.110111100000.` | `guard_ask` | `(Guard α) → α → Verdict` | the verdict of a guard at its stored budget |
+| `guard_budget` | `.110111100001.` | `guard_budget` | `(Guard α) → ℕ` | the stored budget |
+| `guard_within` | `.110111100010.` | `guard_within` | `(Guard α) → ℕ → (Guard α)` | the same guard with another stored budget |
+| `guard_strict` | `.110111100011.` | `guard_strict` | `(α → 𝔹) → (Guard α)` | a strict guard: true or false, at every budget |
+| `guard_open` | `.110111100100.` | `guard_open` | `(α → 𝔹) → (Guard α)` | an open guard: true, or undetermined |
+| `guard_refutable` | `.110111100101.` | `guard_refutable` | `(α → 𝔹) → (Guard α)` | a refutable guard: false when the test fails, else undetermined |
+| `guard_cases` | `.110111100110.` | `guard_cases` | `(𝔏 (𝔓 (α → 𝔹) 𝔹)) → Verdict → (Guard α)` | a case list (Definition 3.7): the verdict of the first pattern that holds, else the default false or undetermined |
+| `guard_and` | `.110111101000.` | `guard_and` | `(Guard α) → (Guard α) → (Guard α)` | the pointwise conjunction, asked at the greater of the two budgets |
+| `guard_or` | `.110111101001.` | `guard_or` | `(Guard α) → (Guard α) → (Guard α)` | the pointwise disjunction |
+| `guard_not` | `.110111101010.` | `guard_not` | `(Guard α) → (Guard α)` | the dual guard: strict stays strict, open and refutable are exchanged (Proposition 3.5) |
+| `no_modulus` | `.110111101100.` | `no_modulus` | `Modulus` | no bound is known (∞) |
+| `modulus` | `.110111101101.` | `modulus` | `ℕ → Modulus` | the members have positions at most this number |
+| `bdⱽ` | `.110111101110.` |  | `Modulus → 𝔇 → 𝔹` | is the modulus at most the budget β (binary)? |
+| `scⱽ` | `.110111110000.` |  | `(𝔇 → Verdict) → 𝔇 → 𝔇 → 𝔹 → Verdict` | κ the code to be tried, ω: were all verdicts so far 𝐅? |
+| `bnⱽ` | `.110111110010.` |  | `ℕ → 𝔇` | a natural number in binary |
+
+### Representation classes and their functors (`lib/class.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `cl` | `.101100001.` | `cl` | `𝕊 → (𝔇 → 𝔹) → (α → 𝔇) → (𝔇 → α) → (𝔇 → α → α → Verdict) → (𝔹 → α → 𝕊) → 𝔹 → Verdict → (𝔎 α)` |  |
+| `nmᴷ` | `.110111110110.` |  | `(𝔎 α) → 𝕊` | the name of the class in the human notation |
+| `rgᴷ` | `.110111110111.` |  | `(𝔎 α) → 𝔇 → 𝔹` | the representation set |
+| `eqᴷ` | `.110111111010.` |  | `(𝔎 α) → 𝔇 → α → α → Verdict` | the verdict equality at a budget |
+| `prᴷ` | `.110111111011.` |  | `(𝔎 α) → 𝔹 → α → 𝕊` | the printer: ⊤ the human notation, ⊥ the spec notation |
+| `juᴷ` | `.111000000000.` |  | `𝕊 → (𝔏 𝕊) → 𝕊` | the texts with a separator between them |
+| `dgᴷ` | `.111000000001.` |  | `𝔇 → 𝕊` | the digits of a code |
+| `lsᴷ` | `.111000000010.` |  | `𝔹 → (𝔏 𝕊) → 𝕊` | a list of spelled values |
+| `pnᴷ` | `.111000000011.` |  | `(ℚ[i] → 𝕊) → 𝔹 → ℚ[i] → 𝕊` | a number: decimal in the human notation, a numeral of base i − 1 or a quotient of two in the spec notation |
+| `numᴷ` | `.1000111011100.` |  | `ℚ[i] → ℚ[i]` | the number itself; a pair with the denominator 0 is none |
+| `esᴷ` | `.111000000100.` |  | `𝕮 → 𝕮 → 𝕊` | a character inside a literal with the quotation mark χ; a surrogate is written \u{D800} |
+| `hxᴷ` | `.111000000110.` |  | `𝔇 → 𝕊 → 𝕊` | a binary number in base sixteen |
+| `nqᴷ` | `.111000010001.` |  | `𝔇 → 𝔇 → 𝔇` | the code ⟨P, D⟩ of the quotient ξ/η, η ≠ 0 (Proposition 11.8) |
+| `chᴷ` | `.111000011100.` |  | `𝕮 → 𝔇` | the digit of a character, in binary; the empty character '' (the number B) has none, 0 |
+| `seᴷ′` | `.111000011111.` |  | `𝕊 → 𝔇 → 𝔇` | α·B + d(c), with α·B = (α·16 + α)·2¹⁶ |
+| `shᴷ` | `.111000100000.` |  | `𝔇 → 𝔇` | a binary number times 16 |
+| `paramᴷ` | `.111000100101.` |  | `(𝔎 Param)` | formal names: the codes of strings, printed as the identifier (Definition 13.1) |
+| `pairᴷ` | `.111000101000.` |  | `(𝔎 α) → (𝔎 β) → (𝔎 (𝔓 α β))` | C × D: the positional pair ⟨x, y⟩ |
+| `inl` | `.111000101010.` | `inl` | `α → (Sum α β)` | a value of the first class of a sum |
+| `inr` | `.111000101011.` | `inr` | `β → (Sum α β)` | a value of the second class of a sum |
+| `either` | `.111000101100.` | `either` | `(α → γ) → (β → γ) → (Sum α β) → γ` | take a value of a sum apart |
+| `sumᴷ` | `.111000101101.` |  | `(𝔎 α) → (𝔎 β) → (𝔎 (Sum α β))` | C + D: ⟨0, x⟩ or ⟨1, y⟩ |
+| `fnᴷ` | `.111000101110.` |  | `𝔹 → 𝕊 → 𝕊 → 𝕊` | a function applied to one spelled argument |
+| `listᴷ` | `.111000101111.` |  | `(𝔎 α) → (𝔎 (𝔏 α))` | finite sequences: the concatenation of the blocks of the elements |
+| `leᴷ` | `.111000110000.` |  | `(𝔎 α) → 𝔇 → (𝔏 α) → (𝔏 α) → Verdict` | different lengths are 𝐅; otherwise the conjunction over the places |
+| `⁇` | `.111000110010.` | `? (prefix)` | `(𝔎 α) → α → 𝟏` | ? e: the code of a value, its class forgotten; what the guards of its history certified is kept |
+| `⁉` | `.111000110011.` | `!? (prefix)` | `(𝔎 α) → α → 𝟏` | !? e: the same code with a certified bit of its own: the history is forgotten too |
+| `‼` | `.111000110100.` | `! (prefix)` | `(𝔎 α) → α → α` | ! e: the value itself if it is certified; a failure if it is not, or if there is none |
+| `castᴷ` | `.111000110101.` |  | `(𝔎 α) → 𝟏 → α` | a free value read through a class: its code is refused when it is not in the representation set |
+| `code_of_value` | `.111000110110.` | `code_of_value` | `(𝔎 α) → α → Code` | the code of a value, as a raw code |
+| `is_code_in` | `.111000110111.` | `is_code_in` | `(𝔎 α) → Code → α → 𝔹` | is the code in the representation set of the class of the second argument (whose value is not used)? |
+| `⩶` | `.111000111000.` | `!=` | `(𝔎 α) → α → α → 𝔹` | raw identity (!=): do two values have the same code?  (Definition 12.1) |
+| `≠ʳ` | `.111000111001.` | `/!=` | `(𝔎 α) → α → α → 𝔹` | the negation of raw identity (/!=) |
+| `≐ⱽ` | `.111000111010.` | `==` | `(𝔎 α) → α → α → Verdict` | the class-directed equality (==): the same code, or equal by the verdict equality of the class |
+| `≠ⱽ` | `.111000111011.` | `/=` | `(𝔎 α) → α → α → Verdict` | its negation (/=) |
+| `equal_within` | `.111000111100.` | `equal_within` | `(𝔎 α) → ℕ → α → α → Verdict` | the same at a budget |
+| `spell` | `.111000111101.` | `spell` | `(𝔎 α) → α → 𝕊` | a value as it is printed in the human notation |
+
+### Finite sets, hereditarily finite sets, definition sets, universal and naive sets, mappings (`lib/finset.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `inˢ` | `.111000111111.` |  | `𝔇 → (𝔏 𝔇) → (𝔏 𝔇)` | a code into a sorted list of codes |
+| `mgˢ` | `.111001000000.` |  | `(𝔏 𝔇) → (𝔏 𝔇) → (𝔏 𝔇)` | the merge of two sorted lists |
+| `soˢ` | `.111001000001.` |  | `(𝔏 𝔇) → (𝔏 𝔇)` | sorted, without repetition (merge sort) |
+| `siˢ` | `.111001000100.` |  | `(𝔇 → 𝔹) → (𝔏 𝔇) → (𝔏 𝔇)` | the codes that pass a test |
+| `meˢ` | `.111001000101.` |  | `𝔇 → (𝔏 𝔇) → 𝔹` | is the code in the sorted list? |
+| `isˢ` | `.111001000110.` |  | `(𝔇 → 𝔹) → (𝔏 𝔇) → 𝔹` | all codes pass the test and are strictly increasing |
+| `to_set` | `.111001000111.` | `to_set` | `(𝔎 α) → (𝔏 α) → (Set α)` | the finite set of the elements of a list |
+| `elements` | `.111001001000.` | `elements` | `(𝔎 α) → (Set α) → (𝔏 α)` | the elements of a finite set, in the order of the positions of their codes |
+| `cardinality` | `.111001001001.` | `cardinality` | `(Set α) → ℕ` | the number of elements of the code of a finite set |
+| `eqˢ` | `.111001001010.` |  | `(𝔎 α) → 𝔇 → (𝔏 𝔇) → (𝔏 𝔇) → Verdict` | equal sets: each element of the one has an equal one in the other (Definition 6.11 (4)) |
+| `mvˢ` | `.111001001100.` |  | `(𝔎 α) → 𝔇 → 𝔇 → (𝔏 𝔇) → Verdict` | membership (Definition 8.4): strict on a faithful class, else the disjunction of the equalities |
+| `∈ˢ` | `.111001001111.` | `member` | `(𝔎 α) → α → (Set α) → Verdict` | is it an element of the finite set? |
+| `⊆ˢ` | `.111001010000.` | `<=` | `(𝔎 α) → (Set α) → (Set α) → Verdict` | is the first set a subset of the second? |
+| `∪ˢ` | `.111001010001.` | `union` | `(Set α) → (Set α) → (Set α)` |  |
+| `∩ˢ` | `.111001010010.` | `inter` | `(𝔎 α) → (Set α) → (Set α) → (Set α)` |  |
+| `∖ˢ` | `.111001010011.` | `setminus` | `(𝔎 α) → (Set α) → (Set α) → (Set α)` |  |
+| `set_union` | `.111001010100.` | `set_union` | `(Set (Set α)) → (Set α)` | the union of a set of sets |
+| `set_image` | `.111001010101.` | `set_image` | `(𝔎 α) → (𝔎 β) → (α → β) → (Set α) → (Set β)` | the image of a finite set under a function (replacement) |
+| `set_filter` | `.111001010110.` | `set_filter` | `(𝔎 α) → (α → 𝔹) → (Set α) → (Set α)` | the elements that pass a test (separation) |
+| `set_product` | `.111001010111.` | `set_product` | `(Set α) → (Set β) → (Set (𝔓 α β))` | the set of the pairs |
+| `sbˢ` | `.111001011000.` |  | `(𝔏 𝔇) → (𝔏 (𝔏 𝔇))` | the sublists |
+| `set_power` | `.111001011001.` | `set_power` | `(Set α) → (Set (Set α))` | the set of all subsets |
+| `set_least` | `.111001011010.` | `set_least` | `(𝔎 α) → (Set α) → α` | the element whose code has the least position (Theorem 8.7): the choice of an element of a nonempty set |
+| `convˢ` | `.111001011011.` |  | `(𝔎 α) → (𝔎 β) → (Set α) → (Set β)` | the same set in a larger class (a registered embedding, element by element) |
+| `isH` | `.111001011101.` | `isH` | `𝔇 → 𝔹` | the representation set: blocks of such codes in increasing position; the blocks are shorter, so the recursion ends |
+| `hf_set` | `.111001100000.` | `hf_set` | `(𝔏 HF) → HF` | the set of the given sets; the empty set is hf_set([]) |
+| `hf_members` | `.111001100001.` | `hf_members` | `HF → (𝔏 HF)` | the elements of a set |
+| `hf_union` | `.111001100010.` | `hf_union` | `HF → HF` | the union of the elements of a set |
+| `hf_power` | `.111001100011.` | `hf_power` | `HF → HF` | the power set |
+| `hf_pair` | `.111001100100.` | `hf_pair` | `HF → HF → HF` | the ordered pair of set theory {{x}, {x, y}} |
+| `hf_rank` | `.111001100101.` | `hf_rank` | `HF → ℕ` | the rank: one more than the greatest rank of an element |
+| `hf_ordinal` | `.111001100110.` | `hf_ordinal` | `ℕ → HF` | the von Neumann numeral ν(n) = {ν(0), …, ν(n − 1)} (Example 8.2) |
+| `orˢ` | `.111001100111.` |  | `𝔇 → (𝔏 𝔇) → (𝔏 𝔇)` | the numerals ν(0), ν(1), … as long as there are fewer than ν of them; ν(k) is greater than those before it |
+| `hf_is_ordinal` | `.111001101000.` | `hf_is_ordinal` | `HF → 𝔹` | the infinite set ω: is it a von Neumann numeral?  (Theorem 8.8, infinity) |
+| `∈ᴴ` | `.111001101001.` | `member` | `HF → HF → 𝔹` |  |
+| `⊆ᴴ` | `.111001101010.` | `<=` | `HF → HF → 𝔹` |  |
+| `hf_of` | `.111001101011.` | `hf_of` | `(𝔎 α) → α → HF` | a finite set of finite sets … is a pure set with the same code; anything else is refused |
+| `bits_of` | `.111001101101.` | `bits_of` | `(Set ℕ) → Bits` | a set of natural numbers as one code, with one digit for each number up to the greatest |
+| `biᴮ` | `.111001101111.` |  | `ℕ → 𝔇` | 2ᵏ in binary |
+| `bits_set` | `.111001110001.` | `bits_set` | `Bits → (Set ℕ)` | the set of natural numbers of a dense code |
+| `bsᴮ` | `.111001110010.` |  | `𝔇 → 𝔇 → (𝔏 𝔇)` | the codes of the places of the digits 1, the first place being κ (binary) |
+| `built_setᴰ` | `.111001111100.` |  | `𝕊 → 𝕊 → (α → Verdict) → (Dset α)` | { x in C | φ } over a class of codes: the checker writes the binder, the text of φ and the function |
+| `setbᴰ` | `.1000101011111.` |  | `(𝔎 α) → 𝕊 → 𝕊 → (α → Verdict) → α → Ω → (Dset α)` | … with φ as a statement about a symbol too; the compiler writes solved_setᴰ for it |
+| `solved_setᴰ` | `.1000101100000.` |  | `(𝔎 α) → 𝕊 → 𝕊 → (α → Verdict) → (𝔓 𝔹 (𝔏 𝔇)) → (Dset α)` | the finite set of the solutions, when the statement is solved (Definition 13.8 (1)), else the guard |
+| `dset_of` | `.111001111101.` | `dset_of` | `𝕊 → (Guard α) → (Dset α)` | the definition set of a guard; the text says how it is printed |
+| `set_within` | `.111001111110.` | `set_within` | `(Dset α) → ℕ → (Dset α)` | the same set with another stored budget |
+| `set_modulus` | `.111001111111.` | `set_modulus` | `(Dset α) → ℕ → (Dset α)` | the same set with a modulus: its members have positions at most this number (an obligation of the author) |
+| `everyᴷ` | `.111010000000.` |  | `(Dset α)` | all elements of a class |
+| `∈ᴰ` | `.111010000001.` | `member` | `α → (Dset α) → Verdict` | the verdict of the guard at the stored budget |
+| `nbᴰ` | `.1000110000100.` |  | `(Dset α) → (Dset α) → 𝕊` | the name of one of them that the text of the other does not use for anything else, else a new one |
+| `qwᴰ` | `.1000110000000.` |  | `𝕮 → 𝕊 → (𝔓 𝕊 𝕊)` | the rest of a literal that θ opened, with its end, and what follows |
+| `euᴰ` | `.1000101100001.` |  | `(Dset α) → (Dset α) → (𝔏 (𝔏 (𝔓 𝔇 α)))` | the elements of a union and of an intersection, when they are known |
+| `fiᴰ` | `.1000101100100.` |  | `(Dset α) → (𝔏 (𝔓 𝔇 α)) → (𝔏 (𝔏 (𝔓 𝔇 α)))` | the elements that are in a set; not known when one of these verdicts is 𝐔 |
+| `∪ᴰ` | `.111010000100.` | `union` | `(Dset α) → (Dset α) → (Dset α)` |  |
+| `∩ᴰ` | `.111010000101.` | `inter` | `(Dset α) → (Dset α) → (Dset α)` |  |
+| `∖ᴰ` | `.111010000110.` | `setminus` | `(Dset α) → (Dset α) → (Dset α)` |  |
+| `∁ᴰ` | `.111010000111.` | `compl` | `(Dset α) → (Dset α)` |  |
+| `set_enum` | `.111010001000.` | `set_enum` | `(𝔎 α) → (Set α) → (Dset α)` | a finite set as a definition set: one case for each member, else false; its modulus is the greatest position |
+| `dset_finite` | `.1000101100101.` |  | `(𝔎 α) → (Dset α) → (Set α)` | the conversion of Proposition 8.5 (ii): the elements when they are known, else the scan up to the modulus |
+| `set_finite` | `.111010001001.` | `set_finite` | `(𝔎 α) → (Dset α) → (Set α)` | the finite set of a strict definition set with a modulus, by the scan of all codes up to it; else a failure |
+| `set_choose` | `.111010001011.` | `set_choose` | `(𝔎 α) → (Dset α) → α` | the member whose code has the least position up to the stored budget; undefined when none is found (Theorem 8.7) |
+| `∀ⱽ` | `.111010001101.` | `forall` | `(α → Verdict) → (𝔏 α) → Verdict` |  |
+| `∃ⱽ` | `.111010001110.` | `exists` | `(α → Verdict) → (𝔏 α) → Verdict` |  |
+| `∀ₛ` | `.111010001111.` | `forall` | `(𝔎 α) → (α → Verdict) → (Set α) → Verdict` |  |
+| `∃ₛ` | `.111010010000.` | `exists` | `(𝔎 α) → (α → Verdict) → (Set α) → Verdict` |  |
+| `∃ᵦ` | `.111010010001.` | `exists` | `(𝔎 α) → (α → Verdict) → (Dset α) → ℕ → Verdict` |  |
+| `∀ᵦ` | `.111010010011.` | `forall` | `(𝔎 α) → (α → Verdict) → (Dset α) → ℕ → Verdict` |  |
+| `∃ₘ` | `.111010010100.` | `exists` | `(𝔎 α) → (α → Verdict) → (Dset α) → Verdict` | without  within : up to the modulus of the set, or else to its stored budget |
+| `∀ₘ` | `.111010010101.` | `forall` | `(𝔎 α) → (α → Verdict) → (Dset α) → Verdict` |  |
+| `set_equal` | `.111010010110.` | `set_equal` | `(𝔎 α) → (Dset α) → (Dset α) → ℕ → Verdict` | the extensional equality of two definition sets at a budget (Definition 12.3) |
+| `set_includes` | `.111010011000.` | `set_includes` | `(𝔎 α) → (Dset α) → (Dset α) → ℕ → Verdict` | is the first definition set a subset of the second one, at a budget? |
+| `set_modulus_of` | `.111010010111.` | `set_modulus_of` | `(Dset α) → (Dset α) → (Dset α)` | all elements, with the greater of the two moduli when both have one |
+| `dsetᴷ` | `.111010011001.` |  | `(𝔎 α) → (𝔎 (Dset α))` | a naming class: its names are guards, printed as the set-builder; they have no code in this record (their code is the quoted program) |
+| `dmᴰ` | `.1000110001011.` |  | `(𝔎 α) → 𝕊 → Verdict → α → β → β` | the value β of a function at the argument ξ of its domain (Definition 9.4) |
+| `specᴷ` | `.1000110011010.` |  | `𝕊 → Verdict → α → α` | a specification (Definition 13.2 (a), (b)): the narrower domain has to be inside the declared one |
+| `dom_set` | `.1000110001100.` | `guarded` | `(𝔎 α) → 𝕊 → (Set α) → α → β → β` |  |
+| `dom_dset` | `.1000110001101.` | `guarded` | `(𝔎 α) → 𝕊 → (Dset α) → α → β → β` |  |
+| `label_set` | `.111010011011.` | `label`, `label_set` | `(𝔎 α) → 𝕊 → (Set α) → α → α` |  |
+| `label_dset` | `.111010011100.` | `label`, `label_dset` | `(𝔎 α) → 𝕊 → (Dset α) → α → α` |  |
+| `fun_check` | `.111010100010.` | `fun_check` | `(𝔎 α) → (𝔎 β) → (Set (𝔓 α β)) → Verdict` | the guard fun: equal first components have equal second components |
+| `eᵏᴷ` | `.111010100100.` |  | `(𝔎 α) → 𝔇 → 𝔇 → Verdict` | the class-directed equality of two codes |
+| `mapᴹ` | `.111010100101.` | `mapping` | `(𝔎 α) → (𝔎 β) → (𝔏 (𝔓 α β)) → (Map α β)` | {a |-> x, b |-> y}: the finite mapping of its maplets; two different values for one argument are refused |
+| `of_graph` | `.111010100110.` | `of_graph` | `(𝔎 α) → (𝔎 β) → (Set (𝔓 α β)) → (Map α β)` | a finite set of pairs as a mapping: refused if it is not single-valued |
+| `convᴹ` | `.111010100111.` |  | `(𝔎 α) → (𝔎 β) → (𝔎 γ) → (𝔎 δ) → (Map α β) → (Map γ δ)` | the same mapping between larger classes; its pair guard acts through the embeddings |
+| `graph_of` | `.111010101000.` | `graph_of` | `(Map α β) → (Set (𝔓 α β))` | the graph of a mapping |
+| `guard_map` | `.111010101001.` | `guard_map` | `(𝔎 α) → (𝔎 β) → (α → β → Verdict) → (Map α β) → (Map α β)` | a mapping with a pair guard (a dependent mapping): refused if a pair of its graph is refuted |
+| `apᴹ` | `.111010101010.` |  | `(𝔎 α) → (𝔎 β) → (Map α β) → α → β` | application (Definition 9.4): by code; undefined outside the domain, refused when the pair guard refutes the value |
+| `a₂ᴹ` | `.111010101011.` |  | `(𝔎 β) → (𝔇 → 𝔇 → Verdict) → 𝔇 → (𝔏 𝔇) → (𝔏 (𝔓 𝔇 Verdict)) → β` | the values in the graph; a refuted one is a failure, else the one of least position |
+| `map_domain` | `.111010101101.` | `map_domain` | `(Map α β) → (Set α)` | the set of the arguments that have a value |
+| `map_range` | `.111010101110.` | `map_range` | `(Map α β) → (Set β)` | the set of the values |
+| `map_compose` | `.111010101111.` | `map_compose` | `(𝔎 β) → (Map β γ) → (Map α β) → (Map α γ)` | the composition: first the second mapping |
+| `map_inverse` | `.111010110000.` | `map_inverse` | `(𝔎 α) → (𝔎 β) → (Map α β) → (Map β α)` | the inverse of an injective mapping; refused if it is not injective |
+| `is_injective` | `.111010110001.` | `is_injective` | `(𝔎 α) → (𝔎 β) → (Map α β) → Verdict` | do different arguments have different values? |
+| `is_total` | `.111010110010.` | `is_total` | `(𝔎 α) → (Map α β) → (Set α) → Verdict` | has every element of the finite set a value? |
+| `is_onto` | `.111010110011.` | `is_onto` | `(𝔎 β) → (Map α β) → (Set β) → Verdict` | is every element of the finite set a value? |
+| `map_tabulate` | `.111010110100.` | `map_tabulate` | `(𝔎 α) → (𝔎 β) → (α → β) → (Set α) → (Map α β)` | the graph of a function on a finite set (Definition 9.9) |
+| `relation_value` | `.1000110100110.` | `relation_value` | `(𝔎 α) → (𝔎 β) → (Dset (𝔓 α β)) → α → β` | the value of least position at an argument, by a search up to the stored budget; undefined when none is found (provisional) |
+| `relation_value_upto` | `.1000110101000.` | `relation_value_upto` | `(𝔎 α) → (𝔎 β) → (Dset (𝔓 α β)) → (α → ℕ) → α → β` | the same with a modulus: the values at x have positions at most μ(x), so that undefined is final (Proposition 9.8) |
+| `relation_admissible` | `.1000110101001.` | `relation_admissible` | `(𝔎 α) → (𝔎 β) → (Dset (𝔓 α β)) → (α → ℕ) → ℕ → Verdict` | is μ a modulus?  Refuted by a pair ⟨x, y⟩ with pos(y) > μ(x), else open unless the search is exhaustive |
+| `relation_is_function` | `.1000110101010.` | `relation_is_function` | `(𝔎 α) → (𝔎 β) → (Dset (𝔓 α β)) → ℕ → Verdict` | the guard fun on a named graph: refuted by two pairs with one argument and different values |
+| `tabulation` | `.1000110101011.` | `tabulation` | `(𝔎 α) → (𝔎 β) → (α → β) → (Dset α) → (Dset (𝔓 α β))` | the graph of a function on a definition set: one evaluation for each membership |
+| `functions_equal` | `.1000110101100.` | `functions_equal` | `(𝔎 α) → (𝔎 β) → (α → β) → (α → β) → ℕ → Verdict` | the equality of functions at a budget: refuted by an argument with different values (Definition 9.11) |
+| `⁇ᴹ` | `.111010110111.` | `? (prefix)` | `(Map α β) → (Map 𝟏 𝟏)` |  |
+| `⁉ᴹ` | `.111010111000.` | `!? (prefix)` | `(Map α β) → (Map 𝟏 𝟏)` |  |
+| `dynamic` | `.111010111010.` | `dynamic` | `(𝔎 α) → α → Any` | a value together with its class |
+| `wdˢ` | `.1000110011100.` |  | `𝕊 → (𝔏 𝕊)` | the names in the name of a class |
+| `lvᴬ` | `.1000110011011.` |  | `𝕊 → α → α` | the level rule (Proposition 8.10): the values of a level do not contain the set of all of them |
+| `universal_set` | `.111010111101.` | `universal_set` | `(Dset Any)` | the universal set of a level: every value with its class.  Its own level is one higher, so it is not one of its members |
+| `any_set` | `.1000110011110.` | `any_set` | `(𝔎 α) → (Dset α) → Sets` |  |
+| `cdᴰ` | `.1000110011111.` |  | `(𝔎 α) → (Dset α) → (Dset 𝔇)` | the set of the codes of the elements |
+| `any_finite` | `.1000110100011.` | `any_set` | `(𝔎 α) → (Set α) → Sets` |  |
+| `eqᴬˢ` | `.1000110100000.` |  | `𝔇 → Sets → Sets → Verdict` | the same class, and the extensional equality |
+| `≐ᴬ` | `.1000110100100.` | `==` | `Sets → Sets → Verdict` |  |
+| `≠ᴬ` | `.1000110100101.` | `/=` | `Sets → Sets → Verdict` |  |
+| `all_sets` | `.1000110100010.` | `all_sets` | `(Dset Sets)` | the set of all sets of a level; it is itself a set of the next level |
+| `naive` | `.111010111111.` | `naive` | `(𝔏 (Code → (Code → Code → Verdict) → Verdict)) → Naive` | a family of naive sets that refer to each other by their codes |
+| `lwᴺ` | `.1000110110010.` |  | `(Code → (Code → Code → Verdict) → Verdict) → Code → 𝔹` | the law of monotonicity at one code, with the oracles that give one answer everywhere: a decided answer may not change when 𝐔 becomes 𝐓 or 𝐅 |
+| `naive_code` | `.111011000000.` | `naive_code` | `ℕ → Code` | the code of the naive set with this index (from 0) in the family |
+| `naive_member` | `.111011000001.` | `naive_member` | `Naive → ℕ → Code → Code → Verdict` | mem(N, z, β): undetermined at the budget 0; false when N is not the code of a naive set |
+| `nlⱽ` | `.111011000011.` |  | `(𝔏 α) → 𝔇 → (𝔏 α)` | the list from the place ν (binary) on, empty when there is none |
+| `naive_is_code` | `.111011000100.` | `naive_is_code` | `Naive → Code → 𝔹` | is it the code of a naive set of the family? |
+| `naive_monotone` | `.111011000101.` | `naive_monotone` | `Naive → ℕ → Code → Code → Verdict` | the monotonicity law at one membership up to a budget: refuted when a decided verdict changes |
+| `untilⁿ` | `.111011000110.` |  | `ℕ → (𝔏 ℕ)` | the natural numbers below a number |
+| `verdict_of` | `.111011001000.` | `verdict_of` | `Ω → Verdict` | the verdict of a statement without free parameters: undetermined when no rule decides it |
+| `cmᶜ` | `.111011001001.` |  | `(Cls α) → α → Verdict` | membership in a set over a number class |
+| `dom_cls` | `.1000110001110.` | `guarded` | `(𝔎 α) → 𝕊 → (Cls α) → α → β → β` |  |
+| `dom_in` | `.1000110010001.` |  | `(𝔎 α) → 𝕊 → (α → Verdict) → (Cls α) → α → β → β` | … with the statement of the membership, as the checker writes it |
+| `label_cls` | `.111011001010.` | `label`, `label_cls` | `(𝔎 α) → 𝕊 → (Cls α) → α → α` |  |
+| `cls_finite` | `.111011001011.` | `cls_finite` | `(𝔎 α) → (Cls α) → (Set α)` | the finite set, when its elements are known; else a failure (Proposition 8.5 (ii)) |
+| `cls_dset` | `.111011001101.` | `cls_dset` | `(𝔎 α) → (Cls α) → (Dset α)` | the same set as a guard on the elements of the class |
+| `cls_enum` | `.111011001110.` | `cls_enum` | `(𝔎 α) → (Set α) → (Cls α)` | a finite set over a number class as a set term { a, b, … } (Proposition 8.5 (i)) |
+| `∃ᶜ` | `.111011001111.` | `exists` | `(𝔎 α) → (α → Verdict) → (Cls α) → Verdict` |  |
+| `∀ᶜ` | `.111011010000.` | `forall` | `(𝔎 α) → (α → Verdict) → (Cls α) → Verdict` |  |
+| `∃ᵝ` | `.111011010001.` | `exists` | `(𝔎 α) → (α → Verdict) → (Cls α) → ℕ → Verdict` |  |
+| `∀ᵝ` | `.111011010010.` | `forall` | `(𝔎 α) → (α → Verdict) → (Cls α) → ℕ → Verdict` |  |
+
+### Classes given by constructors, by a record, by a normal form; rings and fields on them; structures and their (`lib/struct.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `pfᴰ` | `.111011010011.` |  | `(𝔏 𝔇) → 𝔇` | a node: the concatenation of the blocks |
+| `fsᴰ` | `.111011010100.` |  | `(𝔏 𝔇) → 𝔇` | the first block, 0 when there is none |
+| `ntᴰ` | `.111011010101.` |  | `(𝔏 𝔇) → 𝔇 → 𝔇` | the block at a place (binary), 0 when there is none |
+| `lnᴰ` | `.111011010110.` |  | `(𝔏 α) → 𝔇` | the length in binary |
+| `orderingᴷ` | `.111011011000.` |  | `(𝔎 𝔒)` | the enumeration less | equal | greater |
+| `cdᴷ` | `.111011011001.` |  | `(𝔎 α) → (𝔎 (𝔗 α))` | the Cayley–Dickson family: a leaf (constructor 0) or two halves (constructor 1) |
+| `naᴷ` | `.111011011111.` |  | `𝔹 → 𝕊 → (𝔏 𝕊) → 𝕊` | a name applied to spelled arguments |
+| `sbᴷ` | `.1000110111010.` |  | `𝕮 → 𝕮` | a name x1 of the human notation is x₁ in the spec notation, where a digit belongs to a number |
+| `rnᴷ` | `.1000101100111.` |  | `𝕊 → (𝔎 α)` | the record of a literal that is read back: only the name of its class is in the code, so a class of the program shows its codes |
+| `quᴷ₅` | `.111011100011.` |  | `𝔹 → 𝔔 → 𝕊` | (the output of a statement is written by the host, which knows the names of the symbols; inside the text of another value its code stands between two marks, and the host puts the statement there) |
+| `clsᴷ` | `.111011100110.` |  | `(𝔎 α) → (𝔎 (Cls α))` | a set over a number class: its name is the code of the set term; the same name is the same set, else the equality is not decided here |
+| `indexᴷ` | `.111011100111.` |  | `ℕ` | the index of the approximation that is printed (--n); the host gives it |
+| `streamᴷ` | `.111011101000.` |  | `(𝔎 α) → (𝔎 (𝔖 α))` | a sequence that is given by a program: it is printed and coded by its element at the index --n; its equality is never decided here |
+| `lazy` | `.111011101010.` | `lazy` | `(𝔏 α) → (LList α)` | a finite list as a lazy list (the registered embedding) |
+| `lazy_stream` | `.111011101011.` | `lazy_stream` | `(𝔖 α) → (LList α)` | a stream as a lazy list |
+| `lazy_cons` | `.111011101100.` | `lazy_cons` | `α → (LList α) → (LList α)` | one more element in front |
+| `lazy_take` | `.111011101101.` | `lazy_take` | `ℕ → (LList α) → (𝔏 α)` | the first elements |
+| `force` | `.111011101110.` | `force` | `(LList α) → (𝔏 α)` | all elements, as a finite list: diverges for an infinite list |
+| `foce′` | `.111011101111.` |  | `(LList α) → ((𝔏 α) → (𝔏 α)) → (𝔏 α)` | no cell is given back before the end is reached |
+| `llᴷ` | `.111011110001.` |  | `(𝔎 α) → 𝔇 → 𝔇 → (LList α) → (LList α) → Verdict` | true when both end after equal elements, false at the first difference, undetermined at the budget |
+| `fdᴷ` | `.111011110010.` |  | `(𝔎 α) → (𝔎 𝟏)` | the record of a field, without its class |
+| `asᴰ` | `.111011110011.` |  | `α → β` | (for the reader) a value under the class that a declaration gives it |
+| `dataᴷ` | `.111011110101.` |  | `𝕊 → (𝔏 (𝔎 𝟏)) → (𝔏 (𝔓 𝕊 (𝔏 (𝔎 𝟏)))) → (𝔎 α)` | name, the fields that do not mention the class, the constructors with the records of their fields |
+| `ucᴰ` | `.111011111001.` |  | `(𝔏 α) → 𝔹` | is there exactly one constructor? |
+| `knᴰ` | `.111011111110.` |  | `ℕ → (𝔏 𝔇) → α` | a constructor of several: its tag and its fields |
+| `tgᴰ` | `.111011111111.` |  | `ℕ → 𝔇` | the tag pos⁻¹(i) |
+| `unᴰ` | `.111100000001.` |  | `𝔇 → 𝔇 → 𝔇` | a small number of base i − 1 in binary, by counting |
+| `roᴰ` | `.111100000010.` |  | `ℕ → (𝔏 𝔇) → α` | the only constructor of a class: its fields |
+| `isᴰ` | `.111100000011.` |  | `ℕ → α → 𝔹` | is it a value of this constructor? |
+| `pjᴰ` | `.111100000100.` |  | `(𝔎 β) → ℕ → ℕ → α → β` | the field at a place of a constructor; outside it the value of the code 0 (Proposition 14.7) |
+| `tree` | `.111100001000.` | `tree` | `(𝔎 α) → α → (𝔏 (Tree α)) → (Tree α)` | a rooted ordered tree: the label of the root and the list of its subtrees |
+| `tree_label` | `.111100001001.` | `tree_label` | `(𝔎 α) → (Tree α) → α` | the label of the root |
+| `tree_children` | `.111100001010.` | `tree_children` | `(𝔎 α) → (Tree α) → (𝔏 (Tree α))` | the subtrees below the root |
+| `tree_size` | `.111100001011.` | `tree_size` | `(𝔎 α) → (Tree α) → ℕ` | the number of nodes |
+| `rnᴰ` | `.111100001100.` |  | `𝕊 → 𝕊 → (𝔎 α) → (𝔎 β)` | the record under the name ν of the new class, whose constructor is to_κ |
+| `toᴰ` | `.111100001101.` |  | `𝕊 → (𝔎 α) → α → β` | a value of the old class in the new one, whose name is ν: refused when its code is not in the representation set |
+| `subclass` | `.111100001110.` | `subclass` | `(𝔎 α) → (α → 𝔹) → (𝔎 α)` | the elements that pass a test, with the codes of the class (Proposition 15.19) |
+| `quotient` | `.111100001111.` | `quotient` | `(𝔎 α) → (α → α) → (𝔎 α)` | the quotient by a normal form (Definition 14.11): the codes that are their own normal form; the encoder normalises |
+| `setoid` | `.111100010000.` | `setoid` | `(𝔎 α) → (α → α → Verdict) → (𝔎 α)` | the quotient by an equivalence without a normal form (Definition 14.15): a naming class with this equality |
+| `transport` | `.111100010001.` | `transport` | `(𝔎 α) → (Code → Code) → (Code → Code) → (Code → 𝔹) → (𝔎 α)` | the same values with other codes: ι, its inverse, and the new representation set |
+| `transport_on` | `.111100010010.` | `transport_on` | `(𝔎 α) → (Code → Code) → (Code → Code) → (Code → 𝔹) → Modulus → (𝔎 α)` | … with a modulus: all codes of the class have positions at most this |
+| `lwᴰ` | `.111100010011.` |  | `𝕊 → (𝔇 → 𝔹) → (𝔇 → 𝔇) → (𝔇 → 𝔇) → (𝔇 → 𝔹) → Modulus → Verdict` | the laws of Definition 7.6 on the codes up to the modulus, or on a sample of 64 |
+| `l₃ᴰ` | `.111100010101.` |  | `𝕊 → 𝔇 → 𝕊 → 𝕊 → 𝔹` | the laws at the code ζ, when nothing is said against them |
+| `l₄ᴰ` | `.1000110111011.` |  | `𝔹 → (𝔇 → 𝔹) → (𝔇 → 𝔇) → 𝔇 → 𝔇 → 𝕊 → 𝕊 → 𝕊 → 𝕊` | what is wrong with the image η of the code ζ, if ζ is in the set at all: it is outside the other set, or it does not come back |
+| `code_record` | `.111100010111.` | `code_record` | `(Code → 𝔹) → (𝔎 Code)` | a class of raw codes with this representation set |
+| `print_with` | `.111100011000.` | `print_with` | `(𝔎 α) → (α → 𝕊) → (𝔎 α)` | the same record with another printer |
+| `is_certified` | `.111100011001.` | `is_certified` | `(𝔎 α) → α → Verdict` | are the laws of the class of this value proved or checked on all its codes? |
+| `is_faithful` | `.111100011010.` | `is_faithful` | `(𝔎 α) → α → 𝔹` | has every value of the class of this value one code only? |
+| `scᴷ` | `.111100011100.` |  | `(𝔎 α) → 𝔇` | the code of a static parameter |
+| `snᴷ` | `.111100011101.` |  | `(𝔎 α) → ℕ` | its value as a number |
+| `rr` | `.10110001011.` | `rr` | `α → α → (α → α → α) → (α → α) → (α → α → α) → (α → (𝔏 α)) → Verdict → (𝕽 α)` |  |
+| `one_of` | `.111100100111.` | `one_of` | `ℚ[i] → 𝔹` |  |
+| `⊕ᴷ` | `.111100101100.` | `+` | `(𝔎 α) → (𝕽 α) → α → α → α` |  |
+| `⊟ᴷ` | `.111100101101.` | `-` | `(𝔎 α) → (𝕽 α) → α → α → α` |  |
+| `⊖ᴷ` | `.111100101110.` | `- (prefix)` | `(𝔎 α) → (𝕽 α) → α → α` |  |
+| `⊗ᴷ` | `.111100101111.` | `*` | `(𝔎 α) → (𝕽 α) → α → α → α` |  |
+| `÷ᴷ` | `.111100110000.` | `/` | `(𝔎 α) → (𝕽 α) → α → α → α` | x/0 = 0 as for the numbers; an element without an inverse is refused |
+| `↑ᴷ` | `.111100110010.` | `^` | `(𝔎 α) → (𝕽 α) → α → ℤ → α` | a power; a negative one takes the inverse first |
+| `pwᴿ` | `.111100110011.` |  | `(𝕽 α) → α → 𝔇 → α` | by the binary digits of the exponent, the lowest first |
+| `zeᴿ` | `.111100110001.` |  | `(𝔎 α) → (𝕽 α) → α → 𝔹` | is it zero?  (decided by the equality of the class) |
+| `of_int` | `.111100110100.` | `of_int` | `(𝔎 α) → (𝕽 α) → ℤ → α` | the integer n as an element of a ring, n times 1; the class of the result is the declared one |
+| `inverse_of` | `.111100110110.` | `inverse_of` | `(𝔎 α) → (𝕽 α) → α → (𝔏 α)` | the list of the inverse of an element of a ring, empty when it has none |
+| `is_field` | `.111100110111.` | `is_field` | `(𝔎 α) → (𝕽 α) → α → Verdict` | is the class of this value registered as a field? |
+| `mnᴷ` | `.111100111001.` |  | `(𝔎 α) → ℕ` | the modulus, at least 1 |
+| `mdᴷ` | `.111100111011.` |  | `(𝔎 α) → ℤ → ℕ` | the remainder, from 0 to n − 1 |
+| `zmod` | `.111100111100.` | `zmod` | `(𝔎 α) → ℤ → (Zmod α)` | the residue class of an integer; its modulus is that of the declared class |
+| `residue` | `.111100111101.` | `residue` | `(Zmod α) → ℕ` | the least natural number in a residue class |
+| `trᴾ` | `.111101000001.` |  | `(𝔎 α) → (𝕽 α) → (𝔏 α) → (𝕻 α)` | without the zeros at the end |
+| `polynomial` | `.111101000010.` | `polynomial` | `(𝔎 α) → (𝕽 α) → (𝔏 α) → (𝕻 α)` | the polynomial with these coefficients, lowest degree first |
+| `coefficients` | `.111101000011.` | `coefficients` | `(𝕻 α) → (𝔏 α)` | the coefficients of a polynomial, lowest degree first |
+| `poly_x` | `.111101000100.` | `poly_x` | `(𝔎 α) → (𝕽 α) → (𝕻 α)` | the indeterminate x; its class is the declared one |
+| `poly_const` | `.111101000101.` | `poly_const` | `(𝔎 α) → (𝕽 α) → α → (𝕻 α)` | a constant polynomial |
+| `poly_degree` | `.111101000110.` | `poly_degree` | `(𝕻 α) → ℤ` | the degree; −1 for the zero polynomial |
+| `poly_value` | `.111101000111.` | `poly_value` | `(𝔎 α) → (𝕽 α) → (𝕻 α) → α → α` | the value of a polynomial at an element of the ring |
+| `poly_divmod` | `.111101001011.` | `poly_divmod` | `(𝔎 α) → (𝕽 α) → (𝕻 α) → (𝕻 α) → (𝔓 (𝕻 α) (𝕻 α))` | quotient and remainder by a polynomial whose leading coefficient has an inverse; (0, p) for a division by 0 |
+| `subᴾ` | `.111101001101.` |  | `(𝔏 α) → (𝔏 α) → (𝔏 α)` | ξ from the place #η on: one entry for each step of the division after the first |
+| `dmᴾ` | `.111101001100.` |  | `(𝔎 α) → (𝕽 α) → (𝔏 α) → α → (𝔏 α) → (𝔏 α) → (𝔏 α) → (𝔓 (𝕻 α) (𝕻 α))` | on the reversed lists: one step for each entry of the counter σ |
+| `poly_quo` | `.111101001111.` | `poly_quo` | `(𝔎 α) → (𝕽 α) → (𝕻 α) → (𝕻 α) → (𝕻 α)` | the quotient |
+| `poly_rem` | `.111101010000.` | `poly_rem` | `(𝔎 α) → (𝕽 α) → (𝕻 α) → (𝕻 α) → (𝕻 α)` | the remainder |
+| `poly_monic` | `.111101010001.` | `poly_monic` | `(𝔎 α) → (𝕽 α) → (𝕻 α) → (𝕻 α)` | divided by the leading coefficient |
+| `poly_gcd` | `.111101010010.` | `poly_gcd` | `(𝔎 α) → (𝕽 α) → (𝕻 α) → (𝕻 α) → (𝕻 α)` | the monic greatest common divisor over a field; 0 for two zeros |
+| `poly_egcd` | `.111101010011.` | `poly_egcd` | `(𝔎 α) → (𝕽 α) → (𝕻 α) → (𝕻 α) → (𝔓 (𝕻 α) (𝕻 α))` | (g, s) with g a greatest common divisor of a and m and s·a = g modulo m |
+| `poly_derivative` | `.111101010101.` | `poly_derivative` | `(𝔎 α) → (𝕽 α) → (𝕻 α) → (𝕻 α)` | the formal derivative |
+| `msᴾ` | `.111101011000.` |  | `(𝔎 α) → (𝕽 α) → (𝔎 β) → (𝕻 α)` | the modulus from its static code |
+| `pmᴷ` | `.111101011001.` |  | `𝕊 → 𝕊 → (𝔎 α) → (𝕽 α) → (𝕻 α) → (𝔎 γ)` | (the record, for a name, the name of the constructor, and the modulus) |
+| `stᴾ` | `.111101011010.` |  | `(𝔏 α) → (𝔏 α) → 𝔹` | is the first list shorter? |
+| `polymod` | `.111101011110.` | `polymod` | `(𝔎 α) → (𝕽 α) → (𝔎 β) → (𝔏 α) → (PolyMod α β)` | the class of a polynomial modulo the modulus of the declared class |
+| `lift_polynomial` | `.111101011111.` | `lift_polynomial` | `(PolyMod α β) → (𝕻 α)` | the representative of least degree |
+| `gf_element` | `.111101100100.` | `gf_element` | `(𝔎 α) → (𝔎 β) → (𝔏 ℤ) → (GF α β)` | the element of a finite field with these coefficients, lowest degree first |
+| `gf_coefficients` | `.111101100101.` | `gf_coefficients` | `(GF α β) → (𝔏 ℕ)` | the coefficients of an element, lowest degree first |
+| `all_elements` | `.111101100110.` | `all_elements` | `(𝔎 α) → ℕ → (𝔏 α)` | the elements of a class whose codes have positions at most this number, in the order of the codes |
+| `rwᴹ` | `.111101101010.` |  | `ℕ → ℕ → (𝔏 α) → (𝔏 (𝔏 α))` | the rows |
+| `matrix` | `.111101101011.` | `matrix` | `(𝔎 α) → (𝔎 β) → (𝔎 γ) → (𝔏 (𝔏 γ)) → (Mat α β γ)` | the matrix with these rows; its size is that of the declared class |
+| `matrix_rows` | `.111101101100.` | `matrix_rows` | `(𝔎 α) → (𝔎 β) → (Mat α β γ) → (𝔏 (𝔏 γ))` | the rows of a matrix |
+| `matrix_transpose` | `.111101101101.` | `matrix_transpose` | `(𝔎 α) → (𝔎 β) → (Mat α β γ) → (Mat β α γ)` | the transposed matrix |
+| `matrix_product` | `.111101101110.` | `*`, `matrix_product` | `(𝔎 α) → (𝔎 β) → (𝔎 γ) → (𝕽 δ) → (Mat α β δ) → (Mat β γ δ) → (Mat α γ δ)` | the product of an m×n matrix and an n×k matrix |
+| `clᴹ` | `.111101110000.` |  | `ℕ → ℕ → (𝔏 α) → (𝔏 (𝔏 α))` | the columns; empty ones when there is no row |
+| `idᴹ` | `.111101110001.` |  | `(𝕽 α) → ℕ → (𝔏 α)` | the entries of the identity matrix |
+| `matᴿ` | `.111101110010.` |  | `(𝔎 α) → (𝔎 β) → (𝕽 β) → (𝕽 (Mat α α β))` | the square matrices are a ring; inverses are found by elimination when the entries are in a field |
+| `row_reduce` | `.111101110100.` | `row_reduce` | `(𝔎 α) → (𝕽 α) → ℕ → (𝔏 (𝔏 α)) → (𝔓 (𝔏 ℕ) (𝔏 (𝔏 α)))` |  |
+| `rdᴹ` | `.111101110101.` |  | `(𝔎 α) → (𝕽 α) → ℕ → ℕ → (𝔏 (𝔏 α)) → (𝔏 ℕ) → (𝔏 (𝔏 α)) → (𝔓 (𝔏 ℕ) (𝔏 (𝔏 α)))` | κ the column, π the pivots found, δ the rows done (last first) |
+| `fpᴹ` | `.111101110110.` |  | `(𝔎 α) → (𝕽 α) → ℕ → (𝔏 (𝔏 α)) → (𝔏 (𝔏 α)) → (𝔏 (𝔏 α))` | a row with a nonzero entry in the column, in front of the others; empty when there is none |
+
+### The standard classes of the mathematical domains (docs/spec §15, Axioms A28–A30): Fact, Qbar, Sub, Ideal, Dist, (`lib/domain.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `fin_dm` | `.111101111010.` |  | `(𝔏 (𝔓 ℤ[i] ℕ)) → 𝔹` | strictly increasing |
+| `factored` | `.111101111110.` | `factored` | `ℤ[i] → (𝔏 (𝔓 ℤ[i] ℕ)) → Fact` | the factorisation with this unit and these pairs (prime, exponent); refused unless it is the canonical one |
+| `factorisation` | `.111101111111.` | `factorisation` | `ℤ[i] → Fact` | the factorisation of a nonzero Gaussian integer |
+| `fact_unit` | `.111110000000.` | `fact_unit` | `Fact → ℤ[i]` | the unit of a factorisation |
+| `fact_primes` | `.111110000001.` | `fact_primes` | `Fact → (𝔏 (𝔓 ℤ[i] ℕ))` | the pairs (prime, exponent) of a factorisation |
+| `fact_value` | `.111110000010.` | `fact_value` | `Fact → ℤ[i]` | the number: the unit times the prime powers |
+| `fact_product` | `.111110000011.` | `fact_product` | `Fact → Fact → Fact` | the product of two factorisations, by adding exponents |
+| `rel_dm` | `.111110000111.` |  | `ℚ[i][x] → 𝔹` | are all coefficients real? |
+| `poly_factorisation` | `.1000110111101.` | `poly_factorisation` | `(𝕻 ℚ[i]) → (𝔓 ℚ[i] (𝔏 (𝔓 (𝕻 ℚ[i]) ℕ)))` | (Proposition 15.9) p = c·Π fᵏ as (c, [(f, k)]): the f are monic and irreducible over ℚ(i), by degree and then by their codes |
+| `mul_dm` | `.1000110111110.` |  | `ℚ[i][x] → ℚ[i][x] → ℕ` | how often the second divides the first |
+| `abo_dm` | `.111110001001.` |  | `ℚ[i] → ℚ` | |Re| + |Im|, at least the absolute value |
+| `rnd_dm` | `.111110001100.` |  | `ℕ → ℚ[i] → ℚ[i]` | rounded to a multiple of 1/n |
+| `rup_dm` | `.111110001101.` |  | `ℚ → ℚ` | a radius rounded up to 1/n, or to 0 |
+| `mt_dm` | `.111110001111.` |  | `(𝔓 ℚ[i] ℚ) → (𝔓 ℚ[i] ℚ) → 𝔹` | do two discs meet? |
+| `pw_dm` | `.111110010000.` |  | `(α → α → 𝔹) → (𝔏 α) → 𝔹` | does a relation hold for every two elements? |
+| `sx_dm` | `.111110010100.` |  | `(𝔏 (𝔓 ℚ ℚ)) → (𝔓 ℚ[i] ℚ) → (𝔏 (𝔓 ℚ ℚ))` | the isolated real roots that twice the real part of a point of the disc can be |
+| `or_dm` | `.111110010110.` |  | `ℚ[i][x] → ℕ → (𝔏 (𝔓 ℚ[i] ℚ))` | the discs of all roots in their order, at least at this precision |
+| `tb_dm` | `.111110011000.` |  | `ℚ[i][x] → (𝔖 (𝔏 (𝔓 ℚ[i] ℚ)))` | the discs of all roots at the precisions 8, 16, 32, … |
+| `algebraic` | `.111110011110.` | `algebraic` | `(𝔏 ℚ[i]) → ℕ → Qbar` | the k-th root, in the order of real and then imaginary part, of an irreducible polynomial over ℚ(i), its coefficients lowest degree first |
+| `algebraic_of` | `.111110011111.` | `algebraic_of` | `ℚ[i] → Qbar` | a Gaussian rational as an algebraic number, the root of x − a (the registered embedding) |
+| `minimal_polynomial` | `.111110100000.` | `minimal_polynomial` | `Qbar → (𝕻 ℚ[i])` | the monic irreducible polynomial over ℚ(i) of an algebraic number |
+| `rt_dm` | `.111110100001.` |  | `Qbar → 𝔹` | in ℚ(i) |
+| `dq_dm` | `.111110100011.` |  | `Qbar → (𝔖 (𝔓 ℚ[i] ℚ))` | smaller and smaller discs about the number |
+| `lc_dm` | `.111110100101.` |  | `(𝔏 (𝔓 ℚ[i][x] (𝔖 (𝔏 (𝔓 ℚ[i] ℚ))))) → (𝔖 (𝔏 (𝔓 ℚ[i] ℚ))) → Qbar` | the root of one of these irreducible polynomials that lies in the discs of a number |
+| `ks_dm` | `.111110100111.` |  | `(𝔏 (𝔏 ℚ[i])) → (𝔏 (𝔓 ℚ[i][x] (𝔖 (𝔏 (𝔓 ℚ[i] ℚ)))))` | the irreducible factors of a characteristic polynomial |
+| `algebraic_sum` | `.111110101000.` | `algebraic_sum` | `Qbar → Qbar → Qbar` | the sum |
+| `sh_dm` | `.111110101001.` |  | `Qbar → ℚ[i] → Qbar` | a translation keeps the order of the roots |
+| `algebraic_negative` | `.111110101010.` | `algebraic_negative` | `Qbar → Qbar` | the negative: the order of the roots is reversed |
+| `algebraic_product` | `.111110101100.` | `algebraic_product` | `Qbar → Qbar → Qbar` | the product |
+| `sc_dm` | `.111110101101.` |  | `Qbar → ℚ[i] → Qbar` | times a Gaussian rational |
+| `sm_dm` | `.111110101110.` |  | `ℚ[i][x] → ℚ[i] → ℚ[i][x]` | ζⁿ·m(x/ζ) |
+| `algebraic_conjugate` | `.111110101111.` | `algebraic_conjugate` | `Qbar → Qbar` | the complex conjugate |
+| `algebraic_inverse` | `.111110110000.` | `algebraic_inverse` | `Qbar → Qbar` | the inverse; 0 for 0 |
+| `qbarᴿ` | `.111110110001.` |  | `(𝕽 Qbar)` | the field of the algebraic numbers |
+| `algebraic_less` | `.111110110010.` | `algebraic_less` | `Qbar → Qbar → 𝔹` | the order by real part, then by imaginary part |
+| `ix_dm` | `.111110110011.` |  | `(𝔖 (𝔏 (𝔓 ℚ[i] ℚ))) → (𝔖 (𝔓 ℚ[i] ℚ)) → ℕ` | the place of a number among the roots of a square-free multiple of its polynomial |
+| `algebraic_roots` | `.111110110100.` | `algebraic_roots` | `(𝔏 ℚ[i]) → (𝔏 Qbar)` | all complex roots of a nonzero polynomial over ℚ(i), each as often as its multiplicity, in this order |
+| `algebraic_value` | `.111110110111.` | `algebraic_value` | `Qbar → ℝ[i]` | the number as a lazy complex number, element n within 2⁻ⁿ (the embedding into the Cauchy names) |
+| `spectrum` | `.111110111001.` | `spectrum` | `(𝔏 (𝔏 ℚ[i])) → (𝔏 Qbar)` | the eigenvalues of a square matrix over ℚ(i) with their multiplicities, in the canonical order |
+| `subspace` | `.111110111101.` | `subspace` | `(𝔎 α) → (𝔎 β) → (𝕽 β) → (𝔏 (𝔏 β)) → (Sub α β)` | the subspace of Cⁿ spanned by vectors; n and C are those of the declared class |
+| `subspace_basis` | `.111110111110.` | `subspace_basis` | `(Sub α β) → (𝔏 (𝔏 β))` | the reduced basis |
+| `subspace_dimension` | `.111110111111.` | `subspace_dimension` | `(Sub α β) → ℕ` | the dimension |
+| `subspace_sum` | `.111111000000.` | `subspace_sum` | `(𝔎 α) → (𝔎 β) → (𝕽 β) → (Sub α β) → (Sub α β) → (Sub α β)` | the sum of two subspaces |
+| `subspace_orthogonal` | `.111111000001.` | `subspace_orthogonal` | `(𝔎 α) → (𝔎 β) → (𝕽 β) → (Sub α β) → (Sub α β)` | the vectors v with Σ vⱼwⱼ = 0 for every w of the subspace |
+| `en_dm` | `.111111000010.` |  | `(𝕽 β) → (𝔏 ℕ) → (𝔏 (𝔏 β)) → ℕ → ℕ → β` | the entry in the column κ of the row whose pivot is in the column ω |
+| `subspace_intersection` | `.111111000011.` | `subspace_intersection` | `(𝔎 α) → (𝔎 β) → (𝕽 β) → (Sub α β) → (Sub α β) → (Sub α β)` | the intersection |
+| `subspace_contains` | `.111111000100.` | `subspace_contains` | `(𝔎 α) → (𝔎 β) → (𝕽 β) → (Sub α β) → (𝔏 β) → 𝔹` | is a vector in the subspace? |
+| `ideal` | `.111111001001.` | `ideal` | `(𝔎 α) → (𝔏 ℚ[i][𝐱]) → (Ideal α)` | the ideal generated by polynomials, each a list of terms (coefficient, exponents) |
+| `ideal_basis` | `.111111001010.` | `ideal_basis` | `(Ideal α) → (𝔏 ℚ[i][𝐱])` | the reduced Gröbner basis |
+| `ideal_has` | `.111111001011.` | `ideal_has` | `(𝔎 α) → (Ideal α) → ℚ[i][𝐱] → 𝔹` | is a polynomial in the ideal? |
+| `ideal_sum` | `.111111001100.` | `ideal_sum` | `(𝔎 α) → (Ideal α) → (Ideal α) → (Ideal α)` | the sum of two ideals |
+| `ideal_product` | `.111111001101.` | `ideal_product` | `(𝔎 α) → (Ideal α) → (Ideal α) → (Ideal α)` | the product of two ideals |
+| `outcomes` | `.111111010001.` | `outcomes` | `(𝔎 α) → (Dist α) → (𝔏 (𝔓 α ℚ))` | the pairs (outcome, probability) |
+| `distribution` | `.111111010010.` | `distribution` | `(𝔎 α) → (𝔏 (𝔓 α ℚ)) → (Dist α)` | the finite probability space with these weights; the weights of equal outcomes are added, weights 0 are dropped |
+| `uniform` | `.111111010100.` | `uniform` | `(𝔎 α) → (𝔏 α) → (Dist α)` | equal weights for the elements of a list |
+| `probability` | `.111111010101.` | `probability` | `(𝔎 α) → (Dist α) → (α → 𝔹) → ℚ` | the probability of an event |
+| `expectation` | `.111111010110.` | `expectation` | `(𝔎 α) → (Dist α) → (α → ℚ) → ℚ` | the mean of a function of the outcome |
+| `dist_image` | `.111111010111.` | `dist_image` | `(𝔎 α) → (𝔎 β) → (Dist α) → (α → β) → (Dist β)` | the distribution of a function of the outcome |
+| `dist_chain` | `.111111011000.` | `dist_chain` | `(𝔎 α) → (𝔎 β) → (Dist α) → (α → (Dist β)) → (Dist β)` | first an outcome of the first space, then one of the space that belongs to it |
+| `dist_product` | `.111111011001.` | `dist_product` | `(𝔎 α) → (𝔎 β) → (Dist α) → (Dist β) → (Dist (𝔓 α β))` | the product space of independent experiments |
+| `dist_given` | `.111111011010.` | `dist_given` | `(𝔎 α) → (Dist α) → (α → 𝔹) → (Dist α)` | the conditional distribution under an event of positive probability |
+| `dc_dm` | `.111111011111.` |  | `(𝔏 Ord) → 𝔹` | strictly decreasing |
+| `ort_dm` | `.111111100011.` |  | `(𝔓 Ord ℕ) → 𝕊` | one term in the human notation |
+| `ordinal` | `.111111100100.` | `ordinal` | `ℕ → Ord` | a natural number as an ordinal (the registered embedding) |
+| `ordinal_omega` | `.111111100101.` | `ordinal_omega` | `Ord` | ω, the first infinite ordinal |
+| `ordinal_omega_power` | `.111111100110.` | `ordinal_omega_power` | `Ord → Ord` | ω^β |
+| `ordinal_of` | `.111111100111.` | `ordinal_of` | `(𝔏 (𝔓 Ord ℕ)) → Ord` | the ordinal with these pairs (exponent, coefficient); refused unless the exponents decrease and the coefficients are positive |
+| `ordinal_terms` | `.111111101000.` | `ordinal_terms` | `Ord → (𝔏 (𝔓 Ord ℕ))` | the pairs (exponent, coefficient) of the Cantor normal form |
+| `ordinal_compare` | `.111111100000.` | `ordinal_compare` | `Ord → Ord → 𝔒` | less, equal or greater |
+| `ordinal_sum` | `.111111101001.` | `+`, `ordinal_sum` | `Ord → Ord → Ord` | the sum |
+| `ordinal_product` | `.111111101011.` | `*`, `ordinal_product` | `Ord → Ord → Ord` | the product |
+| `ordinal_power` | `.111111101100.` | `^`, `ordinal_power` | `Ord → ℕ → Ord` | the power with a natural exponent |
+| `hereditary_ordinal` | `.111111101101.` | `hereditary_ordinal` | `ℕ → ℕ → Ord` | the number n written in hereditary base b ≥ 2, with ω in the place of b |
+| `hv_dm` | `.111111101111.` |  | `ℕ → Ord → ℕ` | the value with a base in the place of ω |
+| `goodstein` | `.111111110000.` | `goodstein` | `ℕ → ℕ → (𝔏 ℕ)` | the first terms of the Goodstein sequence of a number; it stops at 0 (and always reaches it, which Peano arithmetic does not prove) |
+| `graph` | `.111111110111.` | `graph` | `(𝔎 α) → (Set α) → (Set (𝔓 α α)) → (Graph α)` | the directed graph with these vertices and edges |
+| `graph_vertices` | `.111111111000.` | `graph_vertices` | `(Graph α) → (Set α)` | the vertices |
+| `graph_edges` | `.111111111001.` | `graph_edges` | `(Graph α) → (Set (𝔓 α α))` | the edges |
+| `graph_levels` | `.111111111010.` | `graph_levels` | `(𝔎 α) → (Graph α) → α → (𝔏 (Set α))` | breadth-first search: the vertices at the distances 0, 1, 2, … from a vertex |
+| `gl_dm` | `.111111111011.` |  | `(𝔏 𝔇) → (𝔏 𝔇) → (𝔏 𝔇) → (𝔏 (𝔏 𝔇))` | ε the edges, σ the vertices seen, φ the last level |
+| `graph_distance` | `.111111111100.` | `graph_distance` | `(𝔎 α) → (Graph α) → α → α → (𝔏 ℕ)` | the length of a shortest path, as a list that is empty when there is no path |
+| `perm_group` | `.1000000000011.` | `perm_group` | `(𝔏 (𝔏 ℕ)) → PermGroup` | the group generated by permutations, each the list of the images of 0, 1, … |
+| `perm_group_generators` | `.1000000000100.` | `perm_group_generators` | `PermGroup → (𝔏 (𝔏 ℕ))` | the generators |
+| `chn_dm` | `.1000000000101.` |  | `ℕ → (𝔏 (𝔏 ℕ)) → ℕ → (𝔏 (𝔏 (𝔓 ℕ (𝔏 ℕ))))` | for each point the orbit under the stabiliser of the points before it, with a transversal |
+| `obt_dm` | `.1000000001000.` |  | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔓 ℕ (𝔏 ℕ))) → (𝔏 (𝔓 ℕ (𝔏 ℕ))) → (𝔏 (𝔓 ℕ (𝔏 ℕ)))` | σ the points found, φ those to be continued |
+| `tr_dm` | `.1000000000111.` |  | `(𝔏 (𝔓 ℕ (𝔏 ℕ))) → ℕ → (𝔏 ℕ)` | the element of the transversal that takes the first point to this one |
+| `sfl_dm` | `.1000000000110.` |  | `(𝔏 (𝔏 ℕ)) → (𝔏 (𝔏 ℕ))` | Sims' filter: at most one generator for each pair (point, image), with the same group |
+| `mvd_dm` | `.1000000001011.` |  | `(𝔏 ℕ) → ℕ → (𝔏 ℕ)` | the first point that is moved |
+| `perm_group_order` | `.1000000001101.` | `perm_group_order` | `PermGroup → ℕ` | the number of elements, without listing them |
+| `perm_group_has` | `.1000000001111.` | `perm_group_has` | `PermGroup → (𝔏 ℕ) → 𝔹` | is a permutation in the group? |
+| `word_problem` | `.1000000010001.` | `word_problem` | `(𝔏 (𝔏 ℤ)) → (𝔏 ℤ) → ℕ → Verdict` | is a word 1 in the group with these relators? |
+| `rot_dm` | `.1000000010011.` |  | `(𝔏 ℤ) → ℕ → (𝔏 (𝔏 ℤ))` | the cyclic shifts |
+| `fr_dm` | `.1000000010100.` |  | `(𝔏 ℤ) → (𝔏 ℤ) → (𝔏 ℤ)` | free reduction (σ the reduced part, last letter first) |
+| `wp_dm` | `.1000000010010.` |  | `(𝔏 (𝔏 ℤ)) → (𝔏 (𝔏 ℤ)) → (𝔏 (𝔏 ℤ)) → ℕ → Verdict` | φ the words to be continued, σ those done |
+| `wm_dm` | `.1000000010101.` |  | `(𝔏 (𝔏 ℤ)) → (𝔏 (𝔏 ℤ)) → (𝔏 (𝔏 ℤ))` | shorter words first |
+| `win_dm` | `.1000000010111.` |  | `(𝔏 (𝔏 ℤ)) → (𝔏 ℤ) → (𝔏 (𝔏 ℤ))` | a relator inserted at every place |
+| `limit_with` | `.1000000011000.` | `limit_with` | `(ℕ → ℝ) → (ℕ → ℕ) → ℝ` |  |
+
+### Algebraic structures, axiom systems, modelhood (docs/spec Definitions 14.18, 14.19, Axiom A27), certificates and (`lib/model.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `structure` | `.1000000011010.` | `structure` | `(𝔎 α) → (Set α) → (𝔏 (𝔓 𝕊 α)) → (𝔏 (𝔓 𝕊 (α → α))) → (𝔏 (𝔓 𝕊 (α → α → α))) → (Structure α)` | a structure on a finite set: its constants, its operations with one and with two arguments |
+| `tb_md` | `.1000110101110.` |  | `(𝔎 α) → (𝔏 α) → (α → β) → α → β` | the table of a function on the elements of a finite carrier: every value is computed at most once |
+| `tr_md` | `.1000110110000.` |  | `(𝔏 (𝔓 𝔇 α)) → (𝔓 (𝔏 α) γ)` | a tree by the digits of the codes: the value at the root, the branch of the digit 1, the branch of 0 |
+| `structure_within` | `.1000000011100.` | `structure_within` | `(𝔎 α) → (Dset α) → ℕ → (𝔏 (𝔓 𝕊 α)) → (𝔏 (𝔓 𝕊 (α → α))) → (𝔏 (𝔓 𝕊 (α → α → α))) → (Structure α)` | a structure on a definition set, whose elements are searched up to a budget |
+| `sc_md` | `.1000000011011.` |  | `(𝔎 α) → (Structure α) → (Structure α)` | the carrier contains the constants and is closed under the operations |
+| `with_relations` | `.1000000100010.` | `with_relations` | `(𝔎 α) → (Structure α) → (𝔏 (𝔓 𝕊 (α → α → Verdict))) → (Structure α)` | the same structure with relations under names |
+| `ring_structure` | `.1000000100011.` | `ring_structure` | `(𝔎 α) → (𝕽 α) → (Set α) → (Structure α)` | the operations of a ring class on a finite set of its elements: zero, one, neg, add, mul |
+| `zmod_elements` | `.1000000100100.` | `zmod_elements` | `(𝔎 α) → (Set (Zmod α))` | the elements of the declared class Zmod(n) |
+| `gf_elements` | `.1000000100101.` | `gf_elements` | `(𝔎 α) → (𝔎 β) → (Set (GF α β))` | the elements of the declared class GF(p, m) |
+| `tp_md` | `.1000000100110.` |  | `(𝔏 α) → (𝔏 β) → (𝔏 (𝔏 α))` | all tuples of elements of the first list, as long as the second |
+| `axiom_system` | `.1000000101000.` | `axiom_system` | `𝕊 → (𝔏 𝕊) → (𝔏 𝕊) → Axioms` | axioms in the notation of the theories (lib/theory.imo):  x * (y * z) = (x * y) * z,  forall x . exists y . x * y = e |
+| `extend_axioms` | `.1000000101001.` | `extend_axioms` | `𝕊 → Axioms → (𝔏 𝕊) → (𝔏 𝕊) → Axioms` | a system with more symbols and axioms |
+| `axiom_texts` | `.1000000101010.` | `axiom_texts` | `Axioms → (𝔏 𝕊)` | the texts of the axioms |
+| `monoid_axioms` | `.1000000101011.` | `monoid_axioms` | `Axioms` |  |
+| `group_axioms` | `.1000000101100.` | `group_axioms` | `Axioms` | op, e, inv |
+| `abelian_group_axioms` | `.1000000101101.` | `abelian_group_axioms` | `Axioms` |  |
+| `ring_axioms` | `.1000000101110.` | `ring_axioms` | `Axioms` | add, zero, neg, mul, one |
+| `commutative_ring_axioms` | `.1000000101111.` | `commutative_ring_axioms` | `Axioms` |  |
+| `field_axioms` | `.1000000110000.` | `field_axioms` | `Axioms` |  |
+| `order_axioms` | `.1000000110001.` | `order_axioms` | `Axioms` | a total order le |
+| `lattice_axioms` | `.1000000110010.` | `lattice_axioms` | `Axioms` | join, meet |
+| `lk_md` | `.1000000110101.` |  | `𝕊 → (𝔏 (𝔓 𝕊 α)) → (α → β) → β → β` | the value under a name, or a default |
+| `vr_md` | `.1000110101101.` |  | `ℕ → (𝔏 ℕ) → (𝔏 α) → α` | the value of a variable: its place among the bound ones is found once |
+| `al_md` | `.1000000111100.` |  | `(Structure α) → (α → Verdict) → Verdict` | for all elements of the carrier: T only when they are all known |
+| `fv_md` | `.1000000111110.` |  | `(𝔏 ℕ) → Term → (𝔏 ℕ)` | the free variables, given the bound ones |
+| `models` | `.1000001000001.` | `models` | `(𝔎 α) → (Structure α) → Axioms → Verdict` | is the structure a model of the axioms?  (T on a carrier that is known completely, F with a counterexample, else U) |
+| `models_as` | `.1000001000010.` | `models_as` | `(𝔎 α) → (Structure α) → Axioms → (𝔏 (𝔓 𝕊 𝕊)) → Verdict` | … with other names: the pairs (symbol of the axioms, symbol of the structure) |
+| `counterexamples` | `.1000001000011.` | `counterexamples` | `(𝔎 α) → (Structure α) → Axioms → (𝔏 (𝔓 𝕊 (𝔏 α)))` | the axioms that fail, once for each assignment that refutes them: the values of the variables in the order of their occurrence |
+| `certify_structure` | `.1000001000100.` | `certify_structure` | `(𝔎 α) → (Structure α) → Axioms → (Structure α)` | the structure with these laws: certified when they are checked on all elements, uncertified when they are not refuted; a counterexample is a failure |
+| `proof_system` | `.1000001000110.` | `proof_system` | `𝕊 → (α → Code → 𝔹) → (ProofSystem α)` |  |
+| `theorem` | `.1000001001000.` | `theorem` | `(𝔎 α) → (ProofSystem α) → α → Code → (Theorem α)` | a statement registered with its certificate: the checker runs, and a certificate that is rejected is a failure |
+| `theorem_statement` | `.1000001001010.` | `theorem_statement` | `(Theorem α) → α` | the statement of a registered theorem |
+| `trust_base` | `.1000001001011.` | `trust_base` | `(𝔏 (Theorem α)) → (𝔏 𝕊)` | the names of the proof systems on which a list of theorems rests |
+| `proved` | `.1000001001100.` | `proved` | `(𝔎 α) → (𝔏 (Theorem α)) → α → Verdict` | T when the statement is registered among these theorems, else U |
+
+### The decision core (docs/spec Definition 15.23, Proposition 15.24, Axiom A30), the statement quantifiers and the (`lib/decide.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `∀Ω` | `.110100101010.` |  | `α → Ω → Ω` | (∀Ω x φ): φ for every x of its domain; x is a symbol, which ∀Ω binds as setb does |
+| `truthⱽ` | `.1000001001101.` |  | `Ω → Verdict` | the verdict of a statement: true, false, or undetermined when it is neither (canonical coercion Ω → Verdict) |
+| `propⱽ` | `.1000100000010.` |  | `Verdict → Ω` | a decided verdict as a statement, true or false; an undetermined one has no statement (canonical coercion Verdict → Ω) |
+| `writtenⱽ` | `.1000111001101.` |  | `Verdict → 𝔔 → 𝔔` | the same with the code of the term that has this verdict: an undetermined one is the statement that is written there |
+| `decideⱽ` | `.1000100000011.` |  | `Verdict → 𝔹` | 𝔹 is the subclass {𝐓, 𝐅} of the verdicts: an undetermined verdict is not in it (canonical coercion Verdict → 𝔹) |
+| `refineᶜ` | `.1000100000100.` |  | `Ω → Verdict → Ω` | a statement without parameters, decided by its normal form, or else by the verdict of its evaluation |
+| `∀ᴸ` | `.1000100000101.` | `forall` | `(α → Ω) → (𝔏 α) → Ω` | a statement for every element of a list |
+| `∃ᴸ` | `.1000100000110.` | `exists` | `(α → Ω) → (𝔏 α) → Ω` | … for some element |
+| `ᶜ∀Ω` | `.1000001001110.` |  | `𝔇` | their codes in doc 1 |
+| `no_dc` | `.1000001010010.` |  | `𝔔 → 𝔔` | the negation of an opaque statement |
+| `op_dc` | `.1000001010011.` |  | `α → 𝔹` | is the literal opaque? |
+| `nl_dc` | `.1000001010100.` |  | `α → α` | the negation of a literal |
+| `eqp_dc` | `.1000001010101.` |  | `α → α → 𝔹` | the same polynomial |
+| `eql_dc` | `.1000001010110.` |  | `α → α → 𝔹` | the same literal |
+| `add_dc` | `.1000001011000.` |  | `(𝔏 α) → (𝔏 α) → (𝔏 α)` | the literals of both lists, each once |
+| `dnf_dc` | `.1000001011001.` |  | `((𝔏 α) → 𝔹) → α → (𝔏 (𝔏 α))` | the disjunctive normal form without the alternatives that ζ refutes |
+| `fml_dc` | `.1000001011010.` |  | `(𝔏 α) → α` | an alternative as a formula |
+| `cf_dc` | `.1000001011100.` |  | `(𝔏 ℕ) → α → ℚ[i]` | the coefficient of a monomial |
+| `el_dc` | `.1000001011110.` |  | `(𝔏 ℕ) → (𝔏 α) → (𝔏 α)` | eliminate a monomial from the rows |
+| `del_dc` | `.1000001100000.` |  | `(𝔏 α) → (𝔏 α) → (𝔏 α)` | the rows without the first one of the list ε |
+| `up_dc` | `.1000001011111.` |  | `(𝔏 ℕ) → (𝔏 α) → (𝔏 α) → (𝔏 α) → (𝔏 α)` | each upper bound with each lower bound |
+| `ok_dc` | `.1000001100001.` |  | `α → 𝔹` | does a row without a variable hold? |
+| `fs_dc` | `.1000001100010.` |  | `(𝔏 α) → 𝔹` | can all the rows hold together? |
+| `nr_dc` | `.1000001100011.` |  | `α → α` | a row with the first coefficient 1, or −1 for an inequality |
+| `rl_dc` | `.1000001100100.` |  | `(𝔏 𝔹) → α → 𝔹` | an atom about real numbers with real coefficients |
+| `bad_dc` | `.1000001100110.` |  | `ℕ → (𝔏 α) → (𝔏 α) → 𝔹` | the alternative cannot hold |
+| `lz_dc` | `.1000101101000.` |  | `(𝔏 α) → (𝔏 α) → 𝔹` | the equations ξ and the disequations η have no common solution, seen from the elimination of the monomials |
+| `clash_dc` | `.1000001100111.` |  | `(𝔏 α) → 𝔹` | an opaque statement and its negation |
+| `linear_dc` | `.1000001101001.` |  | `(𝔏 α) → (𝔏 α) → 𝔹` | all atoms are linear, over ℚ and ℝ |
+| `lits_dc` | `.1000001101010.` |  | `α → (𝔏 α)` | the literals of a formula |
+| `imp_dc` | `.1000001101100.` |  | `((𝔏 α) → 𝔹) → (𝔏 α) → (𝔏 α) → 𝔹` | the first alternative implies the second |
+| `sub_dc` | `.1000001101110.` |  | `(𝔏 α) → (𝔏 α) → 𝔹` | every literal of the second list is in the first: the first alternative implies the second |
+| `cons_dc` | `.1000001101111.` |  | `(𝔏 α) → (𝔏 α) → (𝔏 (𝔏 α))` | the consensus of two alternatives that clash in exactly one literal |
+| `pl_dc` | `.1000001110010.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → ℕ` | the place of the parameter of a literal in the order of the declarations |
+| `var_dc` | `.1000001110100.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔏 (𝔓 𝔇 ℚ[i]))` | the numeric free parameters of a statement |
+| `fm_dc` | `.1000001110101.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 (𝔏 α) α)` | (variable records, formula) |
+| `bl_dc` | `.1000001110111.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔹` | a parameter of the class 𝔹, or its negation |
+| `qe_dc` | `.110100110001.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔔` | the statement with its quantifiers eliminated, the inner ones first; one that is not decided stays |
+| `nt_dc` | `.1000001111101.` |  | `𝔹 → 𝔔 → 𝔔` | the negation when the flag is set |
+| `qx_dc` | `.1000001111000.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔹 → 𝔇 → 𝔔 → 𝔔` | ∃ κ. ξ, or ∀ κ. ξ = ¬ ∃ κ. ¬ ξ when β = ⊤ |
+| `qs_dc` | `.1000001111110.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → ℚ[i] → 𝔔 → 𝔔 → (𝔓 𝔹 𝔔)` | (⊤, ∃ κ. ψ without the quantifier), or (⊥, _); ψ is the normal form of ξ, and the domain is not empty |
+| `fa_dc` | `.1000100001010.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → ℚ[i] → (𝔏 α) → (𝔏 𝔔) → (𝔏 α) → (𝔓 𝔹 𝔔)` | ∃ κ of one alternative |
+| `sb_dc` | `.1000100001100.` |  | `𝔇 → 𝔔 → 𝔔 → 𝔔` | the statement at the value τ of κ |
+| `pu_dc` | `.1000100001111.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → 𝔔 → 𝔹` | κ is the only parameter |
+| `pe_dc` | `.1000100001011.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → ℚ[i] → (𝔏 α) → α → 𝔹` | the literal says κ = t, and t is in the domain of κ |
+| `sl_dc` | `.1000100010001.` |  | `ℕ → α → α` | the polynomial t of  c x_j − c t |
+| `pt_of_dc` | `.1000100001101.` |  | `(𝔏 𝔔) → ℕ → α → 𝔔` | … written as a term |
+| `td_dc` | `.1000100010000.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → ℚ[i] → (𝔏 α) → α → 𝔹` | is the value of a polynomial in the domain δ, whatever the values of its variables are? |
+| `cd_dc` | `.1000100010010.` |  | `ℚ[i] → ℚ[i] → 𝔹` | is the coefficient in the domain? |
+| `dl_dc` | `.1000100010011.` |  | `ℚ[i] → ℚ[i] → 𝔹` | is the domain η a part of the domain δ? |
+| `rg_dc` | `.1000100001110.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → ℚ[i] → 𝔔 → (𝔓 𝔹 (𝔏 𝔔))` | (⊤, the values of κ with the statement ξ in normal form), or (⊥, _) |
+| `bd_dc` | `.1000100010101.` |  | `𝔇 → 𝔔 → (𝔏 (𝔓 ℕ ℚ[i]))` | the bounds  a ⩽ κ  (0, a) and  κ ⩽ b  (1, b) of a conjunction; (2, _) for anything else |
+| `nu_dc` | `.1000100010110.` |  | `𝔔 → 𝔹` | a numeral? |
+| `domv_dc` | `.1000100010111.` |  | `𝔔 → ℚ[i]` | its value |
+| `iv_dc` | `.1000100010100.` |  | `ℚ[i] → (𝔏 (𝔓 ℕ ℚ[i])) → (𝔓 𝔹 (𝔏 𝔔))` | the integers between the bounds, when they are at most 1000 |
+| `ix_dc` | `.1000010000010.` |  | `𝔇 → (𝔏 α) → ℕ` | the place of the parameter κ among the variables |
+| `ti_dc` | `.1000110001010.` |  | `ℚ[i] → ℕ → ℕ → (𝔏 α) → (𝔏 α)` | an alternative without strict bounds for κ, and with 0 ⩽ κ over ℕ |
+| `sy_dc` | `.1000010000011.` |  | `𝔇 → 𝔔 → 𝔹` | does the symbol occur? |
+| `us_dc` | `.1000010000100.` |  | `ℕ → α → 𝔹` | does the variable j occur in the literal? |
+| `spl_dc` | `.1000010000001.` |  | `ℕ → (𝔏 α) → (𝔏 (𝔏 α))` | x ≠ t as x < t or x > t |
+| `fme_dc` | `.1000010000000.` |  | `ℕ → ℕ → (𝔏 α) → α` | ∃ x_j of an alternative, as a formula |
+| `oq_dc` | `.1000111001100.` |  | `(𝔏 α) → 𝔹` | only opaque literals, at least one |
+| `alternatives` | `.1000010000110.` | `alternatives` | `Ω → (𝔏 Ω)` | the alternatives of a statement: [] when it is false, [true] when it is valid |
+| `verdict_pair` | `.1000010001000.` | `verdict_pair` | `Ω → (𝔓 Verdict Verdict)` | (true at every instance?, true at some instance?), as far as it is known with the first instances, as many as --n says |
+| `verdict_pair_at` | `.1000010001001.` | `verdict_pair_at` | `Ω → ℕ → (𝔓 Verdict Verdict)` | … with this number of instances |
+| `pair_dc` | `.1000010001010.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 Verdict Verdict)` | the compiler writes (pair_dc ε⌜⌝) for verdict_pair and (pairn_dc ε⌜⌝) for verdict_pair_at |
+| `kn_dc` | `.1000100011011.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → (𝔏 (𝔓 𝔇 ℚ[i])) → 𝔔 → 𝔔 → 𝔔 → 𝔹` | true at some but not at all values, by the rules alone; χ: the labels of the parameters |
+| `is_dc` | `.1000100011101.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → ℕ → (𝔏 (𝔓 𝔇 (𝔓 𝔹 (𝔏 𝔔)))) → 𝔔 → (𝔓 Verdict Verdict)` | by the first ν instances, or by all of them when they are finitely many |
+| `pt_dc` | `.1000010001100.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔹` | finitely many points of ℝ or ℂ: x == a or x == b …, no a mentions a parameter |
+| `in_dc` | `.1000010001101.` |  | `𝔹 → (𝔏 𝔔) → (𝔓 Verdict Verdict)` | from the verdicts of the instances; κ: these are all instances |
+| `dg_dc` | `.1000010010000.` |  | `(𝔏 α) → (𝔏 β) → (𝔏 (𝔓 α β))` | all pairs of two lists, finite or not, by the sum of the places |
+| `vl_dc` | `.1000010001111.` |  | `ℚ[i] → (𝔏 𝔔)` | the values of a domain |
+| `roots_between` | `.1000010010110.` | `roots_between` | `(𝔏 ℚ) → ℚ → ℚ → ℕ` |  |
+
+### Statements about the values of every class (docs/spec Definitions 13.2, 13.3, 13.5, 13.8; Axiom A13 (b)). (`lib/ground.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `datum` | `.1000100100001.` | `datum` | `(𝔎 α) → ℤ[i] → α` | the value of a class with this code (in a statement: a literal) |
+| `known` | `.1000101101001.` | `known` | `α → β → β` | in a statement: a closed value that is no number and no literal (a function, a record, a set), with the term that names it |
+| `named` | `.1000110010011.` | `named` | `ℝ[i] → β → β` | in a statement: a real or complex number that is given only by a name, a stream, with the term that names it |
+| `native` | `.1000100100010.` | `native` | `α → β → β` | in the table of definitions: a definition with its evaluator |
+| `dn_gd` | `.1000100100100.` |  | `(𝔎 α) → ℚ[i] → 𝔔` | the literal with this code |
+| `dt_gd` | `.1000100100101.` |  | `(𝔎 α) → α → 𝔔` | a value as a literal |
+| `kd_gd` | `.1000110000110.` |  | `𝔔 → 𝔹` | a literal or a known value |
+| `kn_gd` | `.1000101101011.` |  | `α → 𝔔 → 𝔔` | a known value with the code of its term |
+| `hv_gd` | `.1000101011011.` |  | `𝔔 → 𝔹` | (datum R) or (known v): a head with a leaf that is no number |
+| `nv_gd` | `.1000110001111.` |  | `𝔔 → (𝔓 𝔹 α)` | (⊤, the name), for a named number |
+| `cq_gd` | `.1000110011000.` |  | `𝔔 → 𝔔 → 𝔔` | a statement ξ that comes from the variable κ: its named numbers are not those of the statement around it, so κ joins their terms |
+| `oc_gd` | `.1000110011001.` |  | `𝔇 → 𝔔 → 𝔹` | does the symbol κ occur? |
+| `lf_gd` | `.1000101011100.` |  | `𝔔 → 𝔹` | a literal or a known value |
+| `tb_gd` | `.1000101101100.` |  | `𝔹 → 𝔔` | a truth value |
+| `eqc_gd` | `.1000101101101.` |  | `(𝔎 α) → 𝔔 → 𝔔 → 𝔔 → 𝔔 → 𝔔` | equality in a class: of the codes, when the class is faithful; else the opaque statement (σ R ξ η) |
+| `en₂_gd` | `.1000101101110.` |  | `(𝔏 𝔔) → 𝔔` | the set {a, b, …} of these elements |
+| `es_gd` | `.1000101101111.` |  | `(𝔎 α) → (Set α) → 𝔔` | a finite set as a set term |
+| `ds_gd` | `.1000101111001.` |  | `(𝔎 α) → (Dset α) → 𝔔 → 𝔔` | a definition set as a set term: its elements when they are known, else η |
+| `pr_gd` | `.1000101110100.` |  | `(𝔎 α) → 𝔹 → ℚ[i] → 𝕊` | the text of a literal, for the host |
+| `dv_gd` | `.1000100100111.` |  | `𝔔 → ℚ[i]` | the number of a literal |
+| `lv_gd` | `.1000100101000.` |  | `𝔔 → α` | the value of a leaf |
+| `en_gd` | `.1000100101001.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → (𝔏 𝔔)` | the arguments of 𝔲, or [] for a symbol that is not a free parameter |
+| `isb_gd` | `.1000100101010.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔹` | a free parameter over a class that is not a number class? |
+| `rc_gd` | `.1000100100000.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → (𝔎 α)` | its record, and the number of the values (0: not known to be finite) |
+| `gu_gd` | `.1000100101100.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → (𝔏 𝔔)` | the set of its label, when it has one |
+| `nat_gd` | `.1000100101101.` |  | `(𝔏 ((𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 α))) → (α → (𝔓 𝔹 𝔔)) → β → 𝔔 → 𝔔` | the entry of a function with the definition η, or (𝔮ˢ ᶜnative) when it has none to unfold |
+| `ar_gd` | `.1000100101111.` |  | `(𝔏 ((𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 α))) → (α → (𝔓 𝔹 𝔔)) → β → (𝔏 (𝔓 𝔇 𝔔)) → (𝔏 𝔔) → (𝔓 𝔹 𝔔)` | one reader of ν for each argument |
+| `rw_gd` | `.1000110110011.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 Verdict)` | a verdict: that of a closed statement; undetermined when the statement is not decided |
+| `rs_gd` | `.1000110110100.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 Ω)` | a statement: its code |
+| `rf_gd` | `.1000110110101.` |  | `(α → (𝔓 𝔹 𝔔)) → ((𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 β)) → (𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 (α → β))` | a function: the writer of its argument, the reader of its value |
+| `fw_gd` | `.1000110110111.` |  | `(α → (𝔓 𝔹 𝔔)) → α → 𝔔` | a value as a term: a number or a literal, else a known value |
+| `wk_gd` | `.1000110111000.` |  | `α → (𝔓 𝔹 𝔔)` | the writer of a class whose values are neither numbers nor literals |
+| `rl_gd` | `.1000100110101.` |  | `((𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 α)) → (𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 (𝔏 α))` | a list, with the reader of its elements |
+| `rp_gd` | `.1000110111001.` |  | `((𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 α)) → ((𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 β)) → (𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔓 𝔹 (𝔓 α β))` | a pair |
+| `lst_gd` | `.1000101010111.` |  | `(𝔏 𝔇)` | the symbols of statements: the connectives and the relations |
+| `lkn_gd` | `.1000101011000.` |  | `(𝔏 𝔇)` | the symbols that have a value without an evaluator |
+| `ok_gd` | `.1000101010110.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔹` | has every symbol of a function's body a value?  (the symbol of a quantifier names its bound variable) |
+| `wn_gd` | `.1000100110110.` |  | `ℚ[i] → (𝔓 𝔹 𝔔)` | write a number |
+| `wb_gd` | `.1000100110111.` |  | `𝔹 → (𝔓 𝔹 𝔔)` | … a truth value |
+| `wv_gd` | `.1000100111000.` |  | `Verdict → (𝔓 𝔹 𝔔)` | … a verdict that is not undetermined |
+| `wd_gd` | `.1000100111001.` |  | `(𝔎 α) → α → (𝔓 𝔹 𝔔)` | … a value of a class of codes |
+| `wp_gd` | `.1000101011001.` |  | `(α → (𝔓 𝔹 𝔔)) → (β → (𝔓 𝔹 𝔔)) → (𝔓 α β) → (𝔓 𝔹 𝔔)` | … a pair |
+| `wl_gd` | `.1000100111011.` |  | `(α → (𝔓 𝔹 𝔔)) → (𝔏 α) → (𝔓 𝔹 𝔔)` | … a list |
+| `isn_gd` | `.1000011111011.` |  | `𝔔 → 𝔹` | an entry with an evaluator? |
+| `cr_gd` | `.1000101110111.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔔` | a relation between two closed terms, decided when it can be |
+| `op_gd` | `.1000101111000.` |  | `𝔇 → 𝔔 → 𝔔 → (𝔏 𝔔)` | the opposite of the relation κ of ξ and η: [it], or [] when κ is no relation of numbers |
+| `as_gd` | `.1000101011010.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔔 → 𝔔` | β, as a literal when α is one: the two sides of an equality have one class |
+| `at_gd` | `.1000111000010.` |  | `(𝔎 Verdict) → (𝔓 𝔹 Verdict) → 𝔔 → 𝔔` | a decided statement as a literal of the class Verdict |
+| `vk_gd` | `.1000111000001.` |  | `(𝔎 α) → 𝔹` | the record of the class Verdict? |
+| `vp_gd` | `.1000111000101.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔹` | a parameter over the class Verdict? |
+| `vt_gd` | `.1000111000110.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔇 → 𝔔` | this parameter is the verdict with the code ζ |
+| `vq_gd` | `.1000111000100.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔔 → (𝔔 → 𝔔) → 𝔔 → 𝔔` | ω of the statement α == β when it is about verdicts, else ξ |
+| `vc_gd` | `.1000111001001.` |  | `𝔇 → 𝔔 → 𝔔` | a statement is the verdict with the code ζ |
+| `vu_gd` | `.1000111001010.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔔 → 𝔔` | a parameter is the verdict of a statement |
+| `vl_gd` | `.1000111001000.` |  | `𝔔 → 𝔹` | a literal of the class Verdict? |
+| `vf_gd` | `.1000111000111.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔹` | a statement: a truth value, a connective, a relation, a quantifier, or a parameter over the truth values |
+| `hs_gd` | `.1000111001011.` |  | `𝔔 → 𝔹` | a symbol?  symᶜ answers ᶜ¬ for every other code |
+| `ec_gd` | `.1000101000011.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔇 → (𝔏 𝔔) → 𝔔` | a function at evaluated arguments |
+| `ei_gd` | `.1000100111110.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔏 𝔔) → 𝔔` | a conditional |
+| `nt_gd` | `.1000101000001.` |  | `𝔔 → 𝔔` | the connectives, computed when an operand is known |
+| `fi_gd` | `.1000101000110.` |  | `𝔔 → (𝔓 𝔹 (𝔓 𝔔 (𝔓 𝔔 𝔔)))` | the first conditional in a term: (⊤, (its condition, (the term with the one branch, with the other))) |
+| `gd_gd` | `.1000100011010.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔔` | both; most statements have neither an evaluator nor a conditional |
+| `mb_gd` | `.1000110000111.` |  | `(𝔎 α) → 𝔔 → (Set α) → 𝔔` | is a term an element of a known finite set: it is one of its elements |
+| `nu_gd` | `.1000110001000.` |  | `(𝔎 α) → 𝔹` | the record of a number class? |
+| `px_gd` | `.1000110000011.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔏 𝔔)` | an alternative with a condition x == a or x == b …: one alternative for each of these values |
+| `fx_gd` | `.1000101110110.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔹` | x == t with a parameter x and a closed t |
+| `el_gd` | `.1000100011111.` |  | `(𝔎 α) → (𝔏 𝔔)` | the values of a class as literals |
+| `nfe_gd` | `.1000100000001.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔔` | the normal form without the labels |
+| `dr_gd` | `.1000101001101.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → (𝔏 α) → (𝔏 α) → (𝔓 𝔹 𝔔)` | one alternative |
+| `sat_gd` | `.1000101001111.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔔 → 𝔹` | can ξ hold together with χ (as far as it is known)? |
+| `cj_gd` | `.1000101010001.` |  | `𝔔 → (𝔏 𝔔)` | the conjuncts |
+| `rx_gd` | `.1000101010000.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔏 𝔔) → (𝔏 𝔔) → (𝔏 𝔔)` | without the conjuncts that χ and the others imply |
+| `ka_gd` | `.1000111010010.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i])))` | of one condition |
+| `ix_gd` | `.1000111010101.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → (𝔏 ℤ)` | the place of a parameter; a variable that a quantifier binds stands in front of all of them |
+| `ck_gd` | `.1000111010000.` |  | `(𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i]))) → (𝔏 (𝔓 ℤ (𝔓 𝔹 ℚ[i]))) → 𝔒` | a key that ends comes last |
+| `sq_gd` | `.1000111011001.` |  | `ℚ → ℚ` | √θ, from below, within 2⁻³⁰ |
+
+### The level structure (docs/spec Definitions 5.7, 5.9, Theorem 5.8, Axiom A9) and the comparison of definition sets (`lib/level.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `program_zero` | `.1000010011000.` | `program_zero` | `Code` |  |
+| `program_succ` | `.1000010011001.` | `program_succ` | `Code` |  |
+| `program_argument` | `.1000010011010.` | `program_argument` | `Code` |  |
+| `program_first` | `.1000010011011.` | `program_first` | `Code` |  |
+| `program_second` | `.1000010011100.` | `program_second` | `Code` |  |
+| `program_case` | `.1000010011101.` | `program_case` | `Code` |  |
+| `program_less` | `.1000010011110.` | `program_less` | `Code` |  |
+| `program_cons` | `.1000010011111.` | `program_cons` | `Code` |  |
+| `program_length` | `.1000010100000.` | `program_length` | `Code` |  |
+| `program_nth` | `.1000010100001.` | `program_nth` | `Code` |  |
+| `program_pair` | `.1000010100010.` | `program_pair` | `Code → Code → Code` |  |
+| `program_compose` | `.1000010100011.` | `program_compose` | `Code → Code → Code` | first the second program, then the first |
+| `program_recursion` | `.1000010100100.` | `program_recursion` | `Code → Code` | course-of-values recursion on the positions |
+| `program_block_recursion` | `.1000010100101.` | `program_block_recursion` | `Code → Code` | … on the blocks of a code (the parts of a structured value) |
+| `program_universal` | `.1000010100110.` | `program_universal` | `ℕ → Code` | U_k as a program |
+| `is_program` | `.1000010100111.` | `is_program` | `ℕ → Code → 𝔹` | Prog_n: is the code a program of level n? |
+| `program_level` | `.1000010101001.` | `program_level` | `Code → ℕ` | the least level of a program; a failure when the code is not a program |
+| `universal` | `.1000010101011.` | `universal` | `ℕ → Code → Code → Code` | U_n(e, x): the value of the program e at x, and 0 when e is not a program of level n (Lv3) |
+| `ph_lv` | `.1000010101101.` |  | `𝔇 → 𝔇 → 𝔇` | φ_e: the program is read once |
+| `rc_lv` | `.1000010101110.` |  | `(𝔇 → 𝔇) → 𝔇 → 𝔇 → (𝔏 𝔇) → 𝔇` | the values at 0, 1, …, the last one first |
+| `diagonal` | `.1000010110000.` | `diagonal` | `ℕ → Code → Code` | succ(U_n(x, x)): of level n + 1, and no program of level n denotes it (Theorem 5.8) |
+| `⊆ᴰ` | `.1000010110001.` | `<=` | `(𝔎 α) → (Dset α) → (Dset α) → Verdict` | inclusion: every member of the first is a member of the second |
+| `≐ᴰ` | `.1000010110010.` | `==` | `(𝔎 α) → (Dset α) → (Dset α) → Verdict` | the same members |
+| `≠ᴰ` | `.1000010110011.` | `/=` | `(𝔎 α) → (Dset α) → (Dset α) → Verdict` |  |
+| `≐ᶜ` | `.110100101100.` | `==` | `(Cls α) → (Cls α) → Ω` |  |
+| `≠ᶜ` | `.110100101101.` | `/=` | `(Cls α) → (Cls α) → Ω` |  |
+| `⊆ᶜ` | `.110100101110.` | `<=` | `(Cls α) → (Cls α) → Ω` |  |
+| `ᶜ≐ᶜ` | `.1000001111001.` |  | `𝔇` | their codes in doc 1 |
+| `cs_lv` | `.1000001111100.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔇 → 𝔔 → 𝔔 → 𝔔 → 𝔔` | the comparison κ of the sets ξ and η, as a statement for every element; ψ is the comparison as it is written |
+
+### Axiomatic systems (`lib/system.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `relᴷ` | `.1000010111100.` |  | `(𝔎 α) → (𝔎 (Rel α))` | the values, the codes, the equality and the printer of C, under another nominal tag |
+| `relative` | `.1000010111101.` | `relative` | `α → (Rel α)` | a value as a result relative to the system in force |
+| `absolute` | `.1000010111110.` | `absolute` | `(Rel α) → α` | the explicit cast back: a claim about the numbers themselves, so its result is not certified |
+| `rewrite` | `.1000010111111.` | `rewrite` | `Ω → Ω → Rule` | the first statement may be replaced by the second, for all values of the parameters |
+| `rewrite_if` | `.1000011000000.` | `rewrite_if` | `Ω → Ω → Ω → Rule` | … when the first statement, the condition, comes out true |
+| `rewrite_equation` | `.1000011000001.` | `rewrite_equation` | `Ω → Rule` | an equation l == r as a rule for terms: l becomes r |
+| `axiom` | `.1000011000010.` | `axiom` | `Ω → Axiom` | a statement that the system asserts, for all values of its parameters |
+| `hook` | `.1000011000111.` | `hook` | `(Ω → Ω) → Hook` | a function that brings a statement nearer to its normal form; its author vouches for it |
+| `decision_hook` | `.1000011001000.` | `decision_hook` | `Hook` | the decision procedures (C1)–(C4) of Axiom A30 and the propositional normal form |
+| `package` | `.1000011001001.` | `package` | `𝕊 → (𝔏 𝕊) → (𝔏 𝕊) → (𝔏 𝕊) → (𝔏 Axiom) → (𝔏 Rule) → (𝔏 Hook) → Package` | name, requires, conflicts, signature, axioms, rules, hooks |
+| `rule_package` | `.1000011001010.` | `rule_package` | `𝕊 → (𝔏 Axiom) → (𝔏 Rule) → Package` | a package of axioms and rules only |
+| `core_package` | `.1000011001011.` | `core_package` | `Package` |  |
+| `package_name` | `.1000011001100.` | `package_name` | `Package → 𝕊` |  |
+| `grounded_system` | `.1000011010001.` | `grounded_system` | `𝕊 → (𝔏 Package) → System` | its closed axioms are evaluated once, here: a false one is a failure |
+| `formal_system` | `.1000011010100.` | `formal_system` | `𝕊 → (𝔏 Package) → FormalSystem` | a purely formal theory |
+| `default_system` | `.1000011010101.` | `default_system` | `System` | the system in force when a program installs none |
+| `packages` | `.1000011010110.` | `packages` | `System → (𝔏 Package)` |  |
+| `formal_packages` | `.1000011010111.` | `formal_packages` | `FormalSystem → (𝔏 Package)` |  |
+| `sup_sy` | `.1000011011000.` |  | `ℚ[i] → (𝔏 ℚ[i])` | the domains that contain a domain |
+| `in_sy` | `.1000011011001.` |  | `ℚ[i] → ℚ[i] → 𝔹` | is the first domain contained in the second? |
+| `nd_sy` | `.1000011011010.` |  | `ℚ[i] → ℚ[i]` | the least domain of a number |
+| `jo_sy` | `.1000011011100.` |  | `ℚ[i] → ℚ[i] → ℚ[i]` | the least domain that contains both |
+| `dm_sy` | `.1000011011101.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → ℚ[i]` | a domain that surely contains the values of a term: ℂ when nothing better is known |
+| `dv_sy` | `.1000011011110.` |  | `𝔇 → 𝔔 → 𝔹` | has the term a bound variable whose binder is outside it? |
+| `sb_sy` | `.1000011100001.` |  | `(𝔏 (𝔓 𝔇 𝔔)) → 𝔔 → 𝔔` | the values put in (they have no bound variable of the outside, so no index moves) |
+| `tfs_sy` | `.1000011100110.` |  | `𝔔 → 𝔔` | … everywhere |
+| `cq_sy` | `.1000011101000.` |  | `𝔔 → 𝔔 → 𝔒` | a fixed total order of the codes of statements |
+| `cn_or` | `.1000011101001.` | `cn_or` | `𝔒 → 𝔒 → 𝔒` |  |
+| `lo_sy` | `.1000011101110.` |  | `(𝔔 → 𝔔) → (𝔔 → 𝔔) → (𝔔 → (𝔏 𝔔)) → 𝔔 → 𝔔` | the ground hook, then the rules, as long as one applies; then the canonical form, and again if a rule applies to it |
+
+### Cauchy names (`lib/cauchy.imo`)
+
+| spec | bin | human | class | meaning |
+|:--:|:--|:--|:--|:--|
+| `far_cy` | `.1000011110011.` |  | `ℝ[i] → ℝ[i] → ℚ → ℕ → 𝔹` | |r(m) − s(m)| > κ · 2⁻ᵐ, on the squares |
+| `any_cy` | `.1000011110100.` |  | `(ℕ → 𝔹) → ℕ → 𝔹` | does it hold for some m ≤ β? |
+| `cauchy_modulus` | `.1000011110101.` | `cauchy_modulus` | `ℝ[i] → ℕ → Verdict` | the modulus guard: false when two of the elements up to β break it, else undetermined |
+| `cauchy_name` | `.1000011110110.` | `cauchy_name` | `ℝ[i] → ℕ → ℝ[i]` | a stream registered as a Cauchy name: a failure when the modulus guard is refuted, else the stream, uncertified |
+| `cauchy_equal` | `.1000011110111.` | `cauchy_equal` | `ℝ[i] → ℝ[i] → ℕ → Verdict` | F when |r(m) − s(m)| > 2¹⁻ᵐ for some m ≤ β: the numbers differ; else undetermined, never T |
+| `cauchy_less` | `.1000011111000.` | `cauchy_less` | `ℝ → ℝ → ℕ → Verdict` | T when s(m) − r(m) > 2¹⁻ᵐ for some m ≤ β: x < y; else undetermined |
+| `cauchy_at_most` | `.1000011111001.` | `cauchy_at_most` | `ℝ → ℝ → ℕ → Verdict` | F when y < x is seen, else undetermined |
+
 ### Internal helpers (trusted, not meant to be called directly)
 
 | spec | bin | human | class | meaning |
@@ -3553,11 +5049,10 @@ fields are values (a group is the sorted list of its permutations, `GF(pⁿ)` th
 | `↓ᶻ` | `.10101110.` |  | `ℚ[i] → 𝔇` | the Gaussian integer of an integral value |
 | `decⁿ` | `.101001110.` |  | `𝔇 → 𝕊 → 𝕊` | decimal digits of a natural (generated tables) |
 
-**Further helpers** (named in doc 1, described in the source files): `+ˡ` `+ᵈ` `=ᶻ` `BDD` `Bag` `Chclass` `Dict` `Env` `FSet` `Heap` `Poly` `Queue` `Sig` `Term` `Theory` `abel_gr` `abinv_gr` `absᶻ` `acm` `acnorm′` `acosF_cx` `acoshF_cx` `acoshX_cx` `acoshq_cx` `ad_fd` `ad_pl` `add_pl` `add_rg` `add_sv` `addb_sv` `addf_sv` `addrule` `adds_sv` `adm_pl` `adr_pl` `adv_nt` `adz_pl` `aff_sv` `agl_cx` `agmq_cx` `allreal_sv` `am` `andl_sv` `ap_gr` `applya` `applyac` `applyc` `applyexact` `applyn′` `applyrule′` `applyrule″` `apps` `apr_sv` `ap′_gr` `ar_rg` `args²` `args¹` `arl_rg` `asinhC_cx` `asinhF_cx` `asinhR_cx` `asinhX_cx` `asinhq_cx` `asl_cx` `asm_sv` `assoc_gr` `at2S_cx` `atF_sv` `atS_cx` `at_cx` `atan2R_cx` `atan2q_cx` `atanR_cx` `atanq_cx` `atom_sv` `atomindex` `atomᴾ` `atp_cx` `atpos_cx` `ats_sv` `atser_cx` `b32_nt` `back′` `bat_nt` `batoms` `bby_nt` `bdand` `bdiff` `bdimp` `bdnot` `bdor` `bdxor` `beq` `bern_cx` `berns_cx` `bevalc` `bevalt` `bfrompaths` `bfsn_gr` `bfsn′_gr` `bgen′_gr` `biS_cx` `bi_sv` `bits_nt` `bjS_cx` `bk_nt` `blc_sv` `blen_cx` `blf_sv` `blk_sv` `blz_cx` `bmk` `bo_fd` `boolatomsT` `boolpassT` `boolsyms` `bpaths` `bpv_gr` `bq_sv` `bre_sv` `brw_nt` `bsatisfiable` `bsc_nt` `bsetverdict` `bsgs_nt` `btq_cx` `buch_rg` `burn_gr` `bz_cx` `caesar′` `cands_gr` `canonT` `cat_sv` `cauchyᵖ` `cb_pl` `ccl_gr` `ccl′_gr` `cd_pl` `cells_sv` `cent_gr` `cf_fd` `cf_nt` `cfq_nt` `cfs_nt` `chadd` `chcd` `chci` `chcl` `chcn` `chco` `chcp` `chcs` `chcu` `chcx` `chdigits` `chiS_cx` `chkey` `choose′` `chtable` `chunks′` `chz_pl` `ciS_cx` `cj_fd` `cj_sv` `ckey` `cl_fd` `cl_gl` `clen_gr` `clen′_gr` `clo_sv` `clos_gr` `cm_fd` `cmb_pl` `cmd_pl` `cmp_nt` `cmp_pl` `cmp_sv` `cmpl_sv` `cmpo_gr` `cmpp_gr` `cmps_gr` `cmpu_gr` `cn_pl` `cn_sv` `cnd_fd` `cnt_sv` `cof_sv` `colr_gr` `combinations′` `comm_gr` `comp_gr` `compile` `compiledof` `compiledtable` `conjR_cx` `conj_gr` `conjevents` `constᴾ` `cop_rg` `corehook` `cosR_cx` `cosS_cx` `coshS_cx` `coshᴾ` `cos′_gr` `cp_la` `cp_pl` `cplx_sv` `cpr_pl` `cpxR_cx` `crf_pl` `crow_gr` `crs_nt` `cst_sv` `ctg_pl` `ctl_pl` `ctx_nt` `ctz_pl` `cvp_nt` `cyc_gr` `cyc_nt` `cycap_gr` `cycl_gr` `cycs_gr` `cycz_gr` `cyc′_gr` `cysub_gr` `cz_sv` `czr_sv` `czz_sv` `d^` `daS_cx` `dd_fd` `dd_la` `ddf_pl` `ddh_pl` `ddp_nt` `ddp_pl` `dd′_gr` `decᵈ` `dec⁸` `defaultnames` `degs_gr` `dep_sv` `der_pl` `dfb_sv` `dg_pl` `dgq_cx` `dgs_pl` `diag2_cx` `difR_cx` `diff_gr` `dih_gr` `disc` `divR_cx` `divu_gr` `dk_pl` `dkget` `dkgetd` `dks_pl` `dl_fd` `dlt` `dlz_nt` `dlz_pl` `dlz′_nt` `dmm_pl` `dn_cx` `dnr_cx` `domU_sv` `domaincons` `dpp_nt` `dprod_gr` `dq_pl` `dr_fd` `dr_nt` `dr_pl` `dred_nt` `dropj4_cx` `dropj_cx` `dropl_cx` `dropl_pl` `dropn4_cx` `dropn_cx` `dropu_gr` `dropz′` `drop′` `drw_nt` `drz_pl` `dsm_nt` `dstu_gr` `dv_fd` `dv_nt` `dv_pl` `dvd_rg` `dvdu_gr` `dvg_nt` `dvm_pl` `dvn_pl` `dvo_nt` `dvq_pl` `dvr_pl` `dvs_pl` `dvs′_pl` `dz⁰` `d²ˡ` `d×` `d⁺` `ech_sv` `ed_fd` `edf_pl` `edg_gr` `eds_pl` `edv_pl` `edz_pl` `eeq_cx` `efuel` `eg_fd` `eg_nt` `egg_nt` `egi_nt` `egm_pl` `egz_nt` `egz_pl` `ehooks` `eiS_cx` `einR_cx` `einS_cx` `ekind` `ekl_cx` `ekq_cx` `el2u_cx` `elemT` `elem′` `elim′` `elm_sv` `emq_cx` `enames` `encᴾ` `encᵃ` `encᵐ` `eord_gr` `epos_sv` `eprec` `eprops` `eqe_rg` `eql_gr` `eqo_gr` `eqs_gr` `eqterm_rg` `equ_gr` `equp_gr` `eqz_nt` `erfS_cx` `erules` `es_pl` `esig` `esym` `etok` `eul_cx` `eur_cx` `evQ′` `ev_pl` `evl_gr` `evs_sv` `evz_sv` `ev²` `ev¹` `evᵖ` `excess_cx` `expR_cx` `expS_cx` `exp_sv` `expd_sv` `expq_cx` `expqz_cx` `expᴾ` `fA_sv` `fAnd_sv` `fC_sv` `fO_sv` `fOr_sv` `fa_fd` `fa_sv` `fact′` `fb_sv` `fbp_nt` `fc_fd` `fc_sv` `fcl_sv` `fcq_nt` `fcr_nt` `fct_nt` `fdb_nt` `fi_la` `fi_nt` `fi_sv` `fin_sv` `findindex′` `first_sv` `firstjust` `fixΦ_sv` `fix′_gr` `fl_cx` `fl_sv` `flip_sv` `flo_sv` `fls_nt` `fmabs` `fmadd` `fmisbad` `fmloopb` `fmloopb′` `fmnormb` `fmpathok` `fmscale` `fmscaleb` `fmtight` `fmtight′` `fmvarsonly` `fnde_gr` `fnz_gr` `fo′` `fr_pl` `frc_nt` `frombdd` `fromfactor` `frommono` `frompoly` `fromroman′` `fromterm` `fs_pl` `fsf_pl` `fsm_pl` `fst_rg` `fuel` `fwd′` `fxc_pl` `fxm_pl` `fxq_pl` `fy_nt` `gamS_cx` `gb_rg` `gc_fd` `gcd_pl` `gcdᶻ′` `gcmp_nt` `gcp_pl` `gdv_pl` `gen_gr` `gent_nt` `gen′_gr` `geu_gr` `gf_sv` `gfa_nt` `gfdeg_fd` `ggcdᶻ` `ggen_gr` `ggen′_gr` `gi_pl` `gl_sv` `gminv_nt` `gmq_cx` `gp3_nt` `gpe_nt` `gpi_nt` `gpm_nt` `gpq_pl` `gpr_pl` `gps_nt` `gpw_pl` `grp_gr` `grp_sv` `grp′_gr` `gz_pl` `gzi_pl` `hasO_sv` `hasop_sv` `hasprop` `hb_cx` `heads′` `hfx_pl` `hl_pl` `hla_pl` `hlf_nt` `hlp_cx` `hm_gr` `hmerge` `hmk` `hp_fd` `hpr_nt` `hrank` `hs_pl` `hsum_cx` `hsum_nt` `hv_pl` `iand` `iapply` `iapplyimp` `idchar` `idecide` `idstart` `idx_la` `idx_sv` `idx′_gr` `idz_sv` `ieccoef` `ieg_pl` `ig_pl` `igp_nt` `iimp` `iinvl` `ileft` `imR_cx` `in_fd` `ing2_gr` `ing_gr` `inl_gr` `inon` `inorm` `inp_gr` `ins_gr` `ins_rg` `ins_sv` `insk_sv` `insl_rg` `insp_sv` `insr_sv` `insᴾ` `insᵐ` `ins′` `intatoms` `intpass` `invR_cx` `inv_gr` `inv_pl` `invs_gr` `ior` `iotau_gr` `iotau′_gr` `ip_pl` `ipr_pl` `iprove` `iprove′` `ipw_nt` `irc_sv` `irt_nt` `irt′_nt` `irun_sv` `isC_sv` `isU_sv` `isaff_sv` `isc_sv` `isd_pl` `isg_gl` `isg_nt` `isimp` `isint_cx` `islat` `islower′` `isneg_cx` `isneg_sv` `iso_gr` `iso_pl` `isol_pl` `isopchar` `ispr_nt` `ispunc` `isreal_cx` `issq_nt` `it_pl` `ivl_cx` `jac_nt` `jn_cx` `jn_nt` `kdec_nt` `kenc_nt` `kindnum` `kle_sv` `kmerge_gr` `kmul_nt` `knrm_nt` `ko_sv` `kone_nt` `kpw_nt` `kpw′_nt` `ksort_gr` `lAdd_sv` `lCnj_sv` `lDiv_sv` `lEmb_sv` `lEq_sv` `lGe_sv` `lGt_sv` `lIm_sv` `lLe_sv` `lLt_sv` `lMul_sv` `lNe_sv` `lNeg_sv` `lNoUnf_sv` `lPow_sv` `lRe_sv` `lSplit_sv` `lSqrt_sv` `lSub_sv` `lastrun_sv` `lb_cx` `lbk_cx` `lbq_cx` `lcl_nt` `lcmu_gr` `lcmu′_gr` `lcn_nt` `lco_sv` `lcode_sv` `ldv_sv` `le_cx` `lens_gr` `lenu_gr` `leq_cx` `levfold′` `lev′` `lex_rg` `lex_sv` `lfa_sv` `lfb_sv` `lg2_cx` `lg2d_cx` `lg2u_cx` `lg_fd` `lgl_cx` `lgq_cx` `lgs_cx` `lgw_cx` `lgz_cx` `lhs_sv` `liS_cx` `lin_pl` `lku_sv` `ll_sv` `lmul_cx` `ln2_cx` `ln2a_cx` `logR_cx` `logS_cx` `logcR_cx` `logpos_cx` `logq_cx` `look` `lpS_cx` `lpe_nt` `lsp_nt` `lst_nt` `lt_cx` `lt_nt` `ltc_pl` `lub_la` `lud_la` `luf_la` `lug_la` `lun_la` `lup_la` `lv_pl` `lwS_cx` `lwdom_cx` `lwl_cx` `lwn_cx` `lwq_cx` `m35_nt` `m3_nt` `mag_cx` `magp_cx` `maxu_gr` `mb_pl` `mcmp_rg` `mctx_nt` `md_fd` `mdeg` `mdp_pl` `mdv_rg` `mem_gr` `mem_sv` `meq` `meq_la` `mexp_la` `mfac_pl` `mflat_la` `mid′` `minim_rg` `minv_nt` `mir_sv` `mk_cx` `mkhooks` `mkq_cx` `mktheory` `ml_fd` `mlex` `mlm_pl` `mlr_pl` `mlt_nt` `mlz_pl` `mm_pl` `mn_nt` `mnc_fd` `mnm_pl` `mo_fd` `mod_nt` `mon_pl` `mon_rg` `mono_rg` `mono_sv` `mp_fd` `mp_la` `mpadd_sv` `mpc_sv` `mpconst_sv` `mpl_pl` `mpmap_sv` `mpmul_sv` `mpneg_sv` `mpow_la` `mppow_sv` `mpscale_sv` `mpv_sv` `mpw_nt` `mr_nt` `mrb_nt` `mrg_nt` `mrg_rg` `mrg_sv` `mrgc_nt` `mrgl_nt` `mrl_nt` `msim_sv` `msort_nt` `mtm_rg` `mu_fd` `mu_sv` `mulR_cx` `mul_pl` `mul_rg` `mult_la` `mulu_gr` `mv_sv` `mz_cx` `n2_rg` `n_gr` `natmode` `nats_cx` `nc_pl` `ndv_pl` `negR_cx` `neg_cx` `neg_pl` `negΦ_sv` `nf_rg` `nfc_pl` `ng_fd` `ng_pl` `ngp_nt` `nl_rg` `nm_gl` `nn_rg` `nocst_sv` `normR_cx` `normR′` `norm_gr` `norm_sv` `npi_cx` `nr_sv` `nrm_nt` `nrm_rg` `nsr_pl` `nt_sv` `nthu_gr` `nums_gr` `numtok` `nw_cx` `nwt_cx` `nxo_nt` `nxp_nt` `nz_nt` `nz_pl` `nzr_gr` `nzr_la` `n′_gr` `odd_gr` `odd_nt` `odl_nt` `okb_sv` `ol_pl` `olp_pl` `one_rg` `opr_pl` `or_gl` `orb_gr` `orbs_gr` `orbs′_gr` `orb′_gr` `ord_nt` `ordu_gr` `orl_sv` `orq_nt` `orth_pl` `ot_pl` `outA_sv` `outI_sv` `outR_sv` `out_sv` `outg_gr` `outp_gr` `p2_pl` `p4_nt` `pa_sv` `pad_gr` `pad_rg` `padd` `pad′_gr` `pairs_rg` `pargs` `pargsend` `pargs′` `pat_nt` `pathalts` `pathconsistent` `patom` `patorder` `pb_sv` `pbinder` `pcall` `pcallorvar` `pch_cx` `pchain_pl` `pcst` `pctx_nt` `pdq_pl` `perm_gl` `permi_gr` `permm_la` `perms_gr` `pexpr` `pf_sv` `pfa_sv` `pfb_sv` `pfmmul` `pfpow` `pf′_pl` `pi_cx` `pia_cx` `picks′` `pick′` `pident` `pih_cx` `pin_gl` `plS_cx` `pld_cx` `plneg_cx` `ploop` `plq_cx` `pm_sv` `pmd_nt` `pmul` `pneg` `pol_sv` `polyhook` `polysqfree_pl` `pop` `pos_cx` `posr_gr` `pos′_gr` `pow_rg` `powu_gr` `powᶻ′` `pp_pl` `ppl_nt` `ppos_pl` `pprefix` `pprefixop` `pps_nt` `ppunct` `ppw_cx` `ppw_gr` `pr_fd` `prep` `primeu_gr` `prl_nt` `prm_nt` `probatoms` `probevents` `probhook` `probrows` `prs_nt` `prt_nt` `prz_pl` `ps_pl` `ps_rg` `pscale` `psr_pl` `pst_pl` `psum` `psw_cx` `pts_sv` `pvo_nt` `pvp_nt` `pvt_la` `pw2_cx` `pw_fd` `pw_gr` `pw_nt` `pw_pl` `pw_rg` `pwl_pl` `pwm_pl` `pwq_pl` `pwr_sv` `pwz_nt` `q4_gl` `qa_pl` `qadd_cx` `qd_sv` `qdiv_cx` `qk_sv` `qmul_cx` `qnorm` `qnr_nt` `qo_fd` `qr_sv` `qrc_sv` `qrl_nt` `qs_pl` `qsub_cx` `quo_pl` `quoᶻ` `qz_pl` `qzi_pl` `ratQ′` `rb_pl` `rb_sv` `rc_pl` `rcd_pl` `rcf_sv` `rcn_sv` `rd_pl` `rdc_nt` `reR_cx` `realᶻ` `red_la` `red_rg` `redr_gr` `refls_gr` `reg_gr` `regs_sv` `reg′_gr` `rel_cx` `rel_sv` `relcanon` `relhook` `relhook′` `relsym_sv` `relt_sv` `rem_pl` `remᶻ` `replace′` `reqs′_gr` `res_pl` `rf_pl` `rfc_pl` `rg_pl` `rgc_pl` `rgp_pl` `rgq_cx` `rgt_pl` `rhc_nt` `rhi_sv` `rhl_sv` `rho_nt` `rhu_sv` `rkl_sv` `rl_pl` `rl_sv` `rle_gr` `rle′_gr` `rlo_sv` `rm` `rm_fd` `rm_pl` `rmac` `rmc` `rml` `rmm_pl` `rmv_la` `rmv_pl` `rnd_nt` `rnd²` `rndᶻ` `ro_fd` `roman′` `rootS_cx` `rootu_cx` `rots_gr` `rq_pl` `rq_sv` `rqf_sv` `rqg_sv` `rr_gl` `rr_pl` `rrefp_la` `rr²` `rr¹` `rs_pl` `rsc_pl` `rsf_pl` `rsix_cx` `rst_nt` `rsz_pl` `rt_fd` `rt_pl` `rts_sv` `ru_sv` `rul2_cx` `ruler_cx` `runc_sv` `runs_sv` `r×` `r÷` `r⁺` `r⁻` `r∗` `s2c_nt` `s2p_nt` `s2s_nt` `sEs_cx` `sa_pl` `sadd` `sb_fd` `sbig` `sbm_pl` `sbq_fd` `sbz_pl` `sc4_cx` `sc_fd` `sca_rg` `scard` `sched` `sclR_cx` `scl_cx` `scl_pl` `scm_pl` `scz_pl` `sdiff` `serE_cx` `serEl_cx` `serN_cx` `serNl_cx` `ser_cx` `serl_cx` `setrel` `setrelneg` `setscheck` `setsok` `sf_fd` `sfd_nt` `sfl_nt` `sfr_nt` `sg_nt` `sg_pl` `sg_sv` `sgn_pl` `sgn_sv` `sgp_gr` `sgrs_gr` `sgr′_gr` `shiS_cx` `shn_cx` `showbase′` `showⁱ` `siS_cx` `sigadd` `sim_sv` `simplifyl` `simp′` `sinR_cx` `sinS_cx` `single_sv` `sinhS_cx` `sinhᴾ` `sinter` `sinv_gr` `sjoin` `sl_pl` `slm_pl` `slq_nt` `slr_nt` `smeet` `smem` `sminterm` `smul` `sneg` `snf_gr` `snp_gr` `solv_gr` `sord` `sorted_rg` `sosD_sv` `sosF_sv` `sosG_sv` `spS_cx` `sp_fd` `spf_cx` `spine` `spine′` `spl_gl` `spl_nt` `split_gr` `splitat′` `splitneg` `splitpos` `spl′` `spoly_rg` `spow` `spower` `spr_nt` `spr_pl` `sprob` `sprod` `spsp_nt` `spt_gl` `sq2_cx` `sq_fd` `sqchain_pl` `sqfp_sv` `sqj_cx` `sqm_nt` `sqn_nt` `sqp_pl` `sqq_gl` `sqr_nt` `sqrtR_cx` `sqrtS_cx` `sqrtpos_cx` `sqrtq_cx` `sqs_nt` `sqz_nt` `sq⁺` `sr2_sv` `sr3_sv` `sr_sv` `srdiv` `srs_pl` `srt_gl` `srt_sv` `sset` `ssl_nt` `ssr_nt` `ssub` `ssubset` `ssubsetz` `st_pl` `step` `stp_nt` `sub_pl` `sub_rg` `sub_sv` `subs_gr` `subs_la` `subsequences′` `subsetl` `subu_gr` `subΦ_sv` `sumR_cx` `sum_gl` `sunion` `sv_nt` `sv_sv` `swap_gr` `swp_gr` `sy_pl` `syeq` `syl_gr` `syle` `sylt` `syl′_gr` `symᶜ` `sz_pl` `s¬` `sⁱᶠ` `s⇒` `s⇔` `s∧` `s∨` `s⊤` `s⊥` `s⊻` `ta_sv` `tab_gl` `tails′` `takeu_gr` `take′` `tan_nt` `tand` `tang_cx` `tapp₁` `tapp₂` `tb_sv` `tcj_sv` `td_nt` `tdp_nt` `tds_nt` `tdv_sv` `teql` `tfalse` `tg_nt` `thabelian` `thabelianaxioms` `thabeliandoc` `thabeliansig` `thabeliantheorems` `tharith` `tharithaxioms` `tharithdoc` `tharithrules` `tharithsig` `thariththeorems` `thaxioms` `thclassical` `thclassicalaxioms` `thclassicaldoc` `thclassicaltheorems` `thclosure` `thclosure′` `thconflicts` `thcore` `thcoreaxioms` `thcoredoc` `thcorerules` `thcoresig` `thcoretheorems` `thdefault` `thdoc` `thetcs` `thetcsaxioms` `thetcsdoc` `thetcsrules` `thetcssig` `thetcstheorems` `thgroup` `thgroupaxioms` `thgroupdoc` `thgrouprules` `thgroupsig` `thgrouptheorems` `thhooks` `thintegers` `thintegersaxioms` `thintegersdoc` `thintegersrules` `thintegerstheorems` `thintuitionistic` `thintuitionisticaxioms` `thintuitionisticdoc` `thintuitionistictheorems` `thlattice` `thlatticeaxioms` `thlatticedoc` `thlatticerules` `thlatticesig` `thlatticetheorems` `thlookup` `thname` `thpeano` `thpeanoaxioms` `thpeanodoc` `thpeanorules` `thpeanosig` `thpeanotheorems` `thprob` `thprobaxioms` `thprobdoc` `thprobrules` `thprobsig` `thprobtheorems` `thprune` `threals` `threalsaxioms` `threalsdoc` `threalstheorems` `threquires` `thrules` `thsets` `thsetsaxioms` `thsetsdoc` `thsetsrules` `thsetssig` `thsetstheorems` `thsig` `ththeorems` `thzfc` `thzfcaxioms` `thzfcdoc` `thzfcrules` `thzfcsig` `thzfctheorems` `tisapp` `tisnum` `tisvar` `tk_nt` `tle` `tltl` `tm_pl` `tm_rg` `tm_sv` `tmapargs` `tmatchl` `tmp_sv` `tmpa_sv` `tmpb_sv` `tnot` `tnub` `tnumval` `tobdd` `tobdd′` `topoly` `topolyapp` `tor` `tpo_sv` `tprintapp` `tprintapp′` `tprintarg` `tprintcall` `tpw_sv` `tr2_fd` `tr3_fd` `tr_cx` `tr_fd` `tr_sv` `trc₀` `trc₁` `trdel` `trdiff` `tre_gr` `treq` `trfilter` `trfoldr` `trget` `trim_pl` `trimᵖ` `trint` `trinter` `tritems` `trj_cx` `trkey` `trmap` `trmk` `trows_cx` `trp_cx` `trput` `trsize` `trunion` `trv` `trz_pl` `ts_nt` `tsc_cx` `tsc_nt` `tsp_cx` `tsq_pl` `tsq_sv` `tsr_nt` `ttrue` `tups_gr` `tval_gr` `tvars′` `tz_nt` `u_gr` `ub_cx` `ube_cx` `ubs_cx` `uc_gr` `uc′_gr` `ud_nt` `ukh_cx` `ul_nt` `um_nt` `umerge_gr` `un_sv` `unary_cx` `unk_sv` `up_cx` `up_nt` `up_pl` `upl_nt` `up²` `use_sv` `usort_gr` `uvec_gr` `u′_gr` `v2_nt` `v2′_nt` `valid` `varof_sv` `vat_pl` `vmi_pl` `vn` `vn_rg` `vpi_pl` `vr_pl` `vuse_sv` `whit` `wil_nt` `wix_gr` `wix′_gr` `xeg_pl` `xm_pl` `xs_pl` `yl_pl` `yun_pl` `z_pl` `zelems` `zemS_cx` `zem_cx` `zer_sv` `zetaS_cx` `zf_pl` `zfchook` `zfe_cx` `zis_cx` `zl_cx` `zl_fd` `zm_pl` `zm_sv` `zmk` `zneg_cx` `zpl_cx` `zq_pl` `zs_pl` `zset` `zset_sv` `zw_gr` `¬³` `·ᴾ` `·ᵖ` `½ᶻ` `×⁴ᵈ` `÷ᴴ` `Σᴾ` `Ω` `βs` `βᶜ` `λᶜ` `ᶜ^` `ᶜ^ᴿ` `ᶜatan` `ᶜcos` `ᶜcosh` `ᶜexp` `ᶜlog` `ᶜroot` `ᶜsin` `ᶜsinh` `ᶜ¬` `ᶜ÷` `ᶜ÷ᴿ` `ᶜΣ` `ᶜℑ` `ᶜℑᴿ` `ᶜℜ` `ᶜℜᴿ` `ᶜ⇒` `ᶜ⇔` `ᶜ⇡` `ᶜ∗` `ᶜ∗ᴿ` `ᶜ√` `ᶜ∧` `ᶜ∨` `ᶜ∷` `ᶜ≐` `ᶜ≐ᴿ` `ᶜ≠` `ᶜ≠ᴿ` `ᶜ≺` `ᶜ≺ᴿ` `ᶜ≻` `ᶜ≻ᴿ` `ᶜ⊕` `ᶜ⊖` `ᶜ⊖ᴿ` `ᶜ⊘` `ᶜ⊛` `ᶜ⊞` `ᶜ⊟` `ᶜ⊟ᴿ` `ᶜ⊠` `ᶜ⊤` `ᶜ⊥` `ᶜ⩽` `ᶜ⩽ᴿ` `ᶜ⩾` `ᶜ⩾ᴿ` `ᶜ𝔲` `‖` `⁴ᴸ` `⁴ᶻ` `ℑᶻ′` `ℚ[i][x]` `ℚ[i][𝐱]` `ℜᶻ′` `ℤ²` `⇑ᶜ` `⇓ᶜ` `∂′` `∅ᵖ` `∗ᴾ` `∗ᵃ` `∗ᵖ` `√?ᶜ` `√merge` `√ᑫ` `√ᶜ′` `√ᶻ` `√ᶻ′` `√ᶻⁱ` `√⁺?ᵃ` `√⁺′` `∧³` `∧ᵈ` `∨³` `∨ᵈ` `≡ᵃ` `≡ᵐ` `≡ᶜ` `⊖ᴾ` `⊖ᵖ` `⊞ᴾ` `⊞ᵖ` `⊞ᶜ′` `⊟ᶜ` `⊟ᶜ′` `⊠ᴾ` `⊠ᵐ` `⊠ᵖ` `⊡′` `⊻ᵈ` `⋚ʳ′` `⋚ⁱ′` `⌄⁴` `⌊½⌋ᶻ` `⌊ᶻ` `⌜ᶻ` `①` `②` `③` `④` `⑤` `⑥` `⑦` `⑧` `⑨` `⓪` `⟐′` `⩾⁰` `⫽ᶻ′` `𝒦` `𝒮` `𝔡` `𝔲` `𝕊²` `𝕓⁴`
+**Further helpers** (named in doc 1, described in the source files): `+ˡ` `+ᵈ` `=ᶻ` `Any` `Axiom` `Axioms` `BDD` `Bag` `Bits` `Bᴷ` `Chclass` `Cls` `Code` `Dict` `Dist` `Dset` `Env` `FSet` `Fact` `FormalSystem` `GF` `Graph` `Guard` `HF` `Heap` `Hook` `Ideal` `LList` `Map` `Mat` `Modulus` `Naive` `Ord` `Package` `Param` `PermGroup` `Poly` `PolyMod` `ProofSystem` `Qbar` `Queue` `Rel` `Rule` `Set` `Sets` `Sig` `Structure` `Sub` `Sum` `System` `Term` `Theorem` `Theory` `Tree` `Verdict` `Zmod` `aaᴾ` `ab_st` `abel_gr` `abinv_gr` `abs_dc` `absᶻ` `acm` `acnorm′` `acosF_cx` `acoshF_cx` `acoshX_cx` `acoshq_cx` `ad_dm` `ad_fd` `ad_pl` `add_pl` `add_rg` `add_sv` `addaᵏ` `addb_sv` `addbᵏ` `addcᵏ` `adddᵏ` `addedge′` `addeᵏ` `addf_sv` `addfᵏ` `addgᵏ` `addhᵏ` `addiᵏ` `addjᵏ` `addkᵏ` `addlᵏ` `addmᵏ` `addnᵏ` `addoᵏ` `addrule` `adds_sv` `adler′` `adm_pl` `adr_pl` `adv_nt` `adz_pl` `adᴿ` `aeᴷ` `aff_sv` `agl_cx` `agmq_cx` `al_dc` `allreal_sv` `alt_st` `am` `an_gd` `andl_sv` `any_st` `anyᴷ` `ap_gr` `applya` `applyac` `applyc` `applyexact` `applyn′` `applyrule′` `applyrule″` `apps` `apr_sv` `ap′_gr` `ar_rg` `args²` `args¹` `arl_rg` `asinhC_cx` `asinhF_cx` `asinhR_cx` `asinhX_cx` `asinhq_cx` `asl_cx` `asm_sv` `assoc_gr` `asᵏ` `at2S_cx` `atF_sv` `atS_cx` `at_cx` `at_sy` `atan2R_cx` `atan2q_cx` `atanR_cx` `atanq_cx` `atom_sv` `atomindex` `atomᴾ` `atp_cx` `atpos_cx` `ats_sv` `atser_cx` `av_dm` `aw_md` `ax_md` `ax_sy` `axiom_sy` `b32_nt` `b64char′` `b64decgroup′` `b64group′` `b64last′` `b64val′` `b64wellformed′` `back′` `bat_nt` `batoms` `bby_nt` `bd_sy` `bdand` `bdiff` `bdimp` `bdnot` `bdor` `bdxor` `beq` `bern_cx` `berns_cx` `bevalc` `bevalt` `bfrompaths` `bfsexpand′` `bfsgo′` `bfsn_gr` `bfsn′_gr` `bgen′_gr` `biS_cx` `bi_md` `bi_sv` `bipcomp′` `bits_nt` `bitsᴷ` `bjS_cx` `bk_nt` `blake_dc` `blc_sv` `blen_cx` `blf_sv` `blk_sv` `blz_cx` `bmk` `bnᴰ` `bo_fd` `bool_dc` `boolatomsT` `boolpassT` `boolsyms` `boolᴷ` `bpaths` `bpv_gr` `bq_sv` `braceᴷ` `bre_sv` `brw_nt` `bsatisfiable` `bsc_nt` `bsetverdict` `bsgs_nt` `btq_cx` `btᴰ` `buch_rg` `burn_gr` `buᴰ` `bxor′` `bz_cx` `caesar′` `can_dc` `cands_gr` `canonT` `cat_sv` `cauchyᵖ` `cb_pl` `cbadd′` `cbcycle′` `cbdy′` `cbeuiter′` `cbeunext′` `cbfd′` `cbins′` `cblet′` `cblyn′` `cbmul′` `cbnth′` `cbplist′` `cbpnext′` `cbptri′` `cbrank′` `cbrm′` `cbstrip′` `cbunleh′` `cbwith′` `ccl_gr` `ccl′_gr` `cd_gd` `cd_pl` `cdᴷ₁` `cdᴷ₂` `cdᴷ₃` `cdᴷ₄` `cdᴷ₅` `cells_sv` `cent_gr` `centuryc′` `cf_fd` `cf_nt` `cfq_nt` `cfs_nt` `cfᶜ` `ch_gd` `chadd` `chain′` `charᴷ` `chcd` `chci` `chcl` `chcn` `chco` `chcp` `chcs` `chcu` `chcx` `chdigits` `chiS_cx` `chkey` `choose′` `chtable` `chunks′` `chz_pl` `chᴰ` `ciS_cx` `ci_dc` `cj_dm` `cj_fd` `cj_sv` `ckey` `cl_fd` `cl_gl` `cl_st` `clen_gr` `clen′_gr` `clo_sv` `clos_gr` `cm_fd` `cmb_pl` `cmd_pl` `cmp_nt` `cmp_pl` `cmp_sv` `cmpl_sv` `cmpo_gr` `cmpp_gr` `cmps_gr` `cmpu_gr` `cmpᵏ′` `cn_gd` `cn_pl` `cn_sv` `cnd_fd` `cnt_sv` `codeᴷ` `cof_sv` `colr_gr` `combinations′` `comm_gr` `comp_gr` `compile` `compiledof` `compiledtable` `compsgo′` `conjR_cx` `conj_gr` `conjevents` `constᴾ` `cop_rg` `core_dc` `corehook` `cosR_cx` `cosS_cx` `coshS_cx` `coshᴾ` `cos′_gr` `coᴰ` `coᵏ` `cp_dm` `cp_la` `cp_pl` `cpfour′` `cplx_sv` `cpq_sy` `cpr_pl` `cpthree′` `cptwo′` `cpxR_cx` `crcbyte′` `crcstep′` `crf_pl` `crosses′` `crow_gr` `crs_nt` `cs_gd` `cst_sv` `csⱽ` `ct_gd` `ct_lv` `ctg_pl` `ctl_pl` `ctx_nt` `ctz_pl` `ctᴷ` `cv_gd` `cvp_nt` `cwᴰ` `cyc_gr` `cyc_nt` `cycap_gr` `cycl_gr` `cycleyear′` `cycs_gr` `cycz_gr` `cyc′_gr` `cysub_gr` `cz_sv` `czr_sv` `czz_sv` `d^` `daS_cx` `dayof′` `dd_fd` `dd_la` `ddf_pl` `ddh_pl` `ddp_nt` `ddp_pl` `dd′_gr` `decᵈ` `dec⁸` `defaultnames` `degs_gr` `dense_dc` `dep_sv` `der_pl` `det′` `deᴷ` `dfb_sv` `dfsgo′` `dg_pl` `dgq_cx` `dgs_pl` `diag2_cx` `difR_cx` `diff_gr` `dif′` `dih_gr` `dijgo′` `disc` `distgo′` `distᴷ` `divR_cx` `divu_gr` `dk_pl` `dkget` `dkgetd` `dks_pl` `dl_fd` `dlt` `dlz_nt` `dlz_pl` `dlz′_nt` `dmm_pl` `dn_cx` `dnr_cx` `dok_dm` `domU_sv` `domaincons` `dot′` `dpp_nt` `dprod_gr` `dq_gd` `dq_pl` `dr_fd` `dr_nt` `dr_pl` `dred_nt` `dropj4_cx` `dropj_cx` `dropl_cx` `dropl_pl` `dropn4_cx` `dropn_cx` `dropu_gr` `dropz′` `drop′` `drw_nt` `drz_pl` `dsc_dm` `dsg_dm` `dsm_nt` `dstu_gr` `dsᴰ` `dsᴱ` `dtᴹ` `dv_fd` `dv_nt` `dv_pl` `dvd_rg` `dvdu_gr` `dvg_nt` `dvm_pl` `dvn_pl` `dvo_nt` `dvq_pl` `dvr_pl` `dvs_pl` `dvs′_pl` `dvᴾ` `dz⁰` `d²ˡ` `d×` `d⁺` `ea_gd` `easterh′` `easterl′` `easterm′` `easterx′` `ech_sv` `ed_fd` `edf_pl` `edg_gr` `edges′` `eds_pl` `edv_pl` `edz_pl` `eeq_cx` `efuel` `eg_fd` `eg_nt` `egg_nt` `egi_nt` `egm_pl` `egz_nt` `egz_pl` `egᵏ` `egᵏ′` `ehooks` `eiS_cx` `einR_cx` `einS_cx` `eiᴰ` `ekind` `ekl_cx` `ekq_cx` `el2u_cx` `el_st` `elemT` `elem′` `elim′` `elm_sv` `elt` `elts_st` `elᴰ` `emb_st` `emq_cx` `enames` `encᴾ` `encᵃ` `encᵐ` `ensure′` `enum_st` `enᴷ` `eord_gr` `epos_sv` `eprec` `eprops` `eq_st` `eqe_rg` `eql_gr` `eqo_gr` `eqs_gr` `eqterm_rg` `equ_gr` `equp_gr` `eqz_nt` `eqᴬ` `eqᴰ` `eqᵏ` `erfS_cx` `erules` `es_pl` `esig` `esym` `etok` `eul_cx` `eur_cx` `evQ′` `ev_gd` `ev_pl` `evl_gr` `evs_sv` `evz_sv` `ev²` `ev¹` `evᵏ` `evᵖ` `ex_dc` `ex_sy` `excess_cx` `expR_cx` `expS_cx` `exp_sv` `expd_sv` `expq_cx` `expqz_cx` `expᴾ` `exᴰ` `exᴾ` `e₂ᴰ` `fA_sv` `fAnd_sv` `fC_sv` `fO_sv` `fOr_sv` `fa_fd` `fa_sv` `factᴷ` `fact′` `faᴷ` `fb_sv` `fbp_nt` `fbᵏ` `fc_fd` `fc_sv` `fcl_sv` `fcq_nt` `fcr_nt` `fct_nt` `fcᴷ` `fcᴹ` `fdb_nt` `feᵏ` `ff_fd` `fi_la` `fi_nt` `fi_sv` `fin_st` `fin_sv` `findindex′` `find′` `first_sv` `firstjust` `fixΦ_sv` `fix′_gr` `fiᴿ` `fk_gd` `fl_cx` `fl_sv` `fle_dm` `flip_sv` `flo_sv` `fls_nt` `flᵏ` `fmabs` `fmadd` `fmg_dm` `fmisbad` `fmloopb` `fmloopb′` `fmnormb` `fmpathok` `fmscale` `fmscaleb` `fmtight` `fmtight′` `fmvarsonly` `fnde_gr` `fnz_gr` `fok_dm` `foᵏ` `fo′` `fpadd′` `fpderiv′` `fpdivmod′` `fpegcd′` `fpeval′` `fpfactor′` `fpgcd′` `fpirreducible′` `fplᴷ_dm` `fpmonic′` `fpmul′` `fpneg′` `fpoly′` `fppowmod′` `fpquo′` `fprem′` `fproots′` `fpscale′` `fpsub′` `fr_pl` `frc_nt` `freeᴷ` `from_dc` `frombdd` `frombits′` `fromfactor` `frommono` `frompoly` `fromroman′` `fromterm` `fs_pl` `fsa_dc` `fsf_pl` `fsm_pl` `fst_rg` `fsᵏ` `fuel` `fwd′` `fx_dc` `fxc_pl` `fxm_pl` `fxq_pl` `fy_nt` `gamS_cx` `gaussianᴿ` `gaussᴷ` `gb_rg` `gc_fd` `gcd_pl` `gcdᶻ′` `gcmp_nt` `gcp_pl` `gcᵏ` `gd_dm` `gdv_pl` `gen_gr` `gent_nt` `gen′_gr` `geu_gr` `gf_sv` `gfa_nt` `gfadd′` `gfchar′` `gfconjugates′` `gfdeg_fd` `gfdegree′` `gfdiv′` `gfelements′` `gfelement′` `gffrob′` `gfinv′` `gfisprimitive′` `gfissquare′` `gflog′` `gfminpoly′` `gfmodulus′` `gfmul′` `gfneg′` `gfnorm′` `gforder′` `gfpow′` `gfprimitive′` `gfroots′` `gfsize′` `gfsqrt′` `gfsub′` `gftrace′` `gfᴷ` `gfᴿ` `gf′` `ggcdᶻ` `ggen_gr` `ggen′_gr` `gi_pl` `gl_sv` `glet′` `gminv_nt` `gmlet′` `gmq_cx` `gmᴾ` `gok_dm` `gp3_nt` `gpe_nt` `gpi_nt` `gpm_nt` `gpq_pl` `gpr_pl` `gps_nt` `gpw_pl` `gpᴷ_dm` `gr_sy` `graphᴷ` `grationalᴿ` `gratᴷ` `grp_gr` `grp_sv` `grp′_gr` `grᴹ` `gsys_sy` `gx_sy` `gz_dc` `gz_pl` `gzi_pl` `hasO_sv` `has_dc` `hasop_sv` `hasprop` `hb_cx` `hb_dm` `hcᴷ` `heads′` `hexdigit′` `hexval′` `hfx_pl` `hfᴷ` `hfᴷ′` `hk_sy` `hl_pl` `hla_pl` `hlf_nt` `hlp_cx` `hm_gr` `hmerge` `hmk` `hp_fd` `hpr_nt` `hrank` `hs_pl` `hsum_cx` `hsum_nt` `hullpush′` `hv_pl` `hwᴰ` `iand` `iapply` `iapplyimp` `idchar` `idealᴷ` `idecide` `idstart` `idx_la` `idx_sv` `idx′_gr` `idz_sv` `ieccoef` `ieg_pl` `iff_gd` `iff_md` `ig_pl` `igp_nt` `iimp` `iinvl` `ileft` `ilᵏ` `imR_cx` `imᵏ` `imᵏ′` `in_fd` `inclass′` `indeg′` `ing2_gr` `ing_gr` `inl_gr` `inon` `inorm` `inp_gr` `inrange′` `ins_gr` `ins_rg` `ins_sv` `insk_sv` `insl_rg` `insp_sv` `insr_sv` `insᴾ` `insᵐ` `ins′` `intPairᴷ` `intatoms` `integerᴿ` `intpass` `intᴷ` `invR_cx` `inv_gr` `inv_pl` `invs_gr` `inᴷ` `ior` `iotau_gr` `iotau′_gr` `ip_pl` `ipr_pl` `iprove` `iprove′` `ipw_nt` `iq_sy` `irc_sv` `irr_dm` `irreduciblepoly′` `irt_nt` `irt′_nt` `irun_sv` `isC_sv` `isNᵏ` `isQᵏ` `isU_sv` `isZᵏ` `isaff_sv` `isc_sv` `iscont′` `isd_gd` `isd_pl` `isf_dc` `isg_gl` `isg_nt` `isimp` `isint_cx` `islat` `isletter′` `islower′` `isneg_cx` `isneg_sv` `iso_gr` `iso_pl` `isofield′` `isol_pl` `isopchar` `ispr_nt` `isprimitivepoly′` `ispunc` `isreal_cx` `issq_nt` `ist_dc` `it_pl` `ivl_cx` `ivᴹ` `ivᴿ` `jac_nt` `jn_cx` `jn_nt` `jnᵏ′` `kdec_nt` `kenc_nt` `keyshift′` `kfactor_dm` `ki_gd` `kindnum` `kle_sv` `kmerge_gr` `kmul_nt` `kn_md` `knrm_nt` `ko_sv` `kone_nt` `kpw_nt` `kpw′_nt` `kr_gd` `kruskalgo′` `ksort_gr` `ksp_dm` `kv_gd` `kw_gd` `ky_gd` `kᵏ` `lAdd_sv` `lCnj_sv` `lDiv_sv` `lEmb_sv` `lEq_sv` `lGe_sv` `lGt_sv` `lIm_sv` `lLe_sv` `lLt_sv` `lMul_sv` `lNe_sv` `lNeg_sv` `lNoUnf_sv` `lPow_sv` `lRe_sv` `lSplit_sv` `lSqrt_sv` `lSub_sv` `la_gd` `label_in` `lastrun_sv` `laᴰ` `lb_cx` `lbk_cx` `lbq_cx` `lcl_nt` `lcmu_gr` `lcmu′_gr` `lcn_gd` `lcn_nt` `lco_sv` `lcode_sv` `lcᴰ` `ldv_sv` `le_cx` `leaf_st` `lens_gr` `lenu_gr` `leq_cx` `levfold′` `lev′` `lex_rg` `lex_sv` `lfa_sv` `lfb_sv` `lg2_cx` `lg2d_cx` `lg2u_cx` `lg_fd` `lgl_cx` `lgq_cx` `lgs_cx` `lgw_cx` `lgz_cx` `lhs_sv` `liS_cx` `li_dm` `li_gd` `lin_pl` `lk_pv` `lku_sv` `ll_sv` `llistᴷ` `lmul_cx` `ln2_cx` `ln2a_cx` `lnᴰ′` `logR_cx` `logS_cx` `logcR_cx` `logpos_cx` `logq_cx` `look` `lpS_cx` `lpe_nt` `lsp_nt` `lst_nt` `lt_cx` `lt_nt` `ltc_pl` `lub_la` `lud_la` `luf_la` `lug_la` `luhnsum′` `luhnval′` `lun_la` `lup_la` `lu′` `lv_lv` `lv_pl` `lwS_cx` `lwdom_cx` `lwl_cx` `lwn_cx` `lwq_cx` `l₂ᴰ` `l₅ᴰ` `m35_nt` `m3_nt` `mag_cx` `magp_cx` `mapᴷ` `matᴷ` `maxu_gr` `mb_pl` `mbᵏ` `mcmp_rg` `mctx_nt` `md_fd` `mdeg` `mdp_pl` `mdv_rg` `medsorted′` `mem_gr` `mem_sv` `meq` `meq_la` `mexp_la` `mfac_pl` `mflat_la` `mgᴰ` `mid′` `minim_rg` `minv_nt` `mir_sv` `mk_cx` `mk_dm` `mkhooks` `mkq_cx` `mktheory` `ml_dm` `ml_fd` `mlex` `mlm_pl` `mlr_pl` `mlt_nt` `mlz_pl` `mm_pl` `mmᴾ` `mn_nt` `mnc_fd` `mnm_pl` `mo_fd` `mod_nt` `mon_pl` `mon_rg` `mono_rg` `mono_sv` `monthof′` `moᴰ` `mp_fd` `mp_la` `mpadd_sv` `mpc_sv` `mpconst_sv` `mpl_pl` `mpmap_sv` `mpmul_sv` `mpneg_sv` `mpow_la` `mppow_sv` `mpscale_sv` `mpv_sv` `mpw_nt` `mpᴷ` `mpᴷ_dm` `mpᴹ` `mr_nt` `mrb_nt` `mrg_nt` `mrg_rg` `mrg_sv` `mrgc_nt` `mrgl_nt` `mrl_nt` `msim_sv` `msort_nt` `mt_sy` `mtm_rg` `mu_fd` `mu_sv` `mulR_cx` `mul_pl` `mul_rg` `mult_la` `mulu_gr` `muᴿ` `mv_sv` `mw_la` `mxᴰ` `mz_cx` `m₂ᴹ` `n2_rg` `n_gr` `natPairᴷ` `natmode` `nats_cx` `natᴷ` `nc_pl` `ndv_pl` `negR_cx` `neg_cx` `neg_pl` `negaᵏ` `negbᵏ` `negcᵏ` `negdᵏ` `negeᵏ` `negΦ_sv` `nf_dc` `nf_fd` `nf_rg` `nfc_pl` `nfcharpoly′` `nfd_dm` `nfdegree′` `nfdiscriminant′` `nfe_dm` `nfisintegral′` `nfmatrix′` `nfminpoly′` `nfnorm′` `nfr_dm` `nfs_sy` `nftrace′` `ng_fd` `ng_pl` `ngp_nt` `ngᴿ` `nh_gd` `niᴿ` `nl_rg` `nm_dm` `nm_gd` `nm_gl` `nm_md` `nmᴰ` `nmᴰ′` `nm₂ᴷ` `nm₃ᴷ` `nn_dc` `nn_rg` `no_md` `nocst_sv` `normR_cx` `normR′` `norm_gr` `norm_sv` `not_st` `noᵏ` `np_gr` `npi_cx` `nr_sv` `nrm_nt` `nrm_rg` `nsr_pl` `nt_sv` `nthu_gr` `nub_st` `num_st` `numirreducible′` `nums_gr` `numtok` `nvⱽ` `nw_cx` `nwt_cx` `nwᴰ` `nx_gd` `nxo_nt` `nxp_nt` `nz_nt` `nz_pl` `nzr_gr` `nzr_la` `n′_gr` `obn_dm` `obᵏ` `occ_st` `odd_gr` `odd_nt` `odl_nt` `odᴷ_dm` `og_dm` `okb_sv` `ol_pl` `olp_pl` `one_rg` `op_st` `opr_pl` `or_gd` `or_gl` `orb_gr` `orbs_gr` `orbs′_gr` `orb′_gr` `ord_nt` `ordu_gr` `ordᴷ` `orl_sv` `orp_dm` `orq_nt` `orth_pl` `orᴮ` `os_dm` `ot_pl` `outA_sv` `outI_sv` `outR_sv` `out_sv` `outg_gr` `outp_gr` `p2_pl` `p4_nt` `pa_gd` `pa_sv` `pad_gr` `pad_rg` `padd` `pad′_gr` `pair_sy` `pairn_dc` `pairn_sy` `pairs_rg` `par_sv` `pargo′` `pargs` `pargsend` `pargs′` `parity′` `parl_sv` `pat_nt` `pathalts` `pathconsistent` `patom` `patorder` `paᵏ` `pb_sv` `pbinder` `pbits′` `pcall` `pcallorvar` `pcbyte′` `pcgo′` `pch_cx` `pch_dm` `pchain_pl` `pcst` `pctx_nt` `pdg_dm` `pdq_pl` `pe_gd` `perm_gl` `permgroupᴷ` `permi_gr` `permm_la` `perms_gr` `pexpr` `pf_sv` `pfa_sv` `pfalses′` `pfb_sv` `pfmmul` `pfo_dm` `pfpow` `pfᵏ` `pf′_pl` `pg_lv` `pge_dm` `pgh_dm` `pgo′` `pgᴷ_dm` `pgᴹ` `pi_cx` `pi_fd` `pia_cx` `pickgo′` `picks′` `pick′` `pident` `pih_cx` `pin_gl` `plS_cx` `pld_cx` `plneg_cx` `ploop` `plq_cx` `plᵏ` `pm_sv` `pmd_nt` `pmul` `pmᴿ` `pmᵏ` `pn_fd` `pneg` `pol_sv` `polybits′` `polyhook` `polymodᴷ` `polymodᴿ` `polysqfree_pl` `polyᴷ` `polyᴿ` `pop` `pos_cx` `posr_gr` `pos′_gr` `pow_rg` `powu_gr` `powᴾ` `powᶻ′` `pp_pl` `ppd_dm` `ppl_nt` `ppos_pl` `pprefix` `pprefixop` `pps_nt` `ppunct` `ppw_cx` `ppw_gr` `pqᴷ_dm` `pr_fd` `prep` `primeu_gr` `primitivepoly′` `prl_nt` `prm_nt` `probatoms` `probevents` `probhook` `probrows` `prop_dc` `propᴷ` `prs_nt` `prt_nt` `prz_pl` `prᴰ` `prᴰ′` `prᵏ` `ps_pl` `ps_rg` `pscale` `psdapplicable′` `psdatoms′` `psdcell′` `psdclass′` `psddeg′` `psdmat′` `psdneg′` `psdokmono′` `psdpos′` `psdrowzero′` `psdsign′` `psdsum′` `psd′` `pshl′` `pshr′` `psr_pl` `pst_pl` `psum` `psw_cx` `pteq′` `ptle′` `pts_sv` `punbits′` `pvo_nt` `pvp_nt` `pvt_la` `pw2_cx` `pw_fd` `pw_gr` `pw_nt` `pw_pl` `pw_rg` `pwl_pl` `pwm_pl` `pwq_pl` `pwr_sv` `pwz_nt` `pxorl′` `pxs′` `pzᴷ` `p₂ᴰ` `p₃ᴰ` `q4_gl` `qa_pl` `qadd_cx` `qbarᴷ` `qd_sv` `qdiv_cx` `qdᴷ` `qeᴷ` `qinterp′` `qk_sv` `qmul_cx` `qnorm` `qnr_nt` `qo_fd` `qok_dm` `qr_sv` `qrc_sv` `qrl_nt` `qs_pl` `qsub_cx` `qtᴷ` `quadc′` `quadsign` `quo_pl` `quoteᴷ` `quoᵏ` `quoᶻ` `quᴷ₁` `quᴷ₂` `quᴷ₃` `quᴷ₆` `qz_pl` `qzi_pl` `ra_dm` `ra_gd` `ratQ′` `rat_dc` `rationalᴿ` `ratᴷ` `ra₂_gd` `rb_lv` `rb_pl` `rb_sv` `rc_pl` `rcd_pl` `rcf_sv` `rcn_sv` `rcᴰ` `rd_pl` `rdc_nt` `rdⱽ` `reR_cx` `re_md` `realc` `realᶻ` `red_dc` `red_la` `red_rg` `redr_gr` `refls_gr` `reg_gr` `regs_sv` `reg′_gr` `rel_cx` `rel_sv` `relax′` `relcanon` `relhook` `relhook′` `relsym_sv` `relt_sv` `rem_pl` `remᵏ` `remᶻ` `replace′` `reqs′_gr` `res_pl` `reᵏ` `reᵏ′` `rf_pl` `rfc_pl` `rg_pl` `rgc_pl` `rgp_pl` `rgq_cx` `rgt_pl` `rhc_nt` `rhi_sv` `rhl_sv` `rho_nt` `rhu_sv` `rkl_sv` `rl_pl` `rl_sv` `rle_gr` `rle′_gr` `rlo_sv` `rm` `rm_fd` `rm_pl` `rmac` `rmc` `rml` `rmm_pl` `rmv_pl` `rnd_nt` `rnd²` `rndᶻ` `ro_fd` `roman′` `rootS_cx` `rootu_cx` `rots_gr` `row_dc` `rq_pl` `rq_sv` `rqf_sv` `rqg_sv` `rr_gl` `rr_pl` `rrefp_la` `rref′` `rr²` `rr¹` `rs_pl` `rsc_pl` `rsf_pl` `rsix_cx` `rst_nt` `rsz_pl` `rt_fd` `rt_pl` `rts_sv` `ru_sv` `ru_sy` `rul2_cx` `rulc_sy` `rule_eq_sy` `rule_sy` `ruler_cx` `runc_sv` `runs_sv` `rv_dm` `rv_gd` `rvᴹ` `rvᵏ` `rwᴰ` `rwᴷ_dm` `rxalt′` `rxatom′` `rxcat′` `rxclassp′` `rxdigits′` `rxescape′` `rxescchar′` `rxfindgo′` `rxitems′` `rxlbrack′` `rxlongest′` `rxlparen′` `rxl′` `rxrbrack′` `rxreplacego′` `rxrep′` `rxrparen′` `rxsearchgo′` `rxspace′` `rxsplitgo′` `rxsub′` `rxsuffix′` `rxword′` `r×` `r÷` `r⁺` `r⁻` `r₂ᴰ` `r∗` `s2c_nt` `s2p_nt` `s2s_nt` `sEs_cx` `sa_md` `sa_pl` `sadd` `same_st` `sb_fd` `sbig` `sbm_pl` `sbq_fd` `sbz_pl` `sbᴾ` `sc4_cx` `sc_fd` `sca_rg` `scales′` `scard` `sched` `sclR_cx` `scl_cx` `scl_pl` `scm_pl` `scz_pl` `scᴰ` `sdiff` `sdᴷ` `sdᴷ′` `sdⱽ` `se_dm` `seq_md` `serE_cx` `serEl_cx` `serN_cx` `serNl_cx` `ser_cx` `serl_cx` `set_under` `setrel` `setrelneg` `setscheck` `setsok` `setsᴷ` `setᴷ` `set′` `seᴷ` `sf_fd` `sf_gd` `sfd_nt` `sfi_dm` `sfl_nt` `sfr_nt` `sft_dm` `sfᴮ` `sg_dm` `sg_gd` `sg_md` `sg_nt` `sg_pl` `sg_sv` `sgn_pl` `sgn_sv` `sgp_gr` `sgrs_gr` `sgr′_gr` `sh_la` `shiS_cx` `shiftletter′` `shn_cx` `shoelace′` `showbase′` `showⁱ` `shⱽ` `siS_cx` `sift_st` `sigadd` `sim_sv` `simplify_under` `simplifyl` `simp′` `sinR_cx` `sinS_cx` `single_sv` `sinhS_cx` `sinhᴾ` `sinter` `sinv_gr` `siᴷ` `sjoin` `sl_pl` `slet′` `slm_pl` `slq_nt` `slr_nt` `smallnames′` `smeet` `smem` `sminterm` `smul` `sneg` `snf_gr` `snp_gr` `snᵏ` `solv_gr` `solved_gd` `solve′` `sord` `sorted_rg` `sosD_sv` `sosF_sv` `sosG_sv` `spS_cx` `sp_fd` `spf_cx` `spine` `spine′` `spl_gl` `spl_nt` `split_gr` `splitat′` `splitneg` `splitpos` `spl′` `spoly_rg` `spow` `spower` `spr_nt` `spr_pl` `sprob` `sprod` `spsp_nt` `spt_gl` `sq2_cx` `sq_dm` `sq_fd` `sqchain_pl` `sqfp_sv` `sqj_cx` `sqm_nt` `sqn_nt` `sqp_pl` `sqq_gl` `sqr_nt` `sqrtR_cx` `sqrtS_cx` `sqrtpos_cx` `sqrtq_cx` `sqs_nt` `sqz_nt` `sq⁺` `sr2_sv` `sr3_sv` `sr_dc` `sr_dm` `sr_sv` `srdiv` `srs_pl` `srt_gl` `srt_sv` `srⱽ` `sset` `ssl_nt` `ssr_nt` `ssub` `ssubset` `ssubsetz` `st_pl` `st_sy` `step` `stp_nt` `strᴷ` `stᴷ` `sub_pl` `sub_rg` `sub_sv` `subaᵏ` `subbᵏ` `subcᵏ` `subdᵏ` `subeᵏ` `subfᵏ` `subgᵏ` `subhᵏ` `subiᵏ` `subjᵏ` `subkᵏ` `sublᵏ` `submᵏ` `subnᵏ` `suboᵏ` `subs_gr` `subs_la` `subsequences′` `subsetl` `subu_gr` `subΦ_sv` `subᴷ` `sumR_cx` `sum_gl` `sunion` `suˢ` `suᴷ` `sv_nt` `sv_sv` `sw_md` `swap_gr` `swp_gr` `sy_pl` `syeq` `syl_gr` `syle` `sylt` `syl′_gr` `symᶜ` `sz_pl` `s¬` `sⁱᶠ` `s₂ˢ` `s₃ˢ` `s⇒` `s⇔` `s∧` `s∨` `s⊤` `s⊥` `s⊻` `ta_sv` `tab_gl` `tails′` `takeu_gr` `take′` `tan_nt` `tand` `tang_cx` `tapp₁` `tapp₂` `tb_sv` `tbᵏ` `tcj_sv` `td_md` `td_nt` `tdp_nt` `tds_nt` `tdv_sv` `tensnames′` `teql` `tf_sy` `tfalse` `tg_gd` `tg_nt` `tg_sy` `th_gd` `thabelian` `thabelianaxioms` `thabeliandoc` `thabeliansig` `thabeliantheorems` `tharith` `tharithaxioms` `tharithdoc` `tharithrules` `tharithsig` `thariththeorems` `thaxioms` `thclassical` `thclassicalaxioms` `thclassicaldoc` `thclassicaltheorems` `thclosure` `thclosure′` `thcmonoid` `thcmonoidaxioms` `thcmonoiddoc` `thcmonoidrules` `thcmonoidsig` `thcmonoidtheorems` `thconflicts` `thcore` `thcoreaxioms` `thcoredoc` `thcorerules` `thcoresig` `thcoretheorems` `thdefault` `thdoc` `thelliptic` `thellipticaxioms` `thellipticdoc` `thellipticrules` `thellipticsig` `thelliptictheorems` `theoremᴷ` `thetcs` `thetcsaxioms` `thetcsdoc` `thetcsrules` `thetcssig` `thetcstheorems` `theuclid` `theuclidaxioms` `theucliddoc` `theuclidrules` `theuclidsig` `theuclidtheorems` `thgroup` `thgroupaxioms` `thgroupdoc` `thgrouprules` `thgroupsig` `thgrouptheorems` `thhilbert` `thhilbertaxioms` `thhilbertdoc` `thhilbertrules` `thhilbertsig` `thhilberttheorems` `thhooks` `thhyperbolic` `thhyperbolicaxioms` `thhyperbolicdoc` `thhyperbolicrules` `thhyperbolicsig` `thhyperbolictheorems` `thincidence` `thincidenceaxioms` `thincidencedoc` `thincidencerules` `thincidencesig` `thincidencetheorems` `thintegers` `thintegersaxioms` `thintegersdoc` `thintegersrules` `thintegerstheorems` `thintuitionistic` `thintuitionisticaxioms` `thintuitionisticdoc` `thintuitionistictheorems` `thlattice` `thlatticeaxioms` `thlatticedoc` `thlatticerules` `thlatticesig` `thlatticetheorems` `thlookup` `thmonoid` `thmonoidaxioms` `thmonoiddoc` `thmonoidrules` `thmonoidsig` `thmonoidtheorems` `thname` `thpeano` `thpeanoaxioms` `thpeanodoc` `thpeanorules` `thpeanosig` `thpeanotheorems` `thpiecewise` `thpiecewiseaxioms` `thpiecewisedoc` `thpiecewiserules` `thpiecewisesig` `thpiecewisetheorems` `thprob` `thprobaxioms` `thprobdoc` `thprobrules` `thprobsig` `thprobtheorems` `thprune` `threals` `threalsaxioms` `threalsdoc` `threalstheorems` `threquires` `thrules` `thsets` `thsetsaxioms` `thsetsdoc` `thsetsrules` `thsetssig` `thsetstheorems` `thsig` `ththeorems` `thtopology` `thtopologyaxioms` `thtopologydoc` `thtopologyrules` `thtopologysig` `thtopologytheorems` `thzfc` `thzfcaxioms` `thzfcdoc` `thzfcrules` `thzfcsig` `thzfctheorems` `tisapp` `tisnum` `tisvar` `tk_gd` `tk_nt` `tkᵏ` `tl_dm` `tl_md` `tle` `tltl` `tm_lv` `tm_md` `tm_pl` `tm_rg` `tm_sv` `tmapargs` `tmatchl` `tmp_sv` `tmpa_sv` `tmpb_sv` `tnot` `tnub` `tnumval` `tobdd` `tobdd′` `tobits′` `top_st` `topogo′` `topoly` `topolyapp` `tor` `tpo_sv` `tprintapp` `tprintapp′` `tprintarg` `tprintcall` `tpw_sv` `tpᵏ` `tr2_fd` `tr3_fd` `tr_cx` `tr_fd` `tr_sv` `transpose′` `trc₀` `trc₁` `trdel` `trdiff` `tre_gr` `treeᴷ` `treq` `trfilter` `trfoldr` `trg_dm` `trget` `trim_pl` `trimᵖ` `trint` `trinter` `tritems` `trj_cx` `trkey` `trmap` `trmk` `trows_cx` `trp_cx` `trput` `trsize` `trunion` `trv` `trz_pl` `trᴹ` `ts_nt` `tsc_cx` `tsc_nt` `tsp_cx` `tsq_pl` `tsq_sv` `tsr_nt` `ttrue` `tup_dc` `tups_gr` `tval_gr` `tvars′` `two_st` `txᴰ` `tz_nt` `u_gr` `ub_cx` `ube_cx` `ubs_cx` `uc_gd` `uc_gr` `uc′_gr` `ud_gd` `ud_nt` `ue_gd` `uf_gd` `ukh_cx` `ul_nt` `um_nt` `umerge_gr` `un_lv` `un_md` `un_sv` `unary_cx` `unk_sv` `unreserved′` `unwind′` `unᴿ` `up_cx` `up_nt` `up_pl` `upl_nt` `up²` `use_sv` `usort_gr` `utf8char′` `utf8go′` `utf8next′` `utⁿ` `uvec_gr` `u′_gr` `v2_nt` `v2′_nt` `va_gd` `val_st` `valid` `varof_sv` `vat_pl` `vaᴮ` `vb_gd` `verdictᴷ` `vigenerego′` `vmi_pl` `vn` `vn_rg` `vpi_pl` `vr_pl` `vs_gd` `vuse_sv` `vv_md` `waddedge′` `wdᴰ` `wensure′` `wf_sy` `whit` `wil_nt` `wix_gr` `wix′_gr` `wnᴷ` `wordsgo′` `wordshundred′` `wordsthousand′` `wq_dm` `ws_gd` `xeg_pl` `xm_pl` `xs_pl` `yearc′` `yl_pl` `yun_pl` `z_pl` `zc_dc` `zelems` `zemS_cx` `zem_cx` `zer_sv` `zetaS_cx` `zf_pl` `zfchook` `zfe_cx` `zis_cx` `zl_cx` `zl_fd` `zm_pl` `zm_sv` `zmk` `zmodᴷ` `zmodᴿ` `zneg_cx` `zpl_cx` `zq_pl` `zrᴿ` `zs_pl` `zset` `zset_sv` `zw_gr` `zwᴷ` `zwᵏ` `¬³` `¬ₑ_md` `·ᴾ` `·ᵖ` `½ᶻ` `×⁴ᵈ` `÷ᴴ` `Σᴾ` `Ω` `βs` `βᶜ` `λᶜ` `ᶜ^` `ᶜ^ᴿ` `ᶜatan` `ᶜcos` `ᶜcosh` `ᶜdatum` `ᶜelt` `ᶜenum` `ᶜenumᴿ` `ᶜexp` `ᶜknown` `ᶜlog` `ᶜnamed` `ᶜnative` `ᶜroot` `ᶜsetb` `ᶜsin` `ᶜsinh` `ᶜundefᴷ` `ᶜ¬` `ᶜ÷` `ᶜ÷ᴿ` `ᶜΣ` `ᶜℑ` `ᶜℑᴿ` `ᶜℜ` `ᶜℜᴿ` `ᶜ⇒` `ᶜ⇔` `ᶜ⇡` `ᶜ∁ᶜ` `ᶜ∃Ω` `ᶜ∈ᶜ` `ᶜ∖ᶜ` `ᶜ∗` `ᶜ∗ᴿ` `ᶜ√` `ᶜ∧` `ᶜ∨` `ᶜ∨Ω` `ᶜ∩ᶜ` `ᶜ∪ᶜ` `ᶜ∷` `ᶜ≐` `ᶜ≐ᴿ` `ᶜ≠` `ᶜ≠ᴿ` `ᶜ≠ᶜ` `ᶜ≺` `ᶜ≺ᴿ` `ᶜ≻` `ᶜ≻ᴿ` `ᶜ⊆ᶜ` `ᶜ⊕` `ᶜ⊖` `ᶜ⊖ᴿ` `ᶜ⊗` `ᶜ⊘` `ᶜ⊛` `ᶜ⊞` `ᶜ⊟` `ᶜ⊟ᴿ` `ᶜ⊠` `ᶜ⊤` `ᶜ⊥` `ᶜ⋔` `ᶜ⩽` `ᶜ⩽ᴿ` `ᶜ⩾` `ᶜ⩾ᴿ` `ᶜ𝔲` `‖` `⁴ᴸ` `⁴ᶻ` `ℑᵏ` `ℑᶻ′` `ℕ²` `ℚ[i][x]` `ℚ[i][𝐱]` `ℜᶻ′` `ℤ²` `⇑ᶜ` `⇓ᶜ` `∂′` `∃Ω` `∅ᴷ` `∅ᵖ` `∗ᴾ` `∗ᵃ` `∗ᵖ` `√?ᶜ` `√merge` `√ᑫ` `√ᶜ′` `√ᶻ` `√ᶻ′` `√ᶻⁱ` `√⁺?ᵃ` `√⁺′` `∧³` `∧ᵈ` `∨³` `∨ᵈ` `≖ⁿ` `≡ᵃ` `≡ᵐ` `≡ᶜ` `⊖ᴾ` `⊖ᵏ` `⊖ᵖ` `⊞ᴾ` `⊞ᵖ` `⊞ᶜ′` `⊟ᵏ` `⊟ᶜ` `⊟ᶜ′` `⊠ᴾ` `⊠ᵏ′` `⊠ᵐ` `⊠ᵖ` `⊡′` `⊻ᵈ` `⋚ʳ′` `⋚ⁱ′` `⌄⁴` `⌊½⌋ᶻ` `⌊ᶻ` `⌜ᶻ` `①` `②` `③` `④` `⑤` `⑥` `⑦` `⑧` `⑨` `⓪` `⟐′` `⩾⁰` `⫽ᶻ′` `𝐅` `𝐓` `𝒦` `𝒮` `𝔎` `𝔡` `𝔲` `𝕊²` `𝕓⁴` `𝕻` `𝕽` `𝟏`
 
-**Notions without a symbol yet.**  General roots beyond what `lib/poly.imo` isolates, relations and functions as sets of pairs, Galois groups of
-polynomials of degree ≥ 5, limits as values, and unbounded quantifiers (they are not decidable; bounded ones over lists are provided, and a statement treats a
-variable bound outside a relation as an unknown).  A notion may be added with a spec symbol, with only a human symbol that points at a bin numeral/symbol, or with both — see [§18](#18-extending-the-language).
+**Notions without a symbol yet.**  General roots beyond what `lib/poly.imo` isolates, Galois groups of
+polynomials of degree ≥ 5, and limits of functions.  A notion may be added with a spec symbol, with only a human symbol that points at a bin numeral/symbol, or with both — see [§18](#18-extending-the-language).
 
 ---
 
@@ -3717,14 +5212,14 @@ flowchart TD
     D1["docs/doc1.sbl"] --> RD
     D2["docs/doc2.sbl"] --> RD
     RD --> ST["statements: declarations · definitions · facts"]
-    ST --> CK["class checker<br/>imotypes.py"]
+    ST --> CK["checker of the declarations<br/>classes.py"]
     CK --> QU["statements quoted as numeric codes<br/>quote.py"]
-    QU --> ER["erasure: classes vanish, literals become numerals<br/>syntax.py"]
+    QU --> ER["erasure: only the conditions of the sets remain, literals become numerals<br/>syntax.py"]
     ER --> EV["lazy evaluator (call-by-need, compiled to Python)<br/>imo_core.py"]
     EV --> OUT["main printed as text or a normal-form term in bin / spec / hum<br/>output.py · i1.py"]
 ```
 
-The diagram names the modules of Pymo; Haskimo and Rustimo have the same stages in the same order ([§16.5](#165-the-three-cores-and-the-shared-test-suite)).
+The diagram names the modules of Pymo; Rustimo, Cimo and the front end of Compimo have the same stages in the same order ([§16.5](#165-the-four-implementations-and-the-shared-test-suite)).
 
 ### 16.2 Files
 
@@ -3734,122 +5229,105 @@ Lines are counted when this README is assembled (`pymo/mkreadme.py`), over every
 
 | area | files | lines |
 |:--|--:|--:|
-| Pymo (Python) | 20 | 3730 |
-| library (`lib/`, `libsrc/`) | 66 | 13652 |
-| Haskimo (Haskell) | 16 | 3322 |
-| Rustimo (Rust) | 19 | 6817 |
-| Compimo, the compiler (Rust and C) | 11 | 3267 |
-| OCamimo (OCaml) | 13 | 4224 |
-| Schimo (Racket) | 12 | 3340 |
-| Cimo (C) | 13 | 4488 |
-| Rimo (R) | 11 | 2778 |
-| tests | 4095 | 59825 |
-| documentation and examples (`docs/`, `readme/`, `examples/`) | 68 | 10429 |
-| top level (dispatcher, installer, Makefile, licence) | 7 | 642 |
-| **total** | **4351** | **116514** |
+| Pymo (Python) | 22 | 6450 |
+| library (`lib/`, `libsrc/`) | 81 | 20041 |
+| Rustimo (Rust) | 22 | 12131 |
+| Compimo, the compiler (Rust and C) | 10 | 3032 |
+| Cimo (C) | 14 | 8066 |
+| tests | 4309 | 62171 |
+| documentation and examples (`docs/`, `readme/`, `examples/`) | 68 | 14460 |
+| top level (dispatcher, installer, Makefile, licence) | 7 | 487 |
+| **total** | **4533** | **126838** |
 
 **By file, and by bundle of files**
 
 | file | lines | role |
 |:--|--:|:--|
-| `pymo/imo_core.py` | 359 | lazy call-by-need evaluator (terms compiled to Python), numeral reader, value decoders |
+| `pymo/imo_core.py` | 480 | lazy call-by-need evaluator (terms compiled to Python), numeral reader, value decoders |
 | `pymo/base_b.py` | 100 | Python twin of the base-(i−1) arithmetic (reference for the tests) |
-| `pymo/syntax.py` | 269 | spec lexer and parser, class terms, pretty-printers, erasure to lambda terms |
-| `pymo/imotypes.py` | 488 | the class checker (classes, facts, overloads, coercions, ascription) |
-| `pymo/quote.py` | 169 | quotation of statements as numeric codes, and the definitions table, for the simplifier |
+| `pymo/syntax.py` | 340 | spec lexer and parser, class terms, pretty-printers, erasure to lambda terms |
+| `pymo/classes.py` | 1543 | the class checker (classes, facts, overloads, coercions, ascription) |
+| `pymo/quote.py` | 659 | quotation of statements as numeric codes, and the definitions table, for the simplifier |
 | `pymo/numeral.py` | 62 | writes and reads base-(i−1) numerals (a helper for authoring) |
-| `pymo/layers.py` | 152 | binary lexer, doc 1, spec ↔ bin translation, file sections |
-| `pymo/hum.py` | 249 | human reader (doc 2, Pratt parser) |
-| `pymo/imo.py` | 190 | loader / driver: notations → statements → checker → evaluator |
-| `pymo/output.py` | 365 | the printer: main, normal-form terms in bin / spec / hum, the output notation |
-| `pymo/i1.py` | 130 | command line of Pymo: run, check, translate, eval, text |
+| `pymo/layers.py` | 147 | binary lexer, doc 1, spec ↔ bin translation, file sections |
+| `pymo/hum.py` | 621 | human reader (doc 2, Pratt parser) |
+| `pymo/imo.py` | 434 | loader / driver: notations → statements → checker → evaluator |
+| `pymo/output.py` | 526 | the printer: main, normal-form terms in bin / spec / hum, the output notation |
+| `pymo/i1.py` | 152 | command line of Pymo: run, check, translate, eval, text |
 | `pymo/mkdoc1.py` | 27 | regenerates docs/doc1.sbl (append-only) |
 | `pymo/mkcarry.py` | 81 | generates the carry decision trees of the adder and subtractor (lib/number.imo) |
 | `pymo/mkdec.py` | 100 | generates the tables of the division-free decimal conversion (lib/text.imo) |
 | `pymo/mkprove.py` | 34 | writes the doc 1 codes the prover of lib/prove.imo dispatches on into that file |
-| `pymo/mkbin.py` | 38 | regenerates the all-binary prelude and example .bin.imo / .sbl files |
-| `pymo/mkref.py` | 136 | regenerates the reference tables |
-| `pymo/mkreadme.py` | 571 | assembles this README |
-| `pymo/mkconformance.py` | 184 | writes the library sweep of the conformance suite and its list of cases |
-| `pymo/setauthor.py` | 26 | puts the author's name and email into LICENSE, COMMERCIAL.md, haskimo.cabal and the README sources |
+| `pymo/mkbin.py` | 41 | regenerates the all-binary prelude and example .bin.imo / .sbl files |
+| `pymo/mkref.py` | 141 | regenerates the reference tables |
+| `pymo/mkreadme.py` | 552 | assembles this README |
+| `pymo/mkconformance.py` | 194 | writes the library sweep of the conformance suite and its list of cases |
+| `pymo/setauthor.py` | 26 | puts the author's name and email into LICENSE, COMMERCIAL.md and the README sources |
+| `pymo/settings.py` | 72 | the settings of a run and its exit status |
+| `pymo/mkcode.py` | 118 | writes the state tables of the digit algorithms into lib/code.imo |
 | `lib/logic.imo` | 74 | prelude 1: classes, facts, Booleans, pairs, lists, text |
 | `lib/number.imo` | 128 | prelude 2: ℤ[i] digit arithmetic, ℚ[i] with total division, sign automaton, order |
 | `lib/algebra.imo` | 93 | prelude 3: algebras, lazy ℝ[i], series, Cayley–Dickson tower, function spaces |
 | `lib/bounded.imo` | 9 | prelude 4: bounded quantifiers and ranges |
 | `lib/analysis.imo` | 10 | prelude 5: exp, sin, cos |
 | `lib/arith.imo` | 150 | prelude 6: exact division, gcd, canonical form, floor, div/mod, powers, factorial, isqrt |
-| `lib/list.imo` | 106 | prelude 7: lists, sorting, digit-wise operations, characters |
+| `lib/list.imo` | 110 | prelude 7: lists, sorting, digit-wise operations, characters |
 | `lib/real.imo` | 83 | prelude 8: √, log, atan, hyperbolic functions, tan, derivative, integral |
-| `lib/linalg.imo` | 200 | prelude 9: vectors, matrices, determinant, solve, inverse |
+| `lib/linalg.imo` | 229 | prelude 9: vectors, matrices, determinant, solve, inverse |
 | `lib/set.imo` | 20 | prelude 10: sets as membership tests |
 | `lib/text.imo` | 71 | prelude 11: decimal output without division, show functions |
-| `lib/poly.imo` | 701 | prelude 13: polynomials over ℚ[i]: gcd, resultants, Sturm, real roots, factorisation over ℚ |
-| `lib/complex.imo` | 830 | prelude 14: functions of a complex variable: logs, powers, inverse trigonometric and hyperbolic functions, Γ, ζ, erf, Bessel, elliptic integrals |
-| `lib/numtheory.imo` | 603 | prelude 15: number theory |
-| `lib/ring.imo` | 222 | prelude 16: Z/n, ideals, quotient rings, multivariate polynomials, Gröbner bases |
-| `lib/field.imo` | 257 | prelude 17: GF(p), GF(p^n), number fields, algebraic numbers |
-| `lib/group.imo` | 476 | prelude 18: permutation groups |
-| `lib/galois.imo` | 79 | prelude 19: Galois groups of low-degree polynomials, cyclotomy, Frobenius |
-| `lib/prove.imo` | 420 | prelude 20: Prop, the relations on ℝ[i], the three-valued prover, predicates |
-| `lib/solve.imo` | 515 | prelude 21: simplify′ — the engine that finds the simplest form |
-| `lib/codec.imo` | 61 | prelude 22: types as decoding keys — pairs of integers as a + b·i, strings as numbers, pairs of strings |
-| `lib/prelude.bin.imo` | 5463 | the whole prelude in binary notation (generated) |
-| `lib/MANIFEST` | 50 | the prelude files in loading order (every core reads it) |
-| `lib/{lists,strings,dict}.imo` (3 files) | 556 | prelude 23–25: lists, characters and strings, containers (tries over the base i−1 digits) |
-| `lib/{term,parse,rewrite,boolalg}.imo` (4 files) | 340 | prelude 26–29: terms, parser and printer, rewriting, Boolean algebra by decision diagrams |
+| `lib/poly.imo` | 701 | prelude 12: polynomials over ℚ[i]: gcd, resultants, Sturm, real roots, factorisation over ℚ |
+| `lib/complex.imo` | 830 | prelude 13: functions of a complex variable: logs, powers, inverse trigonometric and hyperbolic functions, Γ, ζ, erf, Bessel, elliptic integrals |
+| `lib/numtheory.imo` | 603 | prelude 14: number theory |
+| `lib/ring.imo` | 222 | prelude 15: Z/n, ideals, quotient rings, multivariate polynomials, Gröbner bases |
+| `lib/field.imo` | 381 | prelude 16: GF(p), GF(p^n), number fields, algebraic numbers |
+| `lib/group.imo` | 486 | prelude 17: permutation groups |
+| `lib/galois.imo` | 81 | prelude 18: Galois groups of low-degree polynomials, cyclotomy, Frobenius |
+| `lib/prove.imo` | 453 | prelude 19: Prop, the relations on ℝ[i], the three-valued prover, predicates |
+| `lib/solve.imo` | 524 | prelude 20: simplify′ — the engine that finds the simplest form |
+| `lib/codec.imo` | 63 | prelude 21: one code read in several sets — pairs of integers as a + b·i, strings as numbers, pairs of strings |
+| `lib/param.imo` | 22 | prelude 49: sym and unknown — formal names, free parameters and placeholders |
+| `lib/sets.imo` | 91 | prelude 50: definition sets — set-builders, written-out sets, union, intersection, difference, complement, membership |
+| `lib/prelude.bin.imo` | 8884 | the whole prelude in binary notation (generated) |
+| `lib/{code,verdict,class,finset,struct,domain,model,decide,ground,level,system,cauchy}.imo` (12 files) | 2627 | prelude 51–62: the foundation: codes, verdicts and guards, classes, sets and mappings, structures, mathematical domains, axioms and certificates, the decision core, levels, reals with a modulus |
+| `lib/prelude.sha256` | 1 | the content hash of the all-binary prelude |
+| `lib/MANIFEST` | 64 | the prelude files in loading order (every core reads it) |
+| `lib/{lists,strings,dict}.imo` (3 files) | 556 | prelude 22–24: lists, characters and strings, containers (tries over the base i−1 digits) |
+| `lib/{term,parse,rewrite,boolalg}.imo` (4 files) | 340 | prelude 25–28: terms, parser and printer, rewriting, Boolean algebra by decision diagrams |
 | `lib/{theory,theories,polynf,fm,intuit}.imo` (5 files) | 445 | prelude 30–34: the theory engine: packages of axioms, polynomial normal forms, Fourier–Motzkin, intuitionistic logic |
 | `lib/th_{algebra,found,prob}.imo` (3 files) | 206 | prelude 35–37: packages: groups, lattices, sets; ZFC and ETCS; Kolmogorov |
 | `lib/{calendar,combin,encode,geom,graph,prng,psd,regex,stats,th_geom,th_piece,th_topo}.imo` (12 files) | 832 | generated from libsrc/*.hum.imo: calendar, combinatorics, encodings, plane geometry, graphs, pseudo-random numbers, the sign of a quadratic polynomial, regular expressions, statistics, the geometry, piecewise and topology packages |
 | `libsrc/*.hum.imo` (12 files) | 452 | the sources of those files, in the human notation |
 | `libsrc/{build.sh,gen/*}` (4 files) | 200 | libsrc/build.sh translates them to lib/*.imo; gen/ writes the geometry and topology packages |
-| `haskimo/build.sh` | 4 | builds Haskimo, build/haskimo, with plain ghc |
-| `haskimo.cabal` | 45 | cabal package of Haskimo |
-| `haskimo/app/Main.hs` | 246 | Haskell: the command line (run, check, translate, eval, text) |
-| `haskimo/src/I1/Base.hs` | 186 | Haskell: digit arithmetic of base i−1, Python-compatible repr and %g |
-| `haskimo/src/I1/Syntax.hs` | 333 | Haskell: spec lexer and parser, class terms, pretty-printers, erasure |
-| `haskimo/src/I1/Layers.hs` | 212 | Haskell: binary lexer, doc 1, spec ↔ bin translation, file sections |
-| `haskimo/src/I1/Hum.hs` | 367 | Haskell: doc 2, human lexer and Pratt parser |
-| `haskimo/src/I1/Types.hs` | 570 | Haskell: the class checker |
-| `haskimo/src/I1/Quote.hs` | 204 | Haskell: quotation of statements as numeric codes |
-| `haskimo/src/I1/Core.hs` | 182 | Haskell: the lazy evaluator and the value decoders |
-| `haskimo/src/I1/Program.hs` | 254 | Haskell: loader / driver |
-| `haskimo/src/I1/Output.hs` | 450 | Haskell: the printer, the Speller, main and the output notations |
-| `haskimo/src/I1/Serve.hs` | 139 | Haskell: haskimo serve, a loaded program as a service for the shared test suite |
-| `haskimo/src/I1/EmbedTH.hs` | 44 | Haskell: compile-time embedding of lib/*.imo and the two docs |
-| `haskimo/src/I1/Data.hs` | 15 | Haskell: the embedded system files |
-| `haskimo/README.md` | 71 | Haskimo: build, modules and differences |
 | `rustimo/build.sh` | 4 | builds Rustimo, build/rustimo, with plain cargo (no crates) |
 | `rustimo/Cargo.toml` | 26 | cargo package of Rustimo (no dependencies) |
-| `rustimo/src/main.rs` | 410 | Rust: the command line (run, check, translate, eval, text, serve) |
-| `rustimo/src/base.rs` | 270 | Rust: digit arithmetic of base i−1, Python-compatible repr and %g |
+| `rustimo/src/main.rs` | 427 | Rust: the command line (run, check, translate, eval, text, serve) |
+| `rustimo/src/base.rs` | 278 | Rust: digit arithmetic of base i−1, Python-compatible repr and %g |
 | `rustimo/src/bigint.rs` | 501 | Rust: big integers and rationals for the host side (no crates) |
-| `rustimo/src/syntax.rs` | 688 | Rust: spec lexer and parser, class terms, pretty-printers, erasure |
-| `rustimo/src/layers.rs` | 341 | Rust: binary lexer, doc 1, spec ↔ bin translation, file sections |
-| `rustimo/src/hum.rs` | 630 | Rust: doc 2, human lexer and Pratt parser |
-| `rustimo/src/types.rs` | 1033 | Rust: the class checker |
-| `rustimo/src/quote.rs` | 308 | Rust: quotation of statements as numeric codes |
-| `rustimo/src/core.rs` | 1083 | Rust: the lazy evaluator (flat closures, explicit stack, update frames) and the value decoders |
-| `rustimo/src/program.rs` | 478 | Rust: loader / driver |
-| `rustimo/src/output.rs` | 631 | Rust: the printer, the Speller, main and the output notations |
+| `rustimo/src/syntax.rs` | 832 | Rust: spec lexer and parser, class terms, pretty-printers, erasure |
+| `rustimo/src/layers.rs` | 332 | Rust: binary lexer, doc 1, spec ↔ bin translation, file sections |
+| `rustimo/src/hum.rs` | 1317 | Rust: doc 2, human lexer and Pratt parser |
+| `rustimo/src/classes.rs` | 3001 | Rust: the class checker |
+| `rustimo/src/quote.rs` | 1329 | Rust: quotation of statements as numeric codes |
+| `rustimo/src/core.rs` | 1266 | Rust: the lazy evaluator (flat closures, explicit stack, update frames) and the value decoders |
+| `rustimo/src/program.rs` | 937 | Rust: loader / driver |
+| `rustimo/src/output.rs` | 901 | Rust: the printer, the Speller, main and the output notations |
 | `rustimo/src/serve.rs` | 190 | Rust: rustimo serve, a loaded program as a service for the shared test suite |
 | `rustimo/src/data.rs` | 10 | Rust: the embedded system files |
 | `rustimo/src/alloc.rs` | 88 | Rust: a small-block allocator for the evaluator |
-| `rustimo/{README.md,build.rs,Cargo.lock}` (3 files) | 126 | Rustimo: notes, the script that embeds the prelude, the lock file |
-| `compimo/src/main.rs` | 403 | Compimo: the command line (the commands of the other cores, prelude, selftest) |
-| `compimo/src/core.rs` | 529 | Compimo: the machine: translation, the C compiler, loading, the interface of the printer |
-| `compimo/src/gen.rs` | 1061 | Compimo: de Bruijn terms to C: constructors, pattern matches, inlining, natives |
+| `rustimo/src/{settings,trace,results}.rs` (3 files) | 567 | Rust: the settings of a run, traces, certificates and failures |
+| `rustimo/{README.md,build.rs,Cargo.lock}` (3 files) | 125 | Rustimo: notes, the script that embeds the prelude, the lock file |
+| `compimo/src/main.rs` | 466 | Compimo: the command line (the commands of the other cores, prelude, selftest) |
+| `compimo/src/core.rs` | 633 | Compimo: the machine: translation, the C compiler, loading, the interface of the printer |
+| `compimo/src/gen.rs` | 1080 | Compimo: de Bruijn terms to C: constructors, pattern matches, inlining, natives |
 | `compimo/src/selftest.rs` | 145 | Compimo: the native arithmetic against the definitions |
-| `compimo/rt/imo_rt.c` | 525 | Compimo (C): the run-time system: objects, laziness, application, packed digit strings, natives |
-| `compimo/rt/imo_rt.h` | 79 | Compimo (C): the header of the run-time system |
-| `compimo/src/program.rs` | 473 | Compimo: loader / driver |
+| `compimo/rt/imo_rt.c` | 569 | Compimo (C): the run-time system: objects, laziness, application, packed digit strings, natives |
+| `compimo/rt/imo_rt.h` | 87 | Compimo (C): the header of the run-time system |
 | `compimo/{build.rs,build.sh,Cargo.toml,Cargo.lock}` (4 files) | 52 | Compimo: the build files |
-| `ocamimo/**` (13 files) | 4224 | OCamimo, the OCaml interpreter: base, bigint, syntax, layers, hum, types, quote, core, program, output, main; build scripts |
-| `schimo/**` (12 files) | 3340 | Schimo, the Racket interpreter: the same modules without bigint; build scripts |
-| `cimo/**` (13 files) | 4488 | Cimo, the C interpreter: one file per module, util.c holds the big integers and the digits; build scripts |
-| `rimo/**` (11 files) | 2778 | Rimo, the R interpreter: one file per module, the package gmp for the exact numbers; build script |
-| `tests/harness.py` | 121 | shared helpers of the suites; --core NAME chooses the core under test |
-| `tests/core_serve.py` | 243 | Haskimo and Rustimo as cores of the shared suites: haskimo serve / rustimo serve behind the API of the harness |
-| `tests/run_suites.py` | 74 | runs every suite on every core it supports |
+| `cimo/**` (14 files) | 8066 | Cimo, the C interpreter: one file per module, util.c holds the big integers and the digits; build scripts |
+| `tests/harness.py` | 128 | shared helpers of the suites; --core pymo\|rustimo chooses the core under test |
+| `tests/core_serve.py` | 242 | Rustimo as the core of the shared suites: rustimo serve behind the API of the harness |
+| `tests/run_suites.py` | 71 | runs every suite on every core it supports |
 | `tests/test_layers.py` | 229 | notations, docs, checker, Char/String, order, quantifiers, analysis |
 | `tests/test_algebra.py` | 174 | ℤ[i], ℚ[i], Cayley–Dickson tower, lazy ℝ[i], function spaces |
 | `tests/test_axioms.py` | 129 | the axiom audit of ℚ[i], evaluated in the language |
@@ -3857,94 +5335,110 @@ Lines are counted when this README is assembled (`pymo/mkreadme.py`), over every
 | `tests/test_strings.py` | 120 | lib/strings.imo against Python oracles |
 | `tests/test_dict.py` | 144 | lib/dict.imo (tries) against Python containers |
 | `tests/langtest.py` | 138 | library tests as human-notation programs, with Python oracles |
-| `tests/test_classes.py` | 270 | the class system: lattice against a model, overload sets, human operators, on every core |
+| `tests/test_classes.py` | 270 | the declarations: inclusions of the classes against a model, overload sets, human operators |
 | `tests/classes.golden.json` | 7 | digests of the checker messages on which all the cores agree (written by test_classes.py --bless) |
 | `tests/test_library.py` | 120 | the library, from the human notation, against Python references |
-| `tests/test_output.py` | 123 | main, the printer, output notations and round trips |
+| `tests/test_output.py` | 126 | main, the printer, output notations and round trips |
 | `tests/test_prove.py` | 117 | predicates: true / false / undetermined answers, the all-binary program, the one-system laws |
-| `tests/test_predicates.py` | 374 | statements: unknowns, Prop, quotation, printing |
+| `tests/test_predicates.py` | 375 | statements: free parameters, Prop, quotation, printing |
+| `tests/test_params.py` | 183 | declarations: sym, unknown, embedded declarations, the static errors |
+| `tests/test_sets.py` | 157 | definition sets: set-builders, written-out sets, operations, membership |
 | `tests/test_solve.py` | 207 | the simplifier against hand-checked answers and exact arithmetic |
 | `tests/test_poly.py` | 583 | polynomials |
 | `tests/test_numtheory.py` | 564 | number theory |
-| `tests/test_group.py` | 666 | permutation groups |
+| `tests/test_group.py` | 667 | permutation groups |
 | `tests/test_linalg.py` | 319 | linear algebra |
 | `tests/test_complex.py` | 257 | functions of a complex variable (parallel workers) |
 | `tests/test_ring.py` | 397 | rings and Gröbner bases |
-| `tests/test_field.py` | 493 | finite fields, number fields, algebraic numbers |
-| `tests/test_galois.py` | 326 | Galois groups, cyclotomy, Frobenius |
-| `tests/test_codec.py` | 182 | types as decoding keys: Z[i], Z^2, fractions, String^2 |
+| `tests/test_field.py` | 510 | finite fields, number fields, algebraic numbers |
+| `tests/test_galois.py` | 327 | Galois groups, cyclotomy, Frobenius |
+| `tests/test_codec.py` | 182 | one code read as an element of Z[i], Z^2, a fraction, String^2 |
+| `tests/test_spec.py` | 487 | the test obligations T1–T30 of the specification, on every implementation; the programs of docs/foundation.md |
+| `tests/specmodel.py` | 160 | the classes of the specification modelled in Python, for test_spec.py |
 | `tests/test_readme.py` | 130 | checks the numbers and messages written by hand in the README |
 | `tests/refmath.py` | 52 | independent Python reference for ℚ[i] and the Cayley–Dickson tower |
-| `tests/conformance/run.py` | 210 | the interpreter-neutral test: the same command lines on Pymo, Haskimo and Rustimo, compared byte for byte |
+| `tests/conformance/run.py` | 197 | the interpreter-neutral test: the same command lines on every implementation, compared byte for byte |
 | `tests/test_theory.py` | 756 | the theories: packages of axioms, verdicts and simplest forms |
+| `tests/spec/**` (47 files) | 1348 | the cases, the runs and the programs of test_spec.py |
+| `tests/test_libnames.py` | 60 | every name that the library uses is declared, and defined in one module |
 | `tests/test_{calendar,combin,encode,geom,graph,prng,regex,stats}.py` (8 files) | 881 | the small libraries against Python oracles (datetime, math, base64, zlib, fractions, re, statistics) |
-| `tests/{run_imo.sh,conformance/run.sh,conformance/run_case.sh}` (3 files) | 82 | shell runners of the self-checking programs and of the conformance cases: no Python |
-| `tests/conformance/{cases.txt,expected.json}` (2 files) | 11138 | the conformance cases, and the output on which all the cores agree |
+| `tests/{run_imo.sh,conformance/run.sh,conformance/run_case.sh}` (3 files) | 85 | shell runners of the self-checking programs and of the conformance cases: no Python |
+| `tests/conformance/{cases.txt,expected.json}` (2 files) | 11330 | the conformance cases, and the output on which all the cores agree |
 | `tests/imo/full/*` (72 files) | 20210 | self-checking .imo programs, the full set (written by the Python suites with LANGTEST_EMIT) |
-| `tests/imo/small/*` (33 files) | 8266 | self-checking .imo programs, the sample for the slow cores (Pymo, Rimo) |
-| `tests/conformance/programs/**` (1483 files) | 2445 | programs of the conformance cases: the examples, recorded sessions and the library sweep (generated) |
-| `tests/conformance/expected/**` (2418 files) | 5993 | the expected standard output (.out) and exit status (.rc) of every case |
-| `tests/logs/*` (46 files) | 3141 | the output of the last run of the Python suites on each core (quoted in §16.3) |
-| `docs/doc1.sbl` | 2917 | doc 1: spec symbol := bin symbol (append-only; generated by pymo/mkdoc1.py) |
-| `docs/doc2.sbl` | 1073 | doc 2: human symbol := spec / bin symbol(s) ; role |
-| `docs/{authoring,axioms,predicates,prove}.md` (4 files) | 658 | guides and designs: writing prelude code, the audit of the axioms of ℚ[i], predicates, the prover |
-| `docs/{compimo,cimo,ocamimo,schimo,rimo}.md` (5 files) | 278 | one page for the compiler and for each of the other cores |
-| `docs/lib-*.md` (23 files) | 1599 | reference pages of the library modules |
-| `docs/*.generated.md` (2 files) | 2295 | the reference tables, and doc 2 as a table (generated) |
-| `examples/*` (24 files) | 144 | example programs, one notation per file |
-| `readme/*` (8 files) | 1465 | the hand-written parts from which this README is assembled |
-| `i1` | 228 | dispatcher: runs any core by name (--impl pymo\|haskimo\|rustimo\|compimo\|ocamimo\|schimo\|cimo\|rimo); auto, both and all use Pymo, Haskimo and Rustimo |
-| `install.sh` | 166 | installer: any of Pymo, Haskimo and Rustimo (i1, pymo, haskimo, rustimo) |
-| `Makefile` | 74 | make: build the cores and the compiler, install, test, conformance |
-| `{LICENSE,COMMERCIAL.md,.gitattributes,.gitignore}` (4 files) | 174 | the licence, how to get a commercial licence, git settings |
-| **total** | **116514** | |
+| `tests/imo/small/*` (33 files) | 8266 | self-checking .imo programs, the sample for Pymo |
+| `tests/conformance/programs/**` (1498 files) | 2612 | programs of the conformance cases: the examples, recorded sessions and the library sweep (generated) |
+| `tests/conformance/expected/**` (2551 files) | 6312 | the expected standard output (.out) and exit status (.rc) of every case |
+| `tests/logs/*` (60 files) | 2398 | the output of the last run of the Python suites on each core (quoted in §16.3) |
+| `docs/doc1.sbl` | 4659 | doc 1: spec symbol := bin symbol (append-only; generated by pymo/mkdoc1.py) |
+| `docs/doc2.sbl` | 1484 | doc 2: human symbol := spec / bin symbol(s) ; role |
+| `docs/foundation.md` | 331 | the guide to the foundation: sets and fields, not types |
+| `docs/{authoring,axioms,predicates,prove}.md` (4 files) | 777 | guides and designs: writing prelude code, the audit of the axioms of ℚ[i], predicates, the prover |
+| `docs/{compimo,cimo}.md` (2 files) | 127 | one page for the compiler and one for Cimo |
+| `docs/lib-*.md` (23 files) | 1630 | reference pages of the library modules |
+| `docs/*.generated.md` (2 files) | 3722 | the reference tables, and doc 2 as a table (generated) |
+| `examples/*` (26 files) | 178 | example programs, one notation per file |
+| `readme/*` (8 files) | 1552 | the hand-written parts from which this README is assembled |
+| `i1` | 123 | dispatcher: runs any implementation by name (--impl pymo\|rustimo\|cimo\|compimo\|auto\|all) |
+| `install.sh` | 144 | installer: any of Pymo, Rustimo, Cimo and Compimo, and the dispatcher i1 |
+| `Makefile` | 52 | make: build Rustimo and Cimo, Compimo by name; install, test, conformance |
+| `{LICENSE,COMMERCIAL.md,.gitattributes,.gitignore}` (4 files) | 168 | the licence, how to get a commercial licence, git settings |
+| **total** | **126838** | |
 
 ### 16.3 Test-suites
 
-Twenty-three suites, each a plain script, and **shared by the three cores** ([§2.1](#21-three-interpreters-pymo-haskimo-and-rustimo)).  Nineteen use only the program-and-value API of `tests/harness.py` and run on Pymo, on Haskimo and on Rustimo alike: `python3 tests/test_poly.py` runs on Pymo, `python3 tests/test_poly.py --core haskimo` on Haskimo, `--core rustimo` on Rustimo (`tests/core_serve.py` starts `haskimo serve` or `rustimo serve`, and the suite decodes the digit strings, truth values and list and pair shapes that come back; every decision about a value is made by the evaluator of the core under test).  Four test the Python API of Pymo itself — its readers, its printer, its quoting — and run on Pymo only; what they check has command-line counterparts among the cases of `tests/conformance`, which run on all the cores ([§16.5](#165-the-three-cores-and-the-shared-test-suite)).  `python3 tests/run_suites.py` runs every suite on every core it supports.  On Pymo the test of the complex functions takes about 25 minutes on three cores (`python3 tests/test_complex.py --first` runs one case per function in 40 seconds); on Haskimo and on Rustimo about a minute.
+Thirty-four suites, each a plain script, and **shared by the implementations** ([§2.1](#21-three-interpreters-and-a-compiler)).
 
-| suite | cores | what it checks |
+* **The specification.**  `tests/test_spec.py` holds the test obligations T1–T30 of the specification (its section 18.2) and runs on all four: `--core pymo`, `rustimo`, `cimo` or `compimo`.  It also runs every program of [`docs/foundation.md`](docs/foundation.md) and compares the output with the text.
+* **The library.**  Most suites use only the program-and-value API of `tests/harness.py` and run on Pymo and Rustimo alike: `python3 tests/test_poly.py` runs on Pymo, `python3 tests/test_poly.py --core rustimo` on Rustimo (`tests/core_serve.py` starts `rustimo serve`, and the suite decodes the digit strings, truth values and list and pair shapes that come back; every decision about a value is made by the core under test).
+* **The Python API of Pymo.**  A few suites test the readers, the checker, the printer and the quoting of Pymo itself and run on Pymo only.  What they check has command-line counterparts among the cases of `tests/conformance`, which run on all four ([§16.5](#165-the-four-implementations-and-the-shared-test-suite)).
+
+`python3 tests/run_suites.py` runs every suite on Pymo and Rustimo.  On Pymo the test of the complex functions takes about 25 minutes on three cores (`python3 tests/test_complex.py --first` runs one case per function in 40 seconds); on Rustimo about a minute.
+
+| suite | runs on | what it checks |
 |:--|:--|:--|
-| `tests/test_layers.py` | Pymo | notations, doc 1 / doc 2, translations and round trips, the class checker, Char/String, order, quantifiers, analysis |
-| `tests/test_algebra.py` | Pymo, Haskimo, Rustimo | ℤ[i] and ℚ[i] arithmetic, the Cayley–Dickson tower, lazy ℝ[i], function spaces |
-| `tests/test_axioms.py` | Pymo, Haskimo, Rustimo | the laws of [§11](#11-the-axioms-of-qi-complete-in-every-sense-a-computable-system-can-be): adder, subtractor, sign automaton, Re/Im, division, gcd, canonical form, field and meadow laws — evaluated in the language |
-| `tests/test_classes.py` | Pymo, Haskimo, Rustimo | the class system of [§7](#7-classes-every-symbol-is-declared-first): the lattice of 137 classes against a model written from §7 (all 18 769 pairs), 119 160 probes of every overload set and generic declaration and 5 868 of the human operators, whose messages must be those all the cores printed (`tests/classes.golden.json`, written by `--bless` only if they agree) |
-| `tests/test_lists.py` | Pymo, Haskimo, Rustimo | `lib/lists.imo` against Python oracles: folds, scans, searching, stable sorting, subsequences, permutations, combinations (350 checks; written as human-notation programs by `tests/langtest.py`) |
-| `tests/test_strings.py` | Pymo, Haskimo, Rustimo | `lib/strings.imo`: character classes and case against Python's tables, splitting, searching, padding, bases, Roman numerals, edit distance (767 checks) |
-| `tests/test_dict.py` | Pymo, Haskimo, Rustimo | `lib/dict.imo` against Python's dict, set, Counter, heapq and deque on random sequences of operations (1357 checks) |
-| `tests/test_calendar.py` | Pymo (a sample), Haskimo, Rustimo | `lib/calendar.imo` against Python's `datetime` and `calendar`: day numbers, weekdays, the ISO calendar, Easter, date strings (900 checks) |
-| `tests/test_graph.py` | Pymo (a sample), Haskimo, Rustimo | `lib/graph.imo` against Python implementations of the same algorithms on random graphs (444 checks) |
-| `tests/test_stats.py` | Pymo (a sample), Haskimo, Rustimo | `lib/stats.imo` against Python's `fractions` and `statistics` on random lists (640 checks) |
-| `tests/test_geom.py` | Pymo (a sample), Haskimo, Rustimo | `lib/geom.imo` against Python implementations with fractions, degenerate cases included (977 checks) |
-| `tests/test_regex.py` | Pymo (a sample), Haskimo, Rustimo | `lib/regex.imo` against Python's `re` (full matches) and brute-force definitions (longest matches) on random patterns (496 checks) |
-| `tests/test_encode.py` | Pymo (a sample), Haskimo, Rustimo | `lib/encode.imo` against Python's `base64`, `binascii`, `urllib.parse` and `zlib` and the textbook algorithms, invalid inputs included (1457 checks) |
-| `tests/test_prng.py` | Pymo (a sample), Haskimo, Rustimo | `lib/prng.imo` against models in Python and known answers (195 checks) |
-| `tests/test_combin.py` | Pymo (a sample), Haskimo, Rustimo | `lib/combin.imo` against `math.comb`, inclusion–exclusion, brute force over permutations and words, and restricted growth strings (575 checks) |
-| `tests/test_theory.py` | Pymo (a sample), Haskimo, Rustimo | the theories of [`docs/lib-theory.md`](docs/lib-theory.md): the embedded theorems of the 23 packages, the mechanism of packages and their conflicts, curated statements with their exact verdicts, and random statements against exact Python oracles (truth tables, dictionary polynomials, Fractions, Fourier–Motzkin, principal minors, case-by-case expansion of abs/min/max, free reduction, vertices of the simplex, frozensets, finite topological spaces, linear forms) (1945 checks) |
-| `tests/test_library.py` | Pymo, Haskimo, Rustimo | the library of [§14](#14-standard-library-reference) against exact Python references |
+| `tests/test_spec.py` | Pymo, Rustimo, Cimo, Compimo | the test obligations of the specification: codes and classes against models in Python, sets, mappings, certificates, quantifiers, the decision core, settings and exit statuses, traces, the symbol codes of a release |
+| `tests/test_layers.py` | Pymo | notations, doc 1 / doc 2, translations and round trips, the checker, Char/String, order, quantifiers, analysis |
+| `tests/test_algebra.py` | Pymo, Rustimo | ℤ[i] and ℚ[i] arithmetic, the Cayley–Dickson tower, lazy ℝ[i], function spaces |
+| `tests/test_axioms.py` | Pymo, Rustimo | the laws of [§11](#11-the-axioms-of-qi-complete-in-every-sense-a-computable-system-can-be): adder, subtractor, sign automaton, Re/Im, division, gcd, canonical form, field and meadow laws — evaluated in the language |
+| `tests/test_classes.py` | Pymo, Rustimo | the declarations of [§7](#7-classes-every-symbol-is-declared-first): the lattice of 137 classes against a model written from §7 (all 18 769 pairs), 119 160 probes of every overload set and generic declaration and 5 868 of the human operators, whose messages must be those all the cores printed (`tests/classes.golden.json`, written by `--bless` only if they agree) |
+| `tests/test_lists.py` | Pymo, Rustimo | `lib/lists.imo` against Python oracles: folds, scans, searching, stable sorting, subsequences, permutations, combinations (350 checks; written as human-notation programs by `tests/langtest.py`) |
+| `tests/test_strings.py` | Pymo, Rustimo | `lib/strings.imo`: character classes and case against Python's tables, splitting, searching, padding, bases, Roman numerals, edit distance (767 checks) |
+| `tests/test_dict.py` | Pymo, Rustimo | `lib/dict.imo` against Python's dict, set, Counter, heapq and deque on random sequences of operations (1357 checks) |
+| `tests/test_calendar.py` | Pymo (a sample), Rustimo | `lib/calendar.imo` against Python's `datetime` and `calendar`: day numbers, weekdays, the ISO calendar, Easter, date strings (900 checks) |
+| `tests/test_graph.py` | Pymo (a sample), Rustimo | `lib/graph.imo` against Python implementations of the same algorithms on random graphs (444 checks) |
+| `tests/test_stats.py` | Pymo (a sample), Rustimo | `lib/stats.imo` against Python's `fractions` and `statistics` on random lists (640 checks) |
+| `tests/test_geom.py` | Pymo (a sample), Rustimo | `lib/geom.imo` against Python implementations with fractions, degenerate cases included (977 checks) |
+| `tests/test_regex.py` | Pymo (a sample), Rustimo | `lib/regex.imo` against Python's `re` (full matches) and brute-force definitions (longest matches) on random patterns (496 checks) |
+| `tests/test_encode.py` | Pymo (a sample), Rustimo | `lib/encode.imo` against Python's `base64`, `binascii`, `urllib.parse` and `zlib` and the textbook algorithms, invalid inputs included (1457 checks) |
+| `tests/test_prng.py` | Pymo (a sample), Rustimo | `lib/prng.imo` against models in Python and known answers (195 checks) |
+| `tests/test_combin.py` | Pymo (a sample), Rustimo | `lib/combin.imo` against `math.comb`, inclusion–exclusion, brute force over permutations and words, and restricted growth strings (575 checks) |
+| `tests/test_theory.py` | Pymo (a sample), Rustimo | the theories of [`docs/lib-theory.md`](docs/lib-theory.md): the embedded theorems of the 23 packages, the mechanism of packages and their conflicts, curated statements with their exact verdicts, and random statements against exact Python oracles (truth tables, dictionary polynomials, Fractions, Fourier–Motzkin, principal minors, case-by-case expansion of abs/min/max, free reduction, vertices of the simplex, frozensets, finite topological spaces, linear forms) (1945 checks) |
+| `tests/test_library.py` | Pymo, Rustimo | the library of [§14](#14-standard-library-reference) against exact Python references |
 | `tests/test_output.py` | Pymo | `main`, the printer, the three output notations and their round trips |
-| `tests/test_prove.py` | Pymo, Haskimo, Rustimo | predicates on ℝ[i]: every answer against the mathematical truth, undetermined instead of a guess, the all-binary program, the one-system laws |
-| `tests/test_predicates.py` | Pymo | statements: unknowns, the class `Prop`, quotation, the coercions `prop` and `decide`, the printer in hum, spec and bin |
-| `tests/test_solve.py` | Pymo, Haskimo, Rustimo | the simplifier: simplest forms for ℂ, ℝ, ℚ(i), ℚ, ℤ[i], ℤ, ℕ, several unknowns, `conj`/`re`/`im` splitting, hand-checked answers and a randomized comparison with exact arithmetic |
-| `tests/test_poly.py` | Pymo, Haskimo, Rustimo | polynomials: ring operations, gcd, resultants, discriminants, Sturm sequences, isolated real roots, rational roots, factorisation over ℚ, interpolation |
-| `tests/test_numtheory.py` | Pymo, Haskimo, Rustimo | number theory against independent Python computations (primes up to 3·10²⁴, factoring, congruences, arithmetic functions, partitions, Gaussian primes) |
-| `tests/test_group.py` | Pymo, Haskimo, Rustimo | permutations and finite groups against brute force (closures, cosets, conjugacy classes, Sylow subgroups, subgroup lattices, isomorphism, Burnside) |
-| `tests/test_linalg.py` | Pymo, Haskimo, Rustimo | exact linear algebra on random real and Gaussian matrices against independent fraction arithmetic (the four Penrose equations for `pinv`, P A = L U …) |
-| `tests/test_complex.py` | Pymo, Haskimo, Rustimo | 396 cases of the complex functions at element N = 14–24 against `math`, `cmath` and series references (the contract: error ≤ 2⁻ᴺ) |
-| `tests/test_ring.py` | Pymo, Haskimo, Rustimo | ℤ/n, ideals, quotient rings, multivariate arithmetic, the division algorithm and Gröbner bases against a dictionary-based reference |
-| `tests/test_field.py` | Pymo, Haskimo, Rustimo | GF(p)[x], factorisation, GF(pⁿ), number fields and algebraic numbers against trial division, polynomial arithmetic and numerical roots |
-| `tests/test_galois.py` | Pymo, Haskimo, Rustimo | Galois groups of 32 polynomials (names, orders, cycle types, subgroup lattice), unit groups, cyclotomic factors, Frobenius patterns |
-| `tests/test_codec.py` | Pymo, Haskimo, Rustimo | types as decoding keys: `110101` as 1 − 6i, (1, −6), −1/6; pairs of integers as Gaussian integers; strings as numbers; the pair of strings as one 658-digit binary string |
+| `tests/test_prove.py` | Pymo, Rustimo | predicates on ℝ[i]: every answer against the mathematical truth, undetermined instead of a guess, the all-binary program, the one-system laws |
+| `tests/test_predicates.py` | Pymo | statements: free parameters, the class `Prop`, quotation, the coercions `prop` and `decide`, the printer in hum, spec and bin |
+| `tests/test_params.py` | Pymo | declarations: `sym`, `unknown`, the embedded declaration, the static errors *name mismatch* and *name occupied*, the symbols x‹D› in spec and bin |
+| `tests/test_sets.py` | Pymo | definition sets: set-builders and written-out sets, the operations, membership as a statement, one class of elements, the errors, printed sets read back in hum, spec and bin |
+| `tests/test_solve.py` | Pymo, Rustimo | the simplifier: simplest forms for ℂ, ℝ, ℚ(i), ℚ, ℤ[i], ℤ, ℕ, several free parameters, `conj`/`re`/`im` splitting, hand-checked answers and a randomized comparison with exact arithmetic |
+| `tests/test_poly.py` | Pymo, Rustimo | polynomials: ring operations, gcd, resultants, discriminants, Sturm sequences, isolated real roots, rational roots, factorisation over ℚ, interpolation |
+| `tests/test_numtheory.py` | Pymo, Rustimo | number theory against independent Python computations (primes up to 3·10²⁴, factoring, congruences, arithmetic functions, partitions, Gaussian primes) |
+| `tests/test_group.py` | Pymo, Rustimo | permutations and finite groups against brute force (closures, cosets, conjugacy classes, Sylow subgroups, subgroup lattices, isomorphism, Burnside) |
+| `tests/test_linalg.py` | Pymo, Rustimo | exact linear algebra on random real and Gaussian matrices against independent fraction arithmetic (the four Penrose equations for `pinv`, P A = L U …) |
+| `tests/test_complex.py` | Pymo, Rustimo | 396 cases of the complex functions at element N = 14–24 against `math`, `cmath` and series references (the contract: error ≤ 2⁻ᴺ) |
+| `tests/test_ring.py` | Pymo, Rustimo | ℤ/n, ideals, quotient rings, multivariate arithmetic, the division algorithm and Gröbner bases against a dictionary-based reference |
+| `tests/test_field.py` | Pymo, Rustimo | GF(p)[x], factorisation, GF(pⁿ), number fields and algebraic numbers against trial division, polynomial arithmetic and numerical roots |
+| `tests/test_galois.py` | Pymo, Rustimo | Galois groups of 32 polynomials (names, orders, cycle types, subgroup lattice), unit groups, cyclotomic factors, Frobenius patterns |
+| `tests/test_codec.py` | Pymo, Rustimo | one code read as an element of several sets: `110101` as 1 − 6i, (1, −6), −1/6; pairs of integers as Gaussian integers; strings as numbers; the pair of strings as one 658-digit binary string |
 | `tests/test_readme.py` | Pymo | the numbers and messages written *by hand* in this README (everything else here is generated by running the code) |
 
 Their output at the time this README was generated:
 
 ```text
 $ python3 tests/test_layers.py
-PASS  doc 1: a bijection spec symbol <-> bin symbol, codes are the ordinals 1..n in binary (2191 symbols)
+PASS  doc 1: a bijection spec symbol <-> bin symbol, codes are the ordinals 1..n in binary (4654 symbols)
 PASS  doc 1 covers every symbol of the prelude 
-PASS  bin files use only the characters  1 0 . space ( ) newline (prelude.bin.imo: 630848 bytes, target.bin.imo: 350 bytes, spaces.bin.imo: 201 bytes)
-PASS  spec -> bin -> spec reproduces every statement of the prelude and the examples (Char/String literals come back written out) (4112 statements)
+PASS  bin files use only the characters  1 0 . space ( ) newline (prelude.bin.imo: 3053635 bytes, target.bin.imo: 355 bytes, spaces.bin.imo: 203 bytes)
+PASS  spec -> bin -> spec reproduces every statement of the prelude and the examples (Char/String literals come back written out) (8894 statements)
 PASS  every bin token is a numeral, a marker (. .. ...), a symbol .B. or a parenthesis 
 PASS  spec notation:  π, 𝕖, 𝕫 are the exact Euler partial sums (N = 0..8) 
 PASS  hum notation:   the same three lines (pi, e, z) give the same streams 
@@ -3964,7 +5458,7 @@ PASS  human notation on the Cayley–Dickson class \D:  j * j, j * k + 1 (1 wide
 PASS     ... and j * j = -1 is still a depth-1 element (no reduction of dimension) 
 PASS  ⩾ on ℚ (sign by search in base i-1) agrees with exact comparison, 40 random pairs 
 
-22/22 passed  (12.9s)
+22/22 passed  (67.1s)
 
 $ python3 tests/test_algebra.py
 PASS  ℤ[i] adder in the language is exact on ALL 961 pairs of digit strings of length ≤ 4 
@@ -3985,7 +5479,7 @@ PASS  𝔉(ℚ[i]): pointwise + and × agree with the values of ϝ and ϛ
 PASS  function space of quaternion-valued sequences (base = the Cayley–Dickson tower): ⟨f, g⟩_N matches the python reference 
 PASS  Cayley–Dickson over a function space (ℚ[i]^ℕ ⊕ ℚ[i]^ℕ j): ((ϝ,ϛ)·(ϛ,ϝ))(n) = CD product of the values 
 
-17/17 passed  (31.6s)
+17/17 passed  (37.5s)
 
 $ python3 tests/test_axioms.py
 PASS  the carry tables in lib/number.imo are exactly the transitions derived from first principles (pymo/mkcarry.py --check) 
@@ -4005,7 +5499,7 @@ PASS  three-way comparison ⋚ agrees with exact comparison on 40 random pairs o
 PASS  ⊜ (canonical form z/m, m the least natural with m·x ∈ ℤ[i]): x ≐ y ⇔ ⊜x and ⊜y are the same digit strings; ⊜ is idempotent 
 PASS  x = Re x + i·Im x and N(x) = x·x̄ on the sample 
 
-16/16 passed  (15.7s)
+16/16 passed  (17.7s)
 
 $ python3 tests/test_library.py
 PASS  every statement of the library test program passes the class checker 
@@ -4023,22 +5517,23 @@ PASS  derivative of x³ at 2 (central differences: exactly 12 + h²), integral o
 PASS  linear algebra: det (with a pivot swap), solve, mmul with the identity, inverse 
 PASS  sets as characteristic functions: member, union, setminus, compl, setof, members 
 
-14/14 passed  (8.5s)
+14/14 passed  (10.2s)
 
 $ python3 tests/test_output.py
 PASS  round trip: 16 values × 3 notations — the printed term reads back to the same canonical form 
-PASS  one value in the three notations:  hum 1/10 + 7/10*i,  spec (÷ 1111010 111001100),  bin (.111110. 1111010 111001100) {'bin': '(.111110. 1111010 111001100)', 'spec': '(÷ 1111010 111001100)', 'hum': '1/10 + 7/10*i'} 
-PASS  bin output uses only the binary alphabet  1 0 . space ( ) (.101000. (.111110. 1 1100) (.101000. 10001 (.101000. (.111110. 101011 1101) .101010.))) 
+PASS  one value in the three notations:  hum 1/10 + 7/10*i,  spec (÷ 1111010 111001100),  bin 111011101, the code {'hum': '1/10 + 7/10*i', 'spec': '(÷ 1111010 111001100)', 'bin': '111011101'} 
+PASS  bin output uses only the binary alphabet  1 0 . space ( ) 1110001101000011110010100000011111010010011100111 
 PASS  a stream prints its element n, with an approximation computed in the language:  741455/524288   -- element 20 of the stream, ≈ 1.414213180542 
 PASS  main ∶ String: the text is the output (the program formats itself) 'Hello, 42!\n' 
-PASS  main ∶ List(String): one line per element 'a\nbc\n' 
-PASS  main ∶ Stream(String): an infinite stream of lines, cut at --n '1\n2\n4\n8\n16\n' 
-PASS  default output notation = the notation main is written in (hum → hum, spec → spec, bin → bin) ('3/2 - 1/2*i\n', '(÷ 111010110 1100)\n', '(.111110. 111010110 1100)\n') 
-PASS  @out in the program overrides the default, --out on the command line overrides @out ('(÷ 111010110 1100)\n', '(.111110. 111010110 1100)\n') 
+PASS  main ∶ List(String): a list prints as a list '["a", "bc"]\n' 
+PASS  ... and  unlines  makes one text of the lines 'a\nbc\n' 
+PASS  main ∶ Stream(String): the element that --n asks for '"32"   -- element 5 of the stream\n' 
+PASS  default output notation = the notation main is written in (hum → hum, spec → spec, bin → bin) ('3/2 - 1/2*i\n', '(÷ 111010110 1100)\n', '11111101\n') 
+PASS  @out in the program overrides the default, --out on the command line overrides @out ('(÷ 111010110 1100)\n', '11111101\n') 
 PASS  a function has no normal form: running it is an error, not a guess error: a value of class ℚ[i] → ℚ[i] has no normal form to print (it is a function) 
 PASS  a program without main says so error: this program has no main:  define  main ∶ <class>  (spec),  main in <Class> := …  (hum) 
 
-11/11 passed  (75.6s)
+12/12 passed  (89.6s)
 
 $ python3 tests/test_prove.py
 PASS  every relation passes the class checker; relations on ℝ[i] are compiled to  simplify′ ε⌜⌝ ⌜φ⌝ [] 
@@ -4063,18 +5558,18 @@ PASS  certified discs decide <: pi gt 3  →  true
 PASS  certified discs decide < (Archimedes): pi lt 22 / 7  →  true 
 PASS  the modulus of √ decides <: sqrt(2) lt 1.414  →  false 
 PASS  discs of products: pi * pi == 10  →  false 
-PASS  connectives: and = min, not, !=: (pi != e) and (e lt pi)  →  true 
+PASS  connectives: and = min, not, /=: (pi /= e) and (e lt pi)  →  true 
 PASS  or = max over a decided and an evaluated relation: pi + 0 == pi or 1 gt 2  →  true 
 PASS  implies: not (pi == e) implies (e lt 3)  →  true 
 PASS  an unknown x: x + x = 2x holds for every x: twice(pi)  →  true 
 PASS  an unknown x: x = x + 1 is refuted for every x (the difference is the constant −1): shifted(e)  →  false 
 PASS  undetermined, not guessed: sqrt(8) == 2 * sqrt(2)  (true, but no rule extracts square factors yet) 
 PASS  running a program whose main is undetermined reports it (exit code 1), it does not print true or false error: undetermined: this truth value is neither proved nor refuted — a statemen 
-PASS  examples/prove.bin.imo (only 1 0 . space ( ) newline) with lib/prelude.bin.imo decides exactly as examples/prove.hum.imo (21725 characters) 
+PASS  examples/prove.bin.imo (only 1 0 . space ( ) newline) with lib/prelude.bin.imo decides exactly as examples/prove.hum.imo (21746 characters) 
 PASS  the expected answers of the numeric cases agree with floating point 
 PASS  one system: ⊤/⊥ are 1/0 (iverson), or = max = + on truth values, and = min = ×, supp(m + n) = supp m or supp n, union = or of the tests = + on sets — 59 laws evaluated in the language [] 
 
-32/32 passed  (47.9s)
+32/32 passed  (83.1s)
 
 $ python3 tests/test_readme.py
 PASS  §7.6: all 8 error messages in the README are exactly the checker's messages 
@@ -4091,7 +5586,7 @@ PASS  §6.3: the subtractor has 47 carry numerals, as written
 PASS  §12.3: true and false are spelled .11001. and .11010. in bin 
 PASS  §12.1: main has a doc 1 code, so a binary program has an entry point 
 
-13/13 passed  (2.5s)
+13/13 passed  (8.4s)
 ```
 
 Exactness is the point: every comparison is between **exact rationals** (Python `Fraction`) and the language's own fractions, or between two exact trees.  Floating point appears only as an independent check of a few expected answers (`math.sin`, `math.cos`, `math.pi`), never as the thing being tested.
@@ -4100,80 +5595,80 @@ Exactness is the point: every comparison is between **exact rationals** (Python 
 
 Pymo's evaluator compiles lambda terms to Python; it is meant to be clear, not fast (about 10 µs per step on one digit).  Arithmetic does not reduce fractions as it goes, so sizes grow with N.
 
-Measured while building this README (Python 3.13.16, 4 cores; the suites ran four at a time).  Every command includes loading and checking the whole prelude.
+Measured while building this README (Python 3.13.18, 4 cores; the suites ran four at a time).  Every command includes loading and checking the whole prelude.
 
 | command | wall-clock |
 |:--|--:|
-| `python3 pymo/i1.py check examples/target.hum.imo` | 7.1 s |
-| `python3 pymo/i1.py run examples/main.hum.imo` | 16.0 s |
-| `python3 pymo/i1.py run examples/prove.hum.imo` | 14.8 s |
-| `python3 pymo/i1.py run examples/predicates.hum.imo` | 10.2 s |
-| `python3 pymo/i1.py eval examples/target.hum.imo z 8` | 7.2 s |
-| `python3 pymo/i1.py eval examples/target.hum.imo z 14` | 7.1 s |
-| `python3 pymo/i1.py eval examples/target.hum.imo z 30` | 8.2 s |
+| `python3 pymo/i1.py check examples/target.hum.imo` | 0.7 s |
+| `python3 pymo/i1.py run examples/main.hum.imo` | 11.7 s |
+| `python3 pymo/i1.py run examples/prove.hum.imo` | 10.0 s |
+| `python3 pymo/i1.py run examples/predicates.hum.imo` | 8.8 s |
+| `python3 pymo/i1.py eval examples/target.hum.imo z 8` | 1.0 s |
+| `python3 pymo/i1.py eval examples/target.hum.imo z 14` | 1.1 s |
+| `python3 pymo/i1.py eval examples/target.hum.imo z 30` | 2.7 s |
 
-The test-suites, on the three cores (`python3 tests/run_suites.py`; the same checks, the same counts):
+The test-suites (`python3 tests/run_suites.py`; the same checks, the same counts):
 
-| suite | checks | on Pymo | on Haskimo | on Rustimo |
-|:--|--:|--:|--:|--:|
-| `tests/test_layers.py` | 22 | 13 s | — (tests the Python API of Pymo) | — |
-| `tests/test_algebra.py` | 17 | 32 s | 31 s | 30 s |
-| `tests/test_axioms.py` | 16 | 16 s | 4 s | 4 s |
-| `tests/test_library.py` | 14 | 8 s | 1 s | 1 s |
-| `tests/test_output.py` | 11 | 76 s | — (tests the Python API of Pymo) | — |
-| `tests/test_prove.py` | 32 | 48 s | 5 s | 5 s |
-| `tests/test_readme.py` | 13 | 2 s | — (tests the Python API of Pymo) | — |
-| `tests/test_predicates.py` | 55 | 179 s | — (tests the Python API of Pymo) | — |
-| `tests/test_solve.py` | 12 | 152 s | 22 s | 19 s |
-| `tests/test_poly.py` | 29 | 41 s | 4 s | 4 s |
-| `tests/test_numtheory.py` | 69 | 223 s | 16 s | 22 s |
-| `tests/test_group.py` | 240 | 22 s | 3 s | 3 s |
-| `tests/test_linalg.py` | 21 | 332 s | 23 s | 29 s |
-| `tests/test_complex.py` | 64 | 555 s | 77 s | 76 s |
-| `tests/test_ring.py` | 21 | 68 s | 6 s | 7 s |
-| `tests/test_field.py` | 15 | 76 s | 7 s | 8 s |
-| `tests/test_galois.py` | 12 | 398 s | 33 s | 45 s |
-| `tests/test_codec.py` | 11 | 66 s | 5 s | 5 s |
+| suite | checks | on Pymo | on Rustimo |
+|:--|--:|--:|--:|
+| `tests/test_layers.py` | 22 | 67 s | — (tests the Python API of Pymo) |
+| `tests/test_algebra.py` | 17 | 38 s | 45 s |
+| `tests/test_axioms.py` | 16 | 18 s | 7 s |
+| `tests/test_library.py` | 14 | 10 s | 2 s |
+| `tests/test_output.py` | 12 | 90 s | — (tests the Python API of Pymo) |
+| `tests/test_prove.py` | 32 | 83 s | 12 s |
+| `tests/test_readme.py` | 13 | 8 s | — (tests the Python API of Pymo) |
+| `tests/test_predicates.py` | 55 | 204 s | — (tests the Python API of Pymo) |
+| `tests/test_params.py` | 78 | 75 s | — (tests the Python API of Pymo) |
+| `tests/test_sets.py` | 76 | 117 s | — (tests the Python API of Pymo) |
+| `tests/test_solve.py` | 12 | 149 s | 24 s |
+| `tests/test_poly.py` | 29 | 59 s | 7 s |
+| `tests/test_numtheory.py` | 69 | 320 s | 23 s |
+| `tests/test_group.py` | 240 | 32 s | 7 s |
+| `tests/test_linalg.py` | 21 | 477 s | 53 s |
+| `tests/test_complex.py` | 64 | 878 s | 80 s |
+| `tests/test_ring.py` | 21 | 82 s | 14 s |
+| `tests/test_field.py` | 16 | 160 s | 21 s |
+| `tests/test_galois.py` | 12 | 534 s | 51 s |
+| `tests/test_codec.py` | 11 | 10 s | 1 s |
 
-### 16.5 The three cores and the shared test suite
+### 16.5 The four implementations and the shared test suite
 
-The repository has three kinds of content ([§2.1](#21-three-interpreters-pymo-haskimo-and-rustimo)): the `.imo` files and system documents, the `.md` documents, and the test suite are **shared**; the rest is three **parallel cores**, `pymo/`, `haskimo/` and `rustimo/`.  Haskimo and Rustimo have a module for each module of Pymo, the same stages in the same order ([§16.1](#161-pipeline)), and no core is the reference: where they print different bytes, at least one of them is wrong, and what is right is decided by the documents and the tests, not by preferring a core.  Everything that is data is shared, not copied — doc 1, doc 2 and `lib/*.imo` are read by Pymo at run time and compiled into the Haskimo and Rustimo executables at build time (`haskimo/src/I1/EmbedTH.hs`, `rustimo/src/data.rs`), so there is one standard library.
+The repository has three kinds of content ([§2.1](#21-three-interpreters-and-a-compiler)): the specification, which defines the language; the `.imo` files, the system documents, the documentation and the test suite, which are **shared**; and the four **parallel** implementations `pymo/`, `rustimo/`, `cimo/` and `compimo/`.  Rustimo and Cimo have a module for each module of Pymo, the same stages in the same order ([§16.1](#161-pipeline)), and Compimo uses the front end of Rustimo.  Where two implementations print different output, at least one of them is wrong, and the specification says which.  Everything that is data is shared, not copied: doc 1, doc 2 and `lib/*.imo` are read by Pymo at run time and compiled into the other executables at build time (`rustimo/src/data.rs`, `cimo/gen_data.sh`), so there is one standard library.
 
-| Pymo (Python, `pymo/`) | Haskimo (Haskell, `haskimo/src/I1/`) | Rustimo (Rust, `rustimo/src/`) | role |
+| Pymo (Python, `pymo/`) | Rustimo (Rust, `rustimo/src/`) | Cimo (C, `cimo/src/`) | role |
 |:--|:--|:--|:--|
-| `base_b.py` | `Base.hs` | `base.rs`, `bigint.rs` | digit arithmetic of base i − 1, Python-compatible `repr` and `%g` for messages (Rustimo has a small big-integer type of its own: no crates) |
-| `syntax.py` | `Syntax.hs` | `syntax.rs` | spec lexer and parser, class terms, pretty-printer, erasure to de Bruijn terms |
-| `layers.py` | `Layers.hs` | `layers.rs` | binary lexer, doc 1, spec ↔ bin, file sections |
-| `hum.py` | `Hum.hs` | `hum.rs` | doc 2, human lexer and Pratt parser |
-| `imotypes.py` | `Types.hs` | `types.rs` | the class checker: overload sets, coercions, joins, statements (class errors are values, not exceptions) |
-| `quote.py` | `Quote.hs` | `quote.rs` | statements as codes and the table of definitions |
-| `imo_core.py` | `Core.hs` | `core.rs` | the evaluator: Pymo emits Python source; Haskimo builds closures with Haskell's own laziness; Rustimo compiles to flat-closure code for an explicit-stack machine with update frames, calls known global functions directly, builds partial applications at once, and compiles a library function when it is first needed; closed sub-terms are floated out in all three |
-| `imo.py` | `Program.hs` | `program.rs` | loader: notations → statements → checker → evaluator |
-| `output.py` | `Output.hs` | `output.rs` | the printer, the Speller, `main` and the output notations |
-| `i1.py` | `haskimo/app/Main.hs` | `main.rs` | the command line |
-| — | `EmbedTH.hs`, `Data.hs` | `data.rs`, `alloc.rs` | embed the system files into the executable (Rustimo also has a small-block allocator for the evaluator) |
-| — | `Serve.hs` | `serve.rs` | `haskimo serve`, `rustimo serve`: a loaded program as a service, so that the library suites can run on them (`tests/core_serve.py` is the client of both) |
+| `base_b.py` | `base.rs`, `bigint.rs` | `util.c` | digit arithmetic of base i − 1, and the text of numbers in messages |
+| `syntax.py` | `syntax.rs` | `syntax.c` | spec lexer and parser, terms, pretty-printer, erasure to de Bruijn terms |
+| `layers.py` | `layers.rs` | `layers.c` | binary lexer, doc 1, spec ↔ bin, file sections |
+| `hum.py` | `hum.rs` | `hum.c` | doc 2, human lexer and Pratt parser |
+| `classes.py` | `classes.rs` | `classes.c` | the checker of the declarations: overload sets, embeddings, joins, statements |
+| `quote.py` | `quote.rs` | `quote.c` | statements as codes and the table of definitions |
+| `imo_core.py` | `core.rs` | `core.c` | the evaluator: Pymo emits Python source; Rustimo and Cimo run flat-closure code on an explicit stack; closed sub-terms are floated out in all three.  Compimo replaces this stage by a translation to C (`compimo/src/`, run-time system in `compimo/rt/`) |
+| `imo.py` | `program.rs` | `program.c` | loader: notations → statements → checker → evaluator |
+| `output.py` | `output.rs` | `output.c` | the printer, `main` and the output notations |
+| `settings.py`, `i1.py` | `settings.rs`, `main.rs` | `settings.c`, `main.c` | the settings of a run, the command line |
 
-**Conformance.**  `python3 tests/conformance/run.py` runs the same command lines on any of the cores (`--impl pymo|haskimo|rustimo|all`) and compares standard output and exit status, byte for byte, with `tests/conformance/expected.json`.  The expected outputs are the bytes **on which all the cores agree**: `--bless` runs them all and records a case only if they print the same; a case on which they differ is listed and not recorded.  The suite has 2227 cases: 123 on the shipped examples (every command of [§2](#2-quick-start), the three output notations, the all-binary prelude); 428 on 107 programs recorded from the Python test-suites (each with `check`, `translate --to spec`, `translate --to bin` and `run`); 8 on the programs of the error-message table of [§7.6](#76-error-messages-as-the-checker-prints-them), 32 on hand-written edge cases (literals and escapes, comments, mixed sections, errors, unknowns, big numbers), 2 on the command line itself and 9 on the theories of [`docs/lib-theory.md`](docs/lib-theory.md) (simplest forms, verdicts, packages); and 1625 in the library sweep (`pymo/mkconformance.py` writes one-line programs `main in <class> := name(arguments)` for every function of the standard library that has a human name and a signature it can write literals for; a few are also printed in `--out spec` and `--out bin`).  `python3 tests/conformance/run.py --fast` skips the slow cases.
+**Conformance.**  `python3 tests/conformance/run.py` runs the same command lines on any of the implementations (`--impl pymo|rustimo|cimo|compimo|all`) and compares the standard output, the exit status and the messages on the error stream, byte for byte, with `tests/conformance/expected.json`.  The expected outputs are the bytes **on which all of them agree**: `--bless` runs them all and records a case only if they print the same; a case on which they differ is listed and not recorded.  The suite has 2246 cases: 127 on the shipped examples (every command of [§2](#2-quick-start), the three output notations, the all-binary prelude); 428 on 107 programs recorded from the Python test-suites (each with `check`, `translate --to spec`, `translate --to bin` and `run`); 8 on the programs of the error-message table of [§7.6](#76-error-messages-as-the-checker-prints-them), 47 on hand-written edge cases (literals and escapes, comments, mixed sections, errors, free parameters, big numbers), 2 on the command line itself and 9 on the theories of [`docs/lib-theory.md`](docs/lib-theory.md) (simplest forms, verdicts, packages); and 1625 in the library sweep (`pymo/mkconformance.py` writes one-line programs `main in <class> := name(arguments)` for every function of the standard library that has a human name and a signature it can write literals for; a few are also printed in `--out spec` and `--out bin`).  `python3 tests/conformance/run.py --fast` skips the slow cases.
 
-**Native `.imo` tests, with no Python.**  The checks also exist as `.imo` programs that every core runs directly, the interpreters and the compiler alike.  `tests/imo/full/` (72 files, 9831 checks) and `tests/imo/small/` (33 files, 4057 checks: the sample that Pymo can afford) are
+**Native `.imo` tests, with no Python.**  The checks also exist as `.imo` programs that all four implementations run directly.  `tests/imo/full/` (72 files, 9831 checks) and `tests/imo/small/` (33 files, 4057 checks: the sample that Pymo can afford) are
 programs in the human notation that **check themselves**: `./i1 --impl compimo run tests/imo/full/encode-01.hum.imo` prints `PASS 150`, or `FAIL` and the labels of the checks that failed.  The expected values in them were computed once, by the independent Python oracles of the suites
 (`LANGTEST_EMIT=tests/imo/full python3 tests/test_encode.py --core rustimo` writes the files of one suite), so that running the files needs nothing but a core.  `tests/run_imo.sh [--impl NAME,NAME] [--set full|small]` runs them, and
 `tests/conformance/run.sh [--impl NAME,NAME] [--fast|--slow]` runs the conformance cases against the plain files of `tests/conformance/expected/` (`run.py --bless` and `run.py --export` write them from `expected.json`).  Both are POSIX shell scripts and run on
-Pymo, Haskimo, Rustimo, Compimo, OCamimo, Schimo, Cimo and Rimo (`--impl rimo`, slow: `tests/conformance/run.sh --sample-lib 12`).
+Pymo, Rustimo, Cimo and Compimo.
 
-**What is not parallel.**  Three things.  The scripts that write the generated shared files (`pymo/mk*.py`, `pymo/numeral.py`, `pymo/setauthor.py`) exist once, in Python, because they import the modules of Pymo; Haskimo and Rustimo only read what they write.  Four of the eighteen suites of [§16.3](#163-test-suites) (`layers`, `output`, `predicates`, `readme`) test the Python API of Pymo and run on Pymo only: the readers, checker, quoting and printer of Haskimo and Rustimo are tested by the cases of `tests/conformance` (which include the programs that those four suites load) and, through the programs they load, by the other fourteen suites.  And the cores differ in speed, in memory and in the text of a crash of the host (a Python traceback, a `haskimo: ...` or `rustimo: ...` line); all exit with status 1.
+**What is not parallel.**  The scripts that write the generated shared files (`pymo/mk*.py`, `pymo/numeral.py`, `pymo/setauthor.py`) exist once, in Python, because they import the modules of Pymo; the others only read what they write.  Rustimo, Cimo and Compimo write traces of a run (`--trace`) and Pymo reads them.  And the implementations differ in speed, in memory and in the text of a crash of the host (a Python traceback, a `rustimo: ...` line); all exit with status 1.
 
-The same commands on the three interpreters, measured while building this README (wall-clock time and peak resident memory; `haskimo` built with GHC 9.4.7 at `-O1`, `rustimo` with rustc 1.97.0 (2d8144b78 2026-07-07) in release mode; each run includes loading and checking the whole prelude):
+The same commands on the four implementations, measured while building this README (wall-clock time and peak resident memory; rustc 1.97.0 (2d8144b78 2026-07-07) in release mode, gcc 13.3.0; each run includes loading and checking the whole prelude; for Compimo it is the second run, when the compiled program is in the cache):
 
-| command | Pymo | Haskimo | Rustimo |
-|:--|--:|--:|--:|
-| `i1 run examples/hello.hum.imo` | 7.28 s, 1088 MB | 0.52 s, 181 MB | 0.05 s, 22 MB |
-| `i1 check examples/target.hum.imo` | 7.46 s, 1088 MB | 0.42 s, 181 MB | 0.04 s, 21 MB |
-| `i1 run examples/main.hum.imo` | 17.02 s, 1091 MB | 1.38 s, 184 MB | 0.95 s, 27 MB |
-| `i1 run examples/prove.hum.imo` | 15.41 s, 1096 MB | 1.30 s, 194 MB | 0.92 s, 33 MB |
-| `i1 run examples/predicates.hum.imo` | 10.66 s, 1090 MB | 0.85 s, 186 MB | 0.48 s, 25 MB |
-| `i1 eval examples/target.hum.imo z 30` | 8.58 s, 1088 MB | 0.60 s, 181 MB | 0.20 s, 25 MB |
+| command | Pymo | Rustimo | Cimo | Compimo |
+|:--|--:|--:|--:|--:|
+| `i1 run examples/hello.hum.imo` | 0.88 s, 43 MB | 0.09 s, 32 MB | 0.25 s, 54 MB | 0.36 s, 44 MB |
+| `i1 check examples/target.hum.imo` | 0.90 s, 42 MB | 0.07 s, 32 MB | 0.36 s, 46 MB | 0.17 s, 34 MB |
+| `i1 run examples/main.hum.imo` | 11.73 s, 67 MB | 0.81 s, 38 MB | 5.60 s, 75 MB | 0.19 s, 68 MB |
+| `i1 run examples/prove.hum.imo` | 8.41 s, 160 MB | 0.83 s, 43 MB | 4.64 s, 83 MB | 0.41 s, 114 MB |
+| `i1 run examples/predicates.hum.imo` | 6.28 s, 149 MB | 0.66 s, 35 MB | 3.73 s, 63 MB | 0.42 s, 88 MB |
+| `i1 run examples/foundation.hum.imo` | 11.53 s, 166 MB | 0.98 s, 37 MB | 5.79 s, 63 MB | 0.57 s, 97 MB |
 
 ---
 
@@ -4181,43 +5676,45 @@ The same commands on the three interpreters, measured while building this README
 
 ### 17.1 What is implemented and tested  ✅
 
+* **The foundation of the specification**: codes and their positions; the representation classes with their functors; finite sets, pure sets, finite mappings, sets given by a statement, naive sets; guards, certificates and the three operators `?`, `!?`, `!`; the three answers and the searches with a budget; class and data declarations; quantifiers over the elements of a set; reals with a modulus; structures, axiom systems and their certificates; the settings, traces and exit statuses of a run ([`docs/foundation.md`](docs/foundation.md), [`docs/spec/i-1-spec.pdf`](docs/spec/i-1-spec.pdf)).
 * Base-(i−1) numerals; exact ℤ[i] addition and subtraction by serial transducers with generated carry tables (exhaustively checked), multiplication, linear-time Re / Im / conjugation, the sign automaton; the field ℚ[i] with total division (`⊞ ⊟ ⊠ ⊖ ∗ ÷ ≐`, x ÷ 0 = 0); the order on ℚ.
 * The axioms of ℚ[i] audited ([§11](#11-the-axioms-of-qi-complete-in-every-sense-a-computable-system-can-be)): exact division, gcd, division with remainder, the canonical form `⊜`, Gaussian Euclid — every law evaluated in the language.
 * The three notations, doc 1 (append-only), doc 2, exact `spec ↔ bin` round trips, `hum → spec` with overload resolution and coercion insertion, mixed-notation files, local symbol tables; Char and String literals keep their class in bin.
-* The declaration-first class checker: subclass facts, class equations, coercions, overload sets, polymorphism over `α β γ`, mandatory binder classes.
+* The checker of the declarations: subset facts, equations between classes, embeddings, overload sets, declarations for all sets `α β γ`, mandatory binder sets.
 * Lazy ℝ[i], the exact series driver `Σ`, `π`, `e`, `π + e·i`, `exp`, `sin`, `cos`, `√`, `log`, `atan`, `sinh`, `cosh`, `tan`, `tanh`, derivative and integral streams.
 * The Cayley–Dickson tower with lifting and no reduction, over ℚ[i], over lazy ℝ[i], over function spaces; quaternion, octonion and sedenion behaviour.
 * Function spaces `𝔉`, inner products, standard basis; `Char`, `String`; bounded quantifiers; lists, sorting, digit-wise operations, linear algebra, sets ([§14](#14-standard-library-reference)).
 * Programs with `main`; output as text or as a normal-form term in bin, spec or hum, with `--out` / `@out` and the notation of `main` as default ([§12](#12-programs-main-and-the-output-notations)).
-* Predicates ([§13](#13-predicates-relations-simplified-to-their-simplest-form)): unknowns, the class `Prop`, the simplifier `lib/solve.imo` (simplest forms for one unknown over ℂ, ℝ, ℚ(i), ℚ, ℤ[i], ℤ, ℕ; linear systems, sums of squares and conjugation splitting for several), printed in all three notations.
+* Predicates ([§13](#13-predicates-relations-simplified-to-their-simplest-form)): free parameters, the class `Prop`, the simplifier `lib/solve.imo` (simplest forms for one free parameter over ℂ, ℝ, ℚ(i), ℚ, ℤ[i], ℤ, ℕ; linear systems, sums of squares and conjugation splitting for several), printed in all three notations.
+* Sets given by a statement, `{x in D | φ}`, and written-out sets, with their operations and membership, as values of the class `Cls(D)` (`lib/sets.imo`, [§13.1](#131-free-parameters-statements-simplest-forms)).
 * The mathematical library of [§14.1](#141-the-mathematical-library-by-area): complex functions, linear algebra, polynomials, number theory, groups, rings with Gröbner bases, finite and number fields, Galois groups of polynomials of degree ≤ 4.
-* The prover: relations on ℝ[i] decided from definitions — expansion, ring normal form, isomorphism of series, exponential and root rules, certified discs, three-valued logic — run inside the language on numeric codes ([§13](#13-predicates-relations-simplified-to-their-simplest-form)); truth values as the numbers 1 and 0, and one overload family `+ or max ∪`.
+* The prover: relations on ℝ[i] decided from definitions — expansion, ring normal form, isomorphism of series, exponential and root rules, certified discs, the logic of three answers — run inside the language on numeric codes ([§13](#13-predicates-relations-simplified-to-their-simplest-form)); truth values as the numbers 1 and 0, and one overload family `+ or max ∪`.
 
 ### 17.2 Limits you should know about  ⚠️
 
 | Area | Limit |
 |:--|:--|
-| **Trusted prelude** | The bodies of `lib/` are not class-checked and its signatures are assertions backed by tests, not proofs.  User code is fully checked *against* them. |
-| **Reals** | A real/complex number is a stream without a Cauchy modulus.  Relations on ℝ / ℝ[i] are predicates decided by logic from the definitions, and some are **undetermined** (no rule applies yet); "this stream converges" is the author's obligation. |
-| **Predicates on ℝ[i]** | Sound but incomplete — necessarily so ([§13.4](#134-true-false--or-undetermined-never-a-guess)).  No rule yet for logarithms, square factors under `√`, `tan`, pointwise division, derivatives and integrals; no general induction over user-defined streams.  An undetermined answer can take most of a minute. |
+| **Trusted prelude** | The bodies of `lib/` are not checked and its declarations are assertions backed by tests, not proofs.  User code is fully checked *against* them. |
+| **Reals** | A plain stream carries no modulus: "this stream converges" is the author's obligation, and results that depend on it are not certified.  A number made with `limit_with` has one.  Relations on ℝ / ℝ[i] are decided by logic from the definitions, and some are **undetermined** (no rule applies yet). |
+| **Predicates on ℝ[i]** | Sound but incomplete — necessarily so ([§13.4](#134-true-false--or-undetermined-never-a-guess)).  No rule yet for logarithms, square factors under `√`, `tan`, pointwise division, derivatives and integrals; no general induction over the streams of a program.  An undetermined answer can take most of a minute. |
 | **Fractions** | Arithmetic does not reduce fractions as it goes (the canonical form `⊜` is available and used for output), so stream elements grow quickly. |
-| **Partial operations** | None on ℚ[i]: `÷`, `div`, `mod` are total (x ÷ 0 = 0).  `ℓ` of an infinite list diverges, as does printing an infinite `String`. |
-| **Human notation** | A well-defined subset: statements `name in Class := expr` and `A subseteq B`; no mixfix operators, sub/superscripts, set-builder or pattern syntax; no user-declared classes (spec/bin only); one infix `-` and one prefix `-`; `x in Class` as an expression is a static ascription, **not** a Boolean membership test (use `member`). |
-| **Quantifiers** | Only bounded quantifiers over lists (`forall`, `exists`, with `range(n)`).  Unbounded `∀ x ∈ ℕ` is undecidable and not provided; inside a predicate an outer variable is an unknown. |
+| **Partial operations** | None on ℚ[i]: `÷`, `div`, `mod` are total (x ÷ 0 = 0).  A function declared on a set has no value outside it, and a finite mapping has none outside its domain.  `ℓ` of an infinite list diverges, as does printing an infinite `String`; `--steps` and `--timeout` bound a run. |
+| **Human notation** | A well-defined subset: no mixfix operators, sub/superscripts or pattern syntax; one infix `-` and one prefix `-`; `x in S` as an expression states where x is taken from and is an error if it is not there; the Boolean question is `member(x, S)`. |
+| **Quantifiers** | `forall` and `exists` range over lists, finite sets and sets given by a statement.  Over the number sets they are decided when the relations are polynomial or linear in the cases of [§13.1](#131-free-parameters-statements-simplest-forms); otherwise a search with a budget answers *true* or *undetermined* for `exists` and *false* or *undetermined* for `forall`. |
 | **Binary notation** | Bin is the axiomic layer, but the reader expands numerals into applications of the prelude symbols `⊗ ∷ ⊤ ⊥ ⊘`, so a bin program is meaningful only together with doc 1 (and its own `.sbl`), and there is no bin-level comment. |
 | **Names** | One global namespace; redefinition is an error; no modules.  Names may not contain `0`, `1`, `.` or quotes (spec). |
-| **Characters** | Strings are code points, no normalisation or encodings. |
-| **Performance** | Pymo (Python): about 10 µs per digit step; very deep recursion on long numerals (the process uses a large-stack thread).  Haskimo and Rustimo ([§16.5](#165-the-three-cores-and-the-shared-test-suite)) run the same programs several times faster; Rustimo also starts in a few milliseconds and needs a tenth of Haskimo's memory. |
-| **Not specified** | A formal semantics of the class system beyond the checker; a machine-checked proof of the lemmas of `docs/axioms.md` (they are proved on paper and tested exhaustively on short inputs). |
+| **Characters** | Strings are code points, no normalisation; encodings are functions (`lib/encode.imo`). |
+| **Performance** | Pymo (Python): about 10 µs per digit step; very deep recursion on long numerals (the process uses a large-stack thread).  Rustimo and Cimo ([§16.5](#165-the-four-implementations-and-the-shared-test-suite)) run the same programs many times faster and start in a fraction of a second. |
+| **Not proved** | The lemmas of `docs/axioms.md` and the propositions of the specification are proved on paper and tested; there is no machine-checked proof. |
 
 ### 17.3 Roadmap  🛠
 
-1. **More rules for the prover**: logarithms (recognise the log series, factor the argument, log x = Σ eₚ log p), square factors under `√`, algebraic numbers (minimal polynomials), quantifiers over ℕ by induction.
-2. **Reals with moduli**: an optional class of streams paired with a convergence modulus, so that a user-defined stream gets a certificate too.
-3. **Human notation**: user-declared classes, algebraic data declarations, mixfix and subscript notation driven from doc 2.
+1. **More rules for the prover**: logarithms (recognise the log series, factor the argument, log x = Σ eₚ log p), square factors under `√`, statements about ℕ by induction.
+2. **Full elimination of integer quantifiers** (Cooper's algorithm for every linear statement about ℤ).
+3. **Human notation**: mixfix and subscript notation driven from doc 2; set-builders with several names.
 4. **Self-contained bin**: a `.sbl` header embedded in `.bin.imo` files; a compact header-less bin form.
-5. **Checking the prelude**: a second, typed implementation of the kernel in which the signatures are *theorems* of the class system.
-6. **A faster evaluator** (a graph reducer, or a C/Rust back end); fractions reduced lazily when they grow.
+5. **Checking the prelude**: a second implementation of the kernel in which the declarations are *theorems*.
+6. **Fractions** reduced lazily when they grow.
 
 ---
 
@@ -4225,7 +5722,7 @@ The same commands on the three interpreters, measured while building this README
 
 **A new notion with a spec symbol** (say a function `abs2 ∶ ℚ[i] → ℚ[i]` for z·z̄):
 
-1. Add to a prelude file (append to a *later* file, or a new file listed last in `imo.PRELUDE` and `pymo/mkdoc1.py`, so existing doc 1 codes do not move):
+1. Add to a prelude file (append to a *later* file, or a new file listed last in `lib/MANIFEST`, so existing doc 1 codes do not move):
    ```text
    abs2 ∶ ℚ[i] → ℚ[i]
    abs2 ξ ≔ (⊠ ξ (∗ ξ))
@@ -4256,6 +5753,10 @@ $ python3 pymo/i1.py eval examples/norm.hum.imo v
 
 ## 19. FAQ
 
+**Is `\RR` a type?**  No.  It is the field of real numbers, and `x in \RR` says that x is one of its elements.  What the language knows about x are facts about that field: x² = 6 has two solutions, x² + 1 = 0 has none, every non-empty bounded set has a least upper bound.  A type would tell how x is stored and which functions may be applied to it.  Here a value is represented by a code, and the set is a statement about what the code stands for, which can be true, false or not decided yet ([`docs/foundation.md`](docs/foundation.md)).
+
+**Why is "not equal" written `/=`, when other languages write `!=`?**  Because there are two questions.  `a == b` asks whether two elements are equal in their set, and `/=` is its negation.  `a != b` asserts that the two *codes* are the same string, a stronger statement.  If the integers are identified modulo 5 by an equivalence relation, then 1 == 6 is true and 1 != 6 is false: they are the same element with two different codes.
+
 **Why base i − 1?**  It writes every Gaussian integer as a finite string over {0, 1} without a sign or a pair of parts, so "a number" and "a list of bits" are the same thing, and `i` is simply `11`.
 
 **Why is `i` not defined?**  It does not need a definition: it is a numeral.  The digit string `11` has value 1·b + 1·b⁰ = (i − 1) + 1 = **i**.  Doc 2's `i := 11` merely gives that numeral a human spelling.
@@ -4268,19 +5769,19 @@ $ python3 pymo/i1.py eval examples/norm.hum.imo v
 
 **Do I need `main`?**  Only to run a file as a program.  A file without `main` is a library; `i1.py eval FILE NAME` still evaluates any symbol ([§12](#12-programs-main-and-the-output-notations)).
 
-**What does "never reduces dimensions" mean precisely?**  Values only move *up* the Cayley–Dickson tower, by the inclusion a ↦ (a, 0); no operation maps (a, 0) back to a; zeros and results keep the depth they were built with; and the class system has no implicit narrowing.
+**What does "never reduces dimensions" mean precisely?**  Values only move *up* the Cayley–Dickson tower, by the inclusion a ↦ (a, 0); no operation maps (a, 0) back to a; zeros and results keep the depth they were built with; and no value is narrowed to a smaller set unless the program says so.
 
 **Why three notations?**  Binary is what the language *is* (the axiomic layer), unicode is what the standard library is written in (precise and compact), and the human layer is what people write.  Keeping them in separate files — and the translators mechanical — means a notation can be extended without touching the semantics.
 
 **Can I write programs only in binary?**  Yes: `lib/prelude.bin.imo` + `examples/target.bin.imo` + `examples/target.sbl` is exactly that, and the test-suite runs it.  Writing it by hand is not recommended; write human or spec and let `i1.py translate … --to bin` produce it.
 
-**Is it Turing complete?**  The evaluator is an untyped lambda calculus with recursive definitions, so the *evaluation core* is; the class checker restricts which user programs are accepted but does not forbid recursion.
+**Is it Turing complete?**  The evaluator is a pure lambda calculus with recursive definitions, so the *evaluation core* is; the checker restricts which programs are accepted but does not forbid recursion.
 
-**Why three cores?**  Because a language that has one interpreter is defined by its bugs, and with two nobody can say which one is wrong when they disagree.  Pymo (Python), Haskimo (Haskell) and Rustimo (Rust) are parallel: written to the same documents, run against the same shared test suite, and none is privileged — when they disagree, at least one of them is wrong, and the documents and the tests say which (with three, it is usually the one that disagrees with the other two).  Everything that is shared is plain data (`.imo` files, doc 1, doc 2): each core only reads it and evaluates lambda terms.  Haskimo and Rustimo are several times faster than Pymo and need no Python; Rustimo also starts in a few milliseconds and needs a fraction of the memory; Pymo needs no compiler.
+**Why four implementations?**  Because a language that has one implementation is defined by its bugs.  Pymo (Python), Rustimo (Rust), Cimo (C) and Compimo (the compiler) are written to one specification and run against the same tests.  When they disagree, at least one of them is wrong, and the specification says which.  Everything that is shared is plain data (`.imo` files, doc 1, doc 2): each implementation only reads it and evaluates lambda terms.  Pymo needs no compiler and is the easiest to read; the others are many times faster.
 
-**Is i-1 interpreted or compiled?**  Interpreted: Pymo, Haskimo and Rustimo read a program, check it and evaluate it each time it runs, and none of their commands writes an executable ([§9](#9-evaluation-model)).  Each turns the lambda terms into something its own host language runs directly before running them, which makes them faster than a plain term walker but does not make them compilers.
+**Is i-1 interpreted or compiled?**  Both.  Pymo, Rustimo and Cimo read a program, check it and evaluate it each time it runs ([§9](#9-evaluation-model)).  Compimo translates it to C and compiles it ([§2.2](#22-compimo-the-compiler)).
 
-**Which core do I use?**  Any; `i1 --impl pymo|haskimo|rustimo|all` chooses ([§2.1](#21-three-interpreters-pymo-haskimo-and-rustimo)).  When you change the language, change the shared files (`lib/`, the documents, the tests) and then all the cores until all of them pass `python3 tests/conformance/run.py`.
+**Which one do I use?**  Any; `i1 --impl pymo|rustimo|cimo|compimo|all` chooses ([§2.1](#21-three-interpreters-and-a-compiler)).  When you change the language, change the shared files (`lib/`, the documents, the tests) and then the implementations until all of them pass `python3 tests/test_spec.py` and `python3 tests/conformance/run.py`.
 
 ---
 
@@ -4292,12 +5793,18 @@ $ python3 pymo/i1.py eval examples/norm.hum.imo v
 | **spec sbl** | a symbol of the specific (unicode) notation |
 | **hum sbl** | a symbol of the human notation |
 | **numeral** | a bit string (optionally with one radix point) read in base i − 1; denotes an element of ℚ[i] |
-| **class** | the language's word for type: an atom (`ℕ`, `ℚ[i]`) or a constructor applied to classes (`𝔏 𝕮`, `A → B`) |
+| **class** | a set of mathematics together with the representation of its elements by codes: `ℕ`, `ℚ[i]`, or a constructor applied to classes (`𝔏 𝕮`, `A → B`).  It is not a data type |
+| **code** | the string of digits 0 and 1 that represents a value |
+| **value / position of a code** | the Gaussian integer that the string denotes in base i − 1 / its place in the list of all strings, the string read in base 2 |
+| **label, guard** | the set a value was declared in together with a condition for its elements; the condition |
+| **certified** | every condition on the way to the value was established, not merely left undecided |
+| **verdict** | one of the three answers true, false, undetermined |
+| **budget** | the bound of a search, a position in the list of all codes (`within 500`) |
 | **overload set** | several declarations of one symbol (or several symbols behind one human symbol) |
-| **coercion** | a declared function, inserted automatically, that widens a value to the class an argument needs (`⇡`, `↑`) |
+| **coercion** | a declared function, inserted automatically, that embeds the elements of one set in a larger one (`⇡`, `↑`) |
 | **prelude** | the standard library in `lib/`, loaded trusted |
-| **Pymo / Haskimo / Rustimo** | the three parallel cores of i-1, interpreters of one specification: Pymo is written in Python (`pymo/`), Haskimo in Haskell (`haskimo/`), Rustimo in Rust (`rustimo/`); all read the same files and print the same bytes, and none is the reference ([§2.1](#21-three-interpreters-pymo-haskimo-and-rustimo)) |
-| **conformance** | the property that a core prints, for every case of `tests/conformance`, the bytes on which all the cores agree ([§16.5](#165-the-three-cores-and-the-shared-test-suite)) |
+| **Pymo / Rustimo / Cimo / Compimo** | the implementations of i-1: three interpreters, in Python (`pymo/`), Rust (`rustimo/`) and C (`cimo/`), and the compiler (`compimo/`) ([§2.1](#21-three-interpreters-and-a-compiler)) |
+| **conformance** | the property that an implementation prints, for every case of `tests/conformance`, the output on which all of them agree ([§16.5](#165-the-four-implementations-and-the-shared-test-suite)) |
 | **local table** | a `.sbl` file giving codes to the symbols a bin program introduces itself |
 | **stream / approximant** | an infinite list / its N-th element: an exact ℚ[i] element that approximates a real or complex number |
 | **tree / depth** | a Cayley–Dickson value: a leaf, or a node (a, b) of two trees; depth 0 for a leaf |
@@ -4305,14 +5812,14 @@ $ python3 pymo/i1.py eval examples/norm.hum.imo v
 | **trusted** | loaded without checking definition bodies; declarations are accepted as signatures |
 | **meadow** | a field with a total inverse, 0⁻¹ = 0; ℚ[i] with x ÷ 0 = 0 |
 | **canonical form** | `⊜ x` = z/m with m the least natural number such that m·x ∈ ℤ[i]; equal values have identical canonical forms |
-| **main** | the entry point of a program; its class decides how it is printed |
+| **main** | the entry point of a program, and the only evaluator: printing `main` is its evaluation; the set it is declared in decides how it is printed |
 | **output notation** | the notation a value is printed in: `--out`, else `@out`, else the notation of `main` |
 | **predicate** | a function whose value is true, false or undetermined: the relations, the connectives, any function declared with codomain `Bool` or `Prop`; a relation is simplified to its simplest form whenever it is evaluated, output included |
-| **simplest form** | the value a predicate is simplified to: `true`, `false`, or the simplest equivalent statement (for one unknown its solution set) |
-| **quotation / code** | a term written as data made of numbers, symbols named by their doc 1 codes, so that the prover can inspect it |
+| **simplest form** | the value a predicate is simplified to: `true`, `false`, or the simplest equivalent statement (for one free parameter its solution set) |
+| **quotation** | a term written as data made of numbers, symbols named by their doc 1 codes, so that the prover can inspect it |
 | **atom** | an element of ℝ[i] that the ring normal form treats as an unknown (a series, a root, an exponential) |
 | **certified disc** | a centre and a radius proved to contain the value of a series |
-| **⍰ (undetermined)** | the third truth value of a predicate; absorbs what it is applied to, and is reported, never printed as true or false |
+| **⍰ (undetermined)** | the third answer to a statement, written as a truth value; absorbs what it is applied to, and is reported, never printed as true or false |
 | **iverson / supp** | the maps 𝔹 → ℕ (⊤ ↦ 1, ⊥ ↦ 0) and ℕ → 𝔹 (n ↦ n ≠ 0) that make truth values and numbers one system |
 
 ---
@@ -4321,9 +5828,10 @@ $ python3 pymo/i1.py eval examples/norm.hum.imo v
 
 ```text
 i-1/
-├── cimo/
+├── cimo/                       # Cimo, the C interpreter
 │   ├── src/
 │   │   ├── cimo.h
+│   │   ├── classes.c
 │   │   ├── core.c
 │   │   ├── data_gen.c
 │   │   ├── hum.c
@@ -4332,33 +5840,35 @@ i-1/
 │   │   ├── output.c
 │   │   ├── program.c
 │   │   ├── quote.c
+│   │   ├── settings.c
 │   │   ├── syntax.c
-│   │   ├── types.c
 │   │   └── util.c
 │   ├── build.sh
 │   └── gen_data.sh
-├── compimo/
+├── compimo/                    # Compimo, the compiler
 │   ├── rt/
-│   │   ├── imo_rt.c              # Compimo (C): the run-time system: objects, laziness, application, packed digit strings, natives
-│   │   └── imo_rt.h              # Compimo (C): the header of the run-time system
+│   │   ├── imo_rt.c            # Compimo (C): the run-time system: objects, laziness, application, packed digit strings, natives
+│   │   └── imo_rt.h            # Compimo (C): the header of the run-time system
 │   ├── src/
-│   │   ├── core.rs               # Compimo: the machine: translation, the C compiler, loading, the interface of the printer
-│   │   ├── gen.rs                # Compimo: de Bruijn terms to C: constructors, pattern matches, inlining, natives
-│   │   ├── main.rs               # Compimo: the command line (the commands of the other cores, prelude, selftest)
-│   │   ├── program.rs
-│   │   └── selftest.rs           # Compimo: the native arithmetic against the definitions
+│   │   ├── core.rs             # Compimo: the machine: translation, the C compiler, loading, the interface of the printer
+│   │   ├── gen.rs              # Compimo: de Bruijn terms to C: constructors, pattern matches, inlining, natives
+│   │   ├── main.rs             # Compimo: the command line (the commands of the other cores, prelude, selftest)
+│   │   └── selftest.rs         # Compimo: the native arithmetic against the definitions
 │   ├── build.rs
 │   ├── build.sh
 │   ├── Cargo.lock
 │   └── Cargo.toml
-├── docs/                         # the two system documents and generated reference tables
+├── docs/                       # the two system documents and generated reference tables
+│   ├── spec/                   # the specification
+│   │   └── i-1-spec.pdf
 │   ├── authoring.md
-│   ├── axioms.md                 # the axiom audit of ℚ[i]: statements and proofs
+│   ├── axioms.md               # the axiom audit of ℚ[i]: statements and proofs
 │   ├── cimo.md
 │   ├── compimo.md
-│   ├── doc1.sbl                  # doc 1:  spec symbol := bin symbol
-│   ├── doc2.generated.md         # doc 2 as a table (generated)
-│   ├── doc2.sbl                  # doc 2:  human symbol := spec / bin symbol(s) ; role
+│   ├── doc1.sbl                # doc 1:  spec symbol := bin symbol
+│   ├── doc2.generated.md       # doc 2 as a table (generated)
+│   ├── doc2.sbl                # doc 2:  human symbol := spec / bin symbol(s) ; role
+│   ├── foundation.md           # the guide to the foundation: sets and fields, not types
 │   ├── lib-calendar.md
 │   ├── lib-codec.md
 │   ├── lib-combin.md
@@ -4382,57 +5892,37 @@ i-1/
 │   ├── lib-stats.md
 │   ├── lib-strings.md
 │   ├── lib-theory.md
-│   ├── ocamimo.md
 │   ├── predicates.md
-│   ├── prove.md                  # predicates on ℝ[i]: rules, soundness, limits
-│   ├── reference.generated.md    # reference tables (generated)
-│   ├── rimo.md
-│   └── schimo.md
-├── examples/                     # example programs, one notation per file
-│   ├── analysis.hum.imo          # exp, sin, cos, Euler
-│   ├── bad.hum.imo               # a program the checker rejects
+│   ├── prove.md                # predicates on ℝ[i]: rules, soundness, limits
+│   └── reference.generated.md  # reference tables (generated)
+├── examples/                   # example programs, one notation per file
+│   ├── analysis.hum.imo        # exp, sin, cos, Euler
+│   ├── bad.hum.imo             # a program the checker rejects
 │   ├── decode.hum.imo
-│   ├── hello.bin.imo             # … in binary notation
-│   ├── hello.hum.imo             # text, with a main
+│   ├── foundation.hum.imo
+│   ├── hello.bin.imo           # … in binary notation
+│   ├── hello.hum.imo           # text, with a main
 │   ├── hello.sbl
-│   ├── main.hum.imo              # a program: main ∶ String
-│   ├── norm.hum.imo              # a user-defined function
-│   ├── point.hum.imo             # one value in the three output notations
+│   ├── main.hum.imo            # a program: main ∶ String
+│   ├── norm.hum.imo            # a user-defined function
+│   ├── point.hum.imo           # one value in the three output notations
 │   ├── predicates.hum.imo
-│   ├── prove.bin.imo             # … the same program in binary notation
-│   ├── prove.hum.imo             # predicates: relations on ℝ[i] simplified by logic
+│   ├── prove.bin.imo           # … the same program in binary notation
+│   ├── prove.hum.imo           # predicates: relations on ℝ[i] simplified by logic
 │   ├── prove.sbl
-│   ├── quaternion.hum.imo        # quaternions
-│   ├── sedenion.hum.imo          # sedenions: zero divisors, in human notation
+│   ├── quaternion.hum.imo      # quaternions
+│   ├── sedenion.hum.imo        # sedenions: zero divisors, in human notation
+│   ├── sets.hum.imo
 │   ├── spaces.bin.imo
-│   ├── spaces.hum.imo            # sequence space
+│   ├── spaces.hum.imo          # sequence space
 │   ├── spaces.sbl
 │   ├── spaces.spec.imo
-│   ├── target.bin.imo            # … in binary notation
-│   ├── target.hum.imo            # π + e·i in human notation
-│   ├── target.sbl                # local symbols of target.bin.imo
-│   ├── target.spec.imo           # … in spec notation
-│   └── tower.spec.imo            # Cayley–Dickson over lazy ℝ[i]
-├── haskimo/                      # Haskimo, the Haskell interpreter of the same specification
-│   ├── app/
-│   │   └── Main.hs               # Haskell: the command line (run, check, translate, eval, text)
-│   ├── src/
-│   │   └── I1/
-│   │       ├── Base.hs           # Haskell: digit arithmetic of base i−1, Python-compatible repr and %g
-│   │       ├── Core.hs           # Haskell: the lazy evaluator and the value decoders
-│   │       ├── Data.hs           # Haskell: the embedded system files
-│   │       ├── EmbedTH.hs        # Haskell: compile-time embedding of lib/*.imo and the two docs
-│   │       ├── Hum.hs            # Haskell: doc 2, human lexer and Pratt parser
-│   │       ├── Layers.hs         # Haskell: binary lexer, doc 1, spec ↔ bin translation, file sections
-│   │       ├── Output.hs         # Haskell: the printer, the Speller, main and the output notations
-│   │       ├── Program.hs        # Haskell: loader / driver
-│   │       ├── Quote.hs          # Haskell: quotation of statements as numeric codes
-│   │       ├── Serve.hs          # Haskell: haskimo serve, a loaded program as a service for the shared test suite
-│   │       ├── Syntax.hs         # Haskell: spec lexer and parser, class terms, pretty-printers, erasure
-│   │       └── Types.hs          # Haskell: the class checker
-│   ├── build.sh                  # builds Haskimo, build/haskimo, with plain ghc
-│   └── README.md                 # build, modules and differences of Haskimo
-├── lib/                          # the standard library (trusted prelude) (50 files)
+│   ├── target.bin.imo          # … in binary notation
+│   ├── target.hum.imo          # π + e·i in human notation
+│   ├── target.sbl              # local symbols of target.bin.imo
+│   ├── target.spec.imo         # … in spec notation
+│   └── tower.spec.imo          # Cayley–Dickson over lazy ℝ[i]
+├── lib/                        # the standard library (trusted prelude) (65 files)
 ├── libsrc/
 │   ├── gen/
 │   │   ├── th_geom.py
@@ -4451,127 +5941,64 @@ i-1/
 │   ├── th_geom.hum.imo
 │   ├── th_piece.hum.imo
 │   └── th_topo.hum.imo
-├── ocamimo/
-│   ├── src/
-│   │   ├── base.ml
-│   │   ├── bigint.ml
-│   │   ├── core.ml
-│   │   ├── data_gen.ml
-│   │   ├── hum.ml
-│   │   ├── layers.ml
-│   │   ├── main.ml
-│   │   ├── output.ml
-│   │   ├── program.ml
-│   │   ├── quote.ml
-│   │   ├── syntax.ml
-│   │   └── types.ml
-│   ├── build.sh
-│   └── gen_data.sh
-├── pymo/                         # Pymo, the Python interpreter (Python 3, standard library only), and the scripts that write the generated files
-│   ├── base_b.py                 # Python twin of the base-(i−1) arithmetic (reference for the tests)
-│   ├── hum.py                    # human reader (doc 2, Pratt parser)
-│   ├── i1.py                     # command line of Pymo: run, check, translate, eval, text
-│   ├── imo.py                    # loader / driver: notations → statements → checker → evaluator
-│   ├── imo_core.py               # lazy call-by-need evaluator (terms compiled to Python), numeral reader, value decoders
-│   ├── imotypes.py               # the class checker (classes, facts, overloads, coercions, ascription)
-│   ├── layers.py                 # binary lexer, doc 1, spec ↔ bin translation, file sections
-│   ├── mkbin.py                  # regenerates the all-binary prelude and example .bin.imo / .sbl files
-│   ├── mkcarry.py                # generates the carry decision trees of the adder and subtractor (lib/number.imo)
-│   ├── mkconformance.py          # writes the library sweep of the conformance suite and its list of cases
-│   ├── mkdec.py                  # generates the tables of the division-free decimal conversion (lib/text.imo)
-│   ├── mkdoc1.py                 # regenerates docs/doc1.sbl (append-only)
-│   ├── mkprove.py                # writes the doc 1 codes the prover of lib/prove.imo dispatches on into that file
-│   ├── mkreadme.py               # assembles this README
-│   ├── mkref.py                  # regenerates the reference tables
-│   ├── numeral.py                # writes and reads base-(i−1) numerals (a helper for authoring)
-│   ├── output.py                 # the printer: main, normal-form terms in bin / spec / hum, the output notation
-│   ├── quote.py                  # quotation of statements as numeric codes, and the definitions table, for the simplifier
+├── pymo/                       # Pymo, the Python interpreter (Python 3, standard library only), and the scripts that write the generated files
+│   ├── base_b.py               # Python twin of the base-(i−1) arithmetic (reference for the tests)
+│   ├── classes.py              # the class checker (classes, facts, overloads, coercions, ascription)
+│   ├── hum.py                  # human reader (doc 2, Pratt parser)
+│   ├── i1.py                   # command line of Pymo: run, check, translate, eval, text
+│   ├── imo.py                  # loader / driver: notations → statements → checker → evaluator
+│   ├── imo_core.py             # lazy call-by-need evaluator (terms compiled to Python), numeral reader, value decoders
+│   ├── layers.py               # binary lexer, doc 1, spec ↔ bin translation, file sections
+│   ├── mkbin.py                # regenerates the all-binary prelude and example .bin.imo / .sbl files
+│   ├── mkcarry.py              # generates the carry decision trees of the adder and subtractor (lib/number.imo)
+│   ├── mkcode.py
+│   ├── mkconformance.py        # writes the library sweep of the conformance suite and its list of cases
+│   ├── mkdec.py                # generates the tables of the division-free decimal conversion (lib/text.imo)
+│   ├── mkdoc1.py               # regenerates docs/doc1.sbl (append-only)
+│   ├── mkprove.py              # writes the doc 1 codes the prover of lib/prove.imo dispatches on into that file
+│   ├── mkreadme.py             # assembles this README
+│   ├── mkref.py                # regenerates the reference tables
+│   ├── numeral.py              # writes and reads base-(i−1) numerals (a helper for authoring)
+│   ├── output.py               # the printer: main, normal-form terms in bin / spec / hum, the output notation
+│   ├── quote.py                # quotation of statements as numeric codes, and the definitions table, for the simplifier
 │   ├── setauthor.py
-│   └── syntax.py                 # spec lexer and parser, class terms, pretty-printers, erasure to lambda terms
-├── readme/                       # sources of this README
-│   └── part1.md … part8.md       # hand-written sections, with {{placeholders}}
-├── rimo/
-│   ├── R/
-│   │   ├── base.R
-│   │   ├── core.R
-│   │   ├── hum.R
-│   │   ├── layers.R
-│   │   ├── main.R
-│   │   ├── output.R
-│   │   ├── program.R
-│   │   ├── quote.R
-│   │   ├── syntax.R
-│   │   └── types.R
-│   └── build.sh
-├── rustimo/                      # Rustimo, the Rust interpreter of the same specification (no crates)
+│   ├── settings.py
+│   └── syntax.py               # spec lexer and parser, class terms, pretty-printers, erasure to lambda terms
+├── readme/                     # sources of this README
+│   └── part1.md … part8.md     # hand-written sections, with {{placeholders}}
+├── rustimo/                    # Rustimo, the Rust interpreter of the same specification (no crates)
 │   ├── src/
-│   │   ├── alloc.rs              # Rust: a small-block allocator for the evaluator
-│   │   ├── base.rs               # Rust: digit arithmetic of base i−1, Python-compatible repr and %g
-│   │   ├── bigint.rs             # Rust: big integers and rationals for the host side (no crates)
-│   │   ├── core.rs               # Rust: the lazy evaluator (flat closures, explicit stack, update frames) and the value decoders
-│   │   ├── data.rs               # Rust: the embedded system files
-│   │   ├── hum.rs                # Rust: doc 2, human lexer and Pratt parser
-│   │   ├── layers.rs             # Rust: binary lexer, doc 1, spec ↔ bin translation, file sections
-│   │   ├── main.rs               # Rust: the command line (run, check, translate, eval, text, serve)
-│   │   ├── output.rs             # Rust: the printer, the Speller, main and the output notations
-│   │   ├── program.rs            # Rust: loader / driver
-│   │   ├── quote.rs              # Rust: quotation of statements as numeric codes
-│   │   ├── serve.rs              # Rust: rustimo serve, a loaded program as a service for the shared test suite
-│   │   ├── syntax.rs             # Rust: spec lexer and parser, class terms, pretty-printers, erasure
-│   │   └── types.rs              # Rust: the class checker
+│   │   ├── alloc.rs            # Rust: a small-block allocator for the evaluator
+│   │   ├── base.rs             # Rust: digit arithmetic of base i−1, Python-compatible repr and %g
+│   │   ├── bigint.rs           # Rust: big integers and rationals for the host side (no crates)
+│   │   ├── classes.rs          # Rust: the class checker
+│   │   ├── core.rs             # Rust: the lazy evaluator (flat closures, explicit stack, update frames) and the value decoders
+│   │   ├── data.rs             # Rust: the embedded system files
+│   │   ├── hum.rs              # Rust: doc 2, human lexer and Pratt parser
+│   │   ├── layers.rs           # Rust: binary lexer, doc 1, spec ↔ bin translation, file sections
+│   │   ├── main.rs             # Rust: the command line (run, check, translate, eval, text, serve)
+│   │   ├── output.rs           # Rust: the printer, the Speller, main and the output notations
+│   │   ├── program.rs          # Rust: loader / driver
+│   │   ├── quote.rs            # Rust: quotation of statements as numeric codes
+│   │   ├── results.rs
+│   │   ├── serve.rs            # Rust: rustimo serve, a loaded program as a service for the shared test suite
+│   │   ├── settings.rs
+│   │   ├── syntax.rs           # Rust: spec lexer and parser, class terms, pretty-printers, erasure
+│   │   └── trace.rs
 │   ├── build.rs
-│   ├── build.sh                  # builds Rustimo, build/rustimo, with plain cargo (no crates)
+│   ├── build.sh                # builds Rustimo, build/rustimo, with plain cargo (no crates)
 │   ├── Cargo.lock
-│   ├── Cargo.toml                # cargo package of Rustimo (no dependencies)
-│   └── README.md                 # build, modules, the evaluator and differences of Rustimo
-├── schimo/
-│   ├── src/
-│   │   ├── compiled/
-│   │   │   ├── base_rkt.dep
-│   │   │   ├── base_rkt.zo
-│   │   │   ├── core_rkt.dep
-│   │   │   ├── core_rkt.zo
-│   │   │   ├── data-gen_rkt.dep
-│   │   │   ├── data-gen_rkt.zo
-│   │   │   ├── hum_rkt.dep
-│   │   │   ├── hum_rkt.zo
-│   │   │   ├── layers_rkt.dep
-│   │   │   ├── layers_rkt.zo
-│   │   │   ├── main_rkt.dep
-│   │   │   ├── main_rkt.zo
-│   │   │   ├── output_rkt.dep
-│   │   │   ├── output_rkt.zo
-│   │   │   ├── program_rkt.dep
-│   │   │   ├── program_rkt.zo
-│   │   │   ├── quote_rkt.dep
-│   │   │   ├── quote_rkt.zo
-│   │   │   ├── syntax_rkt.dep
-│   │   │   ├── syntax_rkt.zo
-│   │   │   ├── types_rkt.dep
-│   │   │   └── types_rkt.zo
-│   │   ├── base.rkt
-│   │   ├── core.rkt
-│   │   ├── data-gen.rkt
-│   │   ├── hum.rkt
-│   │   ├── layers.rkt
-│   │   ├── main.rkt
-│   │   ├── output.rkt
-│   │   ├── program.rkt
-│   │   ├── quote.rkt
-│   │   ├── syntax.rkt
-│   │   └── types.rkt
-│   ├── build.sh
-│   └── gen_data.sh
-├── tests/                        # test-suites (4123 files)
+│   ├── Cargo.toml              # cargo package of Rustimo (no dependencies)
+│   └── README.md               # this file (generated by pymo/mkreadme.py)
+├── tests/                      # test-suites (4316 files)
 ├── .gitattributes
 ├── .gitignore
-├── COMMERCIAL.md                 # how to request a commercial license
-├── haskimo.cabal                 # cabal package of Haskimo
-├── i1                            # dispatcher: --impl pymo|haskimo|rustimo|all
-├── install.sh                    # installs any of Pymo, Haskimo and Rustimo
-├── LICENSE                       # the i-1 License: non-commercial, attribution, strong copyleft; commercial use by paid license
-├── Makefile                      # make (build Haskell and Rust), install, test, conformance
-└── README.md                     # this file (generated by pymo/mkreadme.py)
+├── COMMERCIAL.md               # how to request a commercial license
+├── i1                          # dispatcher: --impl pymo|rustimo|cimo|compimo|auto|all
+├── install.sh                  # installs any of the four implementations
+├── LICENSE                     # the i-1 License: non-commercial, attribution, strong copyleft; commercial use by paid license
+├── Makefile                    # make: build Rustimo and Cimo, Compimo by name; install, test, conformance
+└── README.md                   # this file (generated by pymo/mkreadme.py)
 ```
 
 ---

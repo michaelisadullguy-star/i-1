@@ -1,19 +1,20 @@
 """
-run.py -- the conformance suite: the core-neutral test of the i-1 language.
+run.py -- the conformance suite: the implementation-neutral test of the i-1 language.
 
-i-1 has three parallel cores, three interpreters of one specification: Pymo (Python, pymo/, run as  python3 pymo/i1.py ...), Haskimo
-(Haskell, haskimo/, the executable  haskimo) and Rustimo (Rust, rustimo/, the executable  rustimo).  None is the reference.  This runner
-executes the SAME command lines on any of them and compares what they print with the expected output stored in
-tests/conformance/expected.json, byte for byte (standard output and exit status).  The expected outputs are the bytes on which ALL the
-cores agree: --bless runs them all and records a case only if they print the same; the cases on which they differ are listed, and a
-person decides from the documentation which core is wrong (with three cores, usually the one that disagrees with the other two).
+i-1 has four parallel implementations of one specification: the interpreters Pymo (Python, pymo/, run as  python3 pymo/i1.py ...), Rustimo
+(Rust, rustimo/, the executable  rustimo) and Cimo (C, cimo/, the executable  cimo), and the compiler Compimo (compimo/, the executable
+compimo).  None is the reference.  This runner executes the SAME command lines on any of them and compares what they print with the expected
+output stored in tests/conformance/expected.json, byte for byte (standard output, exit status, and the messages on the error stream).  The expected outputs are the bytes on
+which the implementations agree: --bless runs them and records a case only if they print the same; the cases on which they differ are
+listed, and a person decides from the specification which one is wrong.
 
-  python3 tests/conformance/run.py                       every core that is built, every case
-  python3 tests/conformance/run.py --impl haskimo        only Haskimo (Python is needed only to run this script)
-  python3 tests/conformance/run.py --impl pymo,rustimo --fast   two cores, without the slow cases   (py, hs and rs are short forms; both = pymo,haskimo)
+  python3 tests/conformance/run.py                       every interpreter that is built, every case
+  python3 tests/conformance/run.py --impl rustimo        only Rustimo (Python is needed only to run this script)
+  python3 tests/conformance/run.py --impl rustimo,cimo --fast   two of them, without the slow cases   (py, rs and c are short forms)
+  python3 tests/conformance/run.py --impl compimo        the compiler (it is run only when it is named)
   python3 tests/conformance/run.py --filter prove -v     the cases whose id contains "prove", with the details of a failure
-  python3 tests/conformance/run.py --bless [--filter X]  record the output of the selected cases where all the cores agree
-  python3 tests/conformance/run.py --bless-from pymo     record from ONE core, for a change that only that core has so far (the others
+  python3 tests/conformance/run.py --bless [--filter X]  record the output of the selected cases where all the implementations agree
+  python3 tests/conformance/run.py --bless-from pymo     record from ONE of them, for a change that only that one has so far (the others
                                                          then fail until they follow)
   python3 tests/conformance/run.py --list                list the cases
 
@@ -22,25 +23,25 @@ Cases (tests/conformance/cases.txt, one per line):   ID <TAB> FLAGS <TAB> ARGUME
   ARGUMENTS  the command line after the executable, relative to the repository root (run, check, translate, eval, text, ...).
 The programs the cases use are the examples of examples/ and the programs under tests/conformance/programs/.
 
-The Haskimo executable is looked for in  --haskimo PATH,  $I1_HASKIMO,  build/haskimo,  dist/haskimo;  the Rustimo executable in  --rustimo PATH,
-$I1_RUSTIMO,  build/rustimo,  dist/rustimo.   Exit status 0 when every selected case conforms.
+An executable is looked for in  $I1_RUSTIMO, $I1_CIMO, $I1_COMPIMO,  then in  build/ .   Exit status 0 when every selected case conforms.
 """
-import argparse, concurrent.futures as cf, difflib, json, os, shlex, subprocess, sys, time
+import argparse, concurrent.futures as cf, difflib, json, os, re, shlex, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))              # tests/conformance
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CONF = HERE
 CASES = os.path.join(CONF, 'cases.txt')
 EXPECTED = os.path.join(CONF, 'expected.json')
-LABEL = {'pymo': 'Pymo', 'haskimo': 'Haskimo', 'rustimo': 'Rustimo', 'compimo': 'Compimo', 'cimo': 'Cimo', 'ocamimo': 'OCamimo', 'rimo': 'Rimo', 'lispimo': 'Lispimo', 'schimo': 'Schimo'}
-EXTRA = ('compimo', 'cimo', 'ocamimo', 'rimo', 'lispimo', 'schimo')      # further cores: run when they are named (--impl compimo), never part of 'all'
+LABEL = {'pymo': 'Pymo', 'rustimo': 'Rustimo', 'cimo': 'Cimo', 'compimo': 'Compimo'}
+INTERPRETERS = ('pymo', 'rustimo', 'cimo')
+SHORT = {'py': 'pymo', 'rs': 'rustimo', 'c': 'cimo'}
 
 
 EXPDIR = os.path.join(CONF, 'expected')
 
 
 def export_expected(expected):
-    """the recorded outputs as plain files, for run.sh (no Python): expected/ID.out holds the standard output, expected/ID.rc the exit status when it is not 0"""
+    """the recorded outputs as plain files, for run.sh (no Python): expected/ID.out holds the standard output, expected/ID.rc the exit status when it is not 0, expected/ID.err the messages on the error stream when there are any"""
     os.makedirs(EXPDIR, exist_ok=True)
     keep = set()
     for cid, e in expected.items():
@@ -51,6 +52,9 @@ def export_expected(expected):
             keep.add(cid + '.rc')
             with open(rc, 'w', encoding='utf-8') as f: f.write(str(e['rc']) + '\n')
         elif os.path.exists(rc): os.remove(rc)
+        if e.get('err'):
+            keep.add(cid + '.err')
+            with open(os.path.join(EXPDIR, cid + '.err'), 'w', encoding='utf-8', newline='') as f: f.write(e['err'])
     for fn in os.listdir(EXPDIR):
         if fn not in keep: os.remove(os.path.join(EXPDIR, fn))
 
@@ -68,20 +72,8 @@ def load_cases():
     return cases
 
 
-def find_haskimo(arg):
-    for c in (arg, os.environ.get('I1_HASKIMO'), os.environ.get('I1_HS'), os.path.join(ROOT, 'build', 'haskimo'), os.path.join(ROOT, 'dist', 'haskimo')):
-        if c and os.path.isfile(c) and os.access(c, os.X_OK): return os.path.abspath(c)
-    return None
-
-
-def find_rustimo(arg):
-    for c in (arg, os.environ.get('I1_RUSTIMO'), os.environ.get('I1_RS'), os.path.join(ROOT, 'build', 'rustimo'), os.path.join(ROOT, 'dist', 'rustimo')):
-        if c and os.path.isfile(c) and os.access(c, os.X_OK): return os.path.abspath(c)
-    return None
-
-
-def find_extra(name):
-    for c in (os.environ.get('I1_' + name.upper()), os.path.join(ROOT, 'build', name), os.path.join(ROOT, 'dist', name)):
+def find(name):
+    for c in (os.environ.get('I1_' + name.upper()), os.path.join(ROOT, 'build', name)):
         if c and os.path.isfile(c) and os.access(c, os.X_OK): return os.path.abspath(c)
     return None
 
@@ -91,17 +83,20 @@ def command(impl, exes, args):
     return [exes[impl]] + args
 
 
+PROGRAM = re.compile(r'(?m)^(pymo|i1|rustimo|cimo|compimo): ')          # the name of the program in front of a message
+
 def run_case(impl, exes, args, timeout):
     t = time.time()
     try:
         p = subprocess.run(command(impl, exes, args), cwd=ROOT, capture_output=True, timeout=timeout)
-        return dict(rc=p.returncode, out=p.stdout.decode('utf-8', 'replace'), err=p.stderr.decode('utf-8', 'replace'), secs=time.time() - t)
+        return dict(rc=p.returncode, out=p.stdout.decode('utf-8', 'replace'), err=PROGRAM.sub('', p.stderr.decode('utf-8', 'replace')), secs=time.time() - t)
     except subprocess.TimeoutExpired:
         return dict(rc=-9, out='', err='timeout', secs=time.time() - t)
 
 
 def explain(want, got):
     if want['rc'] != got['rc']: return f"exit status {got['rc']}, expected {want['rc']}" + (f"  (stderr: {got['err'].strip()[-200:]})" if got['err'].strip() else '')
+    if want['out'] == got['out']: return f"error stream {got['err'][:300]!r}, expected {want.get('err', '')[:300]!r}"
     a, b = want['out'].split('\n'), got['out'].split('\n')
     d = [x for x in difflib.unified_diff(a, b, 'expected', 'got', lineterm='', n=1)]
     return 'output differs:\n    ' + '\n    '.join(x[:200] for x in d[:12])
@@ -109,11 +104,9 @@ def explain(want, got):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--impl', default='all', help='pymo, haskimo, rustimo (py, hs, rs), a comma-separated list of them, both (= pymo,haskimo) or all (default)')
-    ap.add_argument('--haskimo', '--hs', dest='hs', help='path of the Haskimo executable')
-    ap.add_argument('--rustimo', '--rs', dest='rs', help='path of the Rustimo executable')
-    ap.add_argument('--bless', action='store_true', help='record the expected output of the selected cases: the cores are run, and a case is recorded only if they all agree')
-    ap.add_argument('--bless-from', choices=['pymo', 'haskimo', 'rustimo'], help='record the expected output from one core only')
+    ap.add_argument('--impl', default='all', help='pymo, rustimo, cimo, compimo (py, rs, c), a comma-separated list of them, or all (default): the interpreters that are built')
+    ap.add_argument('--bless', action='store_true', help='record the expected output of the selected cases: the implementations are run, and a case is recorded only if they all agree')
+    ap.add_argument('--bless-from', choices=list(LABEL), help='record the expected output from one implementation only')
     ap.add_argument('--filter', action='append', default=[], help='only the cases whose id contains this text (repeatable)')
     ap.add_argument('--missing', action='store_true', help='only the cases that have no recorded output yet (with --bless: record just those)')
     ap.add_argument('--fast', action='store_true', help='skip the slow cases')
@@ -135,25 +128,19 @@ def main():
     expected = json.load(open(EXPECTED, encoding='utf-8')) if os.path.exists(EXPECTED) else {}
     if a.missing: cases = [c for c in cases if c[0] not in expected]
 
-    exes = {'haskimo': find_haskimo(a.hs), 'rustimo': find_rustimo(a.rs)}
-    for x in EXTRA: exes[x] = find_extra(x)
-    short = {'py': 'pymo', 'hs': 'haskimo', 'rs': 'rustimo'}
-    if a.impl == 'all': wanted = ['pymo', 'haskimo', 'rustimo']
-    elif a.impl == 'both': wanted = ['pymo', 'haskimo']
-    else: wanted = [short.get(x.strip(), x.strip()) for x in a.impl.split(',')]
+    exes = {x: find(x) for x in LABEL if x != 'pymo'}
+    wanted = list(INTERPRETERS) if a.impl == 'all' else [SHORT.get(x.strip(), x.strip()) for x in a.impl.split(',')]
     for w in wanted:
-        if w not in ('pymo', 'haskimo', 'rustimo') + EXTRA:
-            print(f"conformance: unknown core {w!r} (pymo, haskimo, rustimo, {', '.join(EXTRA)})", file=sys.stderr); return 2
+        if w not in LABEL: print(f"conformance: unknown implementation {w!r} ({', '.join(LABEL)})", file=sys.stderr); return 2
     blessing = a.bless or a.bless_from
     impls = [a.bless_from] if a.bless_from else wanted
     missing = [i for i in impls if i != 'pymo' and exes[i] is None]
-    if missing and a.impl == 'all' and not a.bless_from:      # the default: run the cores that are built, say which are not
+    if missing and a.impl == 'all' and not a.bless_from:      # the default: run those that are built, say which are not
         for i in missing: print(f"conformance: {i} was not found (build it: make {i}); it is skipped", file=sys.stderr)
         impls = [i for i in impls if i not in missing]
     elif missing:
         for i in missing:
-            how = {'haskimo': 'make haskimo or ./haskimo/build.sh; or give --haskimo PATH / $I1_HASKIMO', 'rustimo': 'make rustimo or ./rustimo/build.sh; or give --rustimo PATH / $I1_RUSTIMO'}.get(i, f'its build script; or give $I1_{i.upper()}')
-            print(f"conformance: the {i} executable was not found (build it with {how})", file=sys.stderr)
+            print(f"conformance: the executable {i} was not found: build it with  make {i}, or set $I1_{i.upper()}", file=sys.stderr)
         return 2
     jobs = [(impl, cid, args) for cid, flags, args in cases for impl in impls]
     t0 = time.time()
@@ -168,8 +155,8 @@ def main():
         disagree = []
         for cid, flags, args in cases:
             rs = [results[(impl, cid)] for impl in impls]
-            if all((r['rc'], r['out']) == (rs[0]['rc'], rs[0]['out']) for r in rs):
-                expected[cid] = dict(rc=rs[0]['rc'], out=rs[0]['out'])
+            if all((r['rc'], r['out'], r['err']) == (rs[0]['rc'], rs[0]['out'], rs[0]['err']) for r in rs):
+                expected[cid] = dict(rc=rs[0]['rc'], out=rs[0]['out'], **({'err': rs[0]['err']} if rs[0]['err'] else {}))
             else:
                 disagree.append((cid, rs))
         ids = {c[0] for c in load_cases()}
@@ -180,8 +167,8 @@ def main():
         print(f"recorded {len(cases) - len(disagree)} of {len(cases)} cases in {os.path.relpath(EXPECTED, ROOT)}"
               + (f" (from {impls[0]} alone)" if len(impls) == 1 else f" ({', '.join(LABEL[i] for i in impls)} agree on them)"))
         for cid, rs in disagree:
-            print(f"DISAGREE  {cid}" + (f"\n    {explain(dict(rc=rs[0]['rc'], out=rs[0]['out']), rs[1])}" if a.v else ''))
-        if disagree: print(f"{len(disagree)} cases not recorded: the cores print different bytes (-v shows how); decide from the documentation which one is wrong")
+            print(f"DISAGREE  {cid}" + (f"\n    {explain(rs[0], next(r for r in rs if (r['rc'], r['out'], r['err']) != (rs[0]['rc'], rs[0]['out'], rs[0]['err'])))}" if a.v else ''))
+        if disagree: print(f"{len(disagree)} cases not recorded: the implementations print different bytes (-v shows how); decide from the specification which one is wrong")
         return 1 if disagree else 0
 
     bad = 0
@@ -193,7 +180,7 @@ def main():
             per[impl][0] += 1; per[impl][2] += r['secs']
             if want is None: ok, why = False, 'no expected output (run --bless)'
             else:
-                ok = want['rc'] == r['rc'] and want['out'] == r['out']
+                ok = (want['rc'], want['out'], want.get('err', '')) == (r['rc'], r['out'], r['err'])
                 why = '' if ok else explain(want, r)
             if ok: per[impl][1] += 1
             else:

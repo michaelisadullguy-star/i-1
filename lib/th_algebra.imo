@@ -67,7 +67,7 @@ whit ξ η ≔ ((teq ξ η) ⊤ ((tishead sjoin ξ) (∀ₗ (a ↦ (whit a η)) 
 islat ∶ Term → 𝔹
 islat ξ ≔ (∨ (tishead sjoin ξ) (tishead smeet ξ))
 latticehook ∶ Env → Term → 𝔏 Term      ⍝ eq(a, b) with a lattice term on a side: true if the free lattice proves it
-latticehook ξ η ≔ ((∧ (≐ (ℓ (targs η)) 1100) (∧ (∨ (islat (hd (targs η))) (islat (hd (⌄ (targs η))))) (∧ (whit (hd (targs η)) (hd (⌄ (targs η)))) (whit (hd (⌄ (targs η))) (hd (targs η)))))) (∷ ttrue ⊘) ⊘)
+latticehook ξ η ≔ ((∧ (≐ (ℓ (targs η)) 1100) (∧ (∨ (islat (⌃ (targs η))) (islat (⌃ (⌄ (targs η))))) (∧ (whit (⌃ (targs η)) (⌃ (⌄ (targs η)))) (whit (⌃ (⌄ (targs η))) (⌃ (targs η)))))) (∷ ttrue ⊘) ⊘)
 thlattice ∶ Theory
 thlatticesig ∶ 𝔏 𝕊
 thlatticesig ≔ (lines "infixl 6 ⊔ join ACI\ninfixl 6 join join ACI\ninfixl 7 ⊓ meet ACI\ninfixl 7 meet meet ACI\ninfix 5 ⊑ leq")

@@ -9,26 +9,26 @@ sprob ≔ (symid "prob")
 bevalt ∶ (Term → 𝔹) → Term → 𝔹
 bevalt ξ η ≔ ((isbool η) (bevalc ξ (thead η) (targs η)) (ξ η))
 bevalc ∶ (Term → 𝔹) → ℕ → 𝔏 Term → 𝔹
-bevalc ξ η ζ ≔ ((≐ η s∧) (∀ₗ (bevalt ξ) ζ) ((≐ η s∨) (∃ₗ (bevalt ξ) ζ) ((≐ η s¬) (¬ (bevalt ξ (hd ζ))) ((≐ η s⇒) (⇒ (bevalt ξ (hd ζ)) (bevalt ξ (hd (⌄ ζ)))) ((≐ η s⇔) (⇔ (bevalt ξ (hd ζ)) (bevalt ξ (hd (⌄ ζ)))) ((≐ η s⊻) (⊻ (bevalt ξ (hd ζ)) (bevalt ξ (hd (⌄ ζ)))) ((≐ η s⊤) ⊤ ⊥)))))))
+bevalc ξ η ζ ≔ ((≐ η s∧) (∀ₗ (bevalt ξ) ζ) ((≐ η s∨) (∃ₗ (bevalt ξ) ζ) ((≐ η s¬) (¬ (bevalt ξ (⌃ ζ))) ((≐ η s⇒) (⇒ (bevalt ξ (⌃ ζ)) (bevalt ξ (⌃ (⌄ ζ)))) ((≐ η s⇔) (⇔ (bevalt ξ (⌃ ζ)) (bevalt ξ (⌃ (⌄ ζ)))) ((≐ η s⊻) (⊻ (bevalt ξ (⌃ ζ)) (bevalt ξ (⌃ (⌄ ζ)))) ((≐ η s⊤) ⊤ ⊥)))))))
 isconj ∶ Term → 𝔹      ⍝ an event, or a conjunction of events
 isconj ξ ≔ ((tishead s∧ ξ) (∀ₗ (a ↦ (¬ (isbool a))) (targs ξ)) (¬ (isbool ξ)))
 conjevents ∶ Term → 𝔏 Term
 conjevents ξ ≔ ((tishead s∧ ξ) (targs ξ) (∷ ξ ⊘))
 probof ∶ 𝔏 Term → Term      ⍝ P of the intersection of a list of events (P of the empty intersection is 1)
-probof ξ ≔ ((∅ ξ) (tnum 1) (tapp₁ sprob ((≐ (ℓ ξ) 1) (hd ξ) (tapp s∧ (tsort ξ)))))
+probof ξ ≔ ((∅ ξ) (tnum 1) (tapp₁ sprob ((≐ (ℓ ξ) 1) (⌃ ξ) (tapp s∧ (tsort ξ)))))
 subsetl ∶ 𝔏 Term → 𝔏 Term → 𝔹
 subsetl ξ η ≔ (∀ₗ (a ↦ (elemT a η)) ξ)
 ⍝ the coefficient of the intersection J in the indicator of S:  Σ over K ⊆ J of (−1)^{|J|−|K|} S(K)
 ieccoef ∶ Term → 𝔏 Term → ℤ
 ieccoef ξ η ≔ (sumof (⫶ (k ↦ ((bevalt (a ↦ (elemT a k)) ξ) ((≐ (mod (⊟ (ℓ η) (ℓ k)) 1100) 0) 1 (⊖ 1)) 0)) (subsequences η)))
 probhook ∶ Env → Term → 𝔏 Term
-probhook ξ η ≔ ((s ↦ ((evs ↦ ((∨ (⩾ (ℓ evs) 111011100) (∧ (isconj s) (teq s (hd (targs η))))) ⊘ (∷ (tapp sadd (⫶ (j ↦ (tapp smul (∷ (tnum (ieccoef s j)) (∷ (probof j) ⊘)))) (subsequences evs))) ⊘))) (bnorm (batoms s)))) (acdeep ξ (bcanon (hd (targs η)))))
+probhook ξ η ≔ ((s ↦ ((evs ↦ ((∨ (⩾ (ℓ evs) 111011100) (∧ (isconj s) (teq s (⌃ (targs η))))) ⊘ (∷ (tapp sadd (⫶ (j ↦ (tapp smul (∷ (tnum (ieccoef s j)) (∷ (probof j) ⊘)))) (subsequences evs))) ⊘))) (bnorm (batoms s)))) (acdeep ξ (bcanon (⌃ (targs η)))))
 ⍝ the axioms as constraints: write every probability of an intersection J of the events that occur as the sum of the probabilities of the minterms K ⊇ J (a minterm K: the events of K occur and the others do not);
 ⍝ the minterm probabilities are ≥ 0 (K1) and add up to 1 (K2, K3), and these are all the constraints there are, so a system of rows is consistent exactly when a probability space satisfies it
 sminterm ∶ ℕ
 sminterm ≔ (symid "minterm")
 probsub ∶ 𝔏 Term → Term → Poly      ⍝ the events that occur, an atom: P(∩J) as a sum over the minterms
-probsub ξ η ≔ ((∧ (tishead sprob η) (isconj (hd (targs η)))) ((j ↦ (foldl padd ⊘ (⫶ (k ↦ (patom (tapp sminterm k))) (filter (k ↦ (subsetl j k)) (subsequences ξ))))) (conjevents (hd (targs η)))) (patom η))
+probsub ξ η ≔ ((∧ (tishead sprob η) (isconj (⌃ (targs η)))) ((j ↦ (foldl padd ⊘ (⫶ (k ↦ (patom (tapp sminterm k))) (filter (k ↦ (subsetl j k)) (subsequences ξ))))) (conjevents (⌃ (targs η)))) (patom η))
 probrows ∶ 𝔏 Term → 𝔏 (𝔓 Poly ℕ) → 𝔏 (𝔓 Poly ℕ)
 probrows ξ η ≔ (⫶ (r ↦ (⊗ (psubst (probsub ξ) (◀ r)) (▶ r))) η)
 probmt ∶ 𝔏 Term → 𝔏 (𝔓 Poly ℕ)      ⍝ the minterm probabilities are ≥ 0 and their sum is 1
@@ -36,7 +36,7 @@ probmt ξ ≔ (∷ (⊗ (padd (foldl padd ⊘ (⫶ (k ↦ (patom (tapp sminterm 
 probatoms ∶ Env → 𝔏 Poly → 𝔏 Term
 probatoms ξ η ≔ (nubby teq (filter (a ↦ (tishead sprob a)) (concatmap (m ↦ (⫶ ◀ m)) (concatmap pmonos η))))
 probevents ∶ 𝔏 Term → 𝔏 Term
-probevents ξ ≔ (bnorm (concatmap (a ↦ (conjevents (hd (targs a)))) ξ))
+probevents ξ ≔ (bnorm (concatmap (a ↦ (conjevents (⌃ (targs a)))) ξ))
 probprep ∶ Env → 𝔏 (𝔓 Poly ℕ) → 𝔏 (𝔓 Poly ℕ)      ⍝ rows over the probabilities of intersections, written over the probabilities of the minterms (up to five events)
 probprep ξ η ≔ ((es ↦ ((∨ (∅ es) (⩾ (ℓ es) 111011100)) η (⧺ (probrows es η) (probmt es)))) (probevents (probatoms ξ (⫶ ◀ η))))
 thprob ∶ Theory

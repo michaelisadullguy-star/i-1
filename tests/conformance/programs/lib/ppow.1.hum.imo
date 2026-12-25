@@ -1,1 +1,1 @@
-main in List(\NN) := ppow([12, 5, 7], 9)
+main in List(\NN) := ppow([2, 0, 1], 9)

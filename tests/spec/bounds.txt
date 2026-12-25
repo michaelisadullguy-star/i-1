@@ -1,0 +1,43 @@
+# the bounds of the functions of the library: an argument outside of them is an error with its exact reason, no default answer
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status
+\NN ## hd([]) ## !the empty list has no first element [1]
+\NN ## last([]) ## !the empty list has no last element [1]
+\NN ## nth([1, 2, 3], 3) ## !the list has no element with the number 3 (the numbers start from 0) [1]
+\NN ## nth([1, 2, 3], 2) ## 3
+\NN ## maximum([]) ## !the empty list has no greatest element [1]
+\NN ## minimum([]) ## !the empty list has no least element [1]
+\NN ## foldl1(a in \NN |-> (b in \NN |-> a + b), []) ## !the empty list has no fold without a start value [1]
+\NN ## foldl1(a in \NN |-> (b in \NN |-> a + b), [1, 2, 3]) ## 6
+String ## str(hd([]) + 1) ## !the empty list has no first element [1]
+\NN ## if(true, 1, hd([])) ## 1
+\Q ## det([[1, 2, 3], [4, 5, 6]]) ## !the matrix is not square: it has 2 rows and 3 columns [1]
+\Q ## det([[1, 2], [3, 4]]) ## -2
+\Q ## trace([[1, 2], [3, 4], [5, 6]]) ## !the matrix is not square: it has 3 rows and 2 columns [1]
+List(List(\Q)) ## [[1, 2], [3, 4]] * [[1, 2, 3]] ## !the product of the matrices is not defined: the first has 2 columns, the second 1 row [1]
+List(List(\Q)) ## [[1, 2], [3, 4]] + [[1, 2]] ## !the matrices have different shapes: 2 rows and 2 columns; 1 row and 2 columns [1]
+List(\Q) ## [[1, 2], [3, 4]] * [1] ## !the matrix has 2 columns, but the vector has 1 component [1]
+List(List(\Q)) ## inverse([[1, 2], [2, 4]]) ## !the matrix is singular: it has no inverse, and a system of equations with it has no unique solution (linsolve gives all solutions) [1]
+List(List(\Q)) ## [[1, 2], [2, 4]]^(-1) ## !the matrix is singular: it has no inverse, and a system of equations with it has no unique solution (linsolve gives all solutions) [1]
+List(\Q) ## solve([[1, 2], [2, 5]], [1, 1, 3]) ## !the matrix has 2 rows, but the right side has 3 components [1]
+List(List(\Q)) ## transpose([[1, 2], [3]]) ## !the list of rows is no matrix: it has a row with 2 elements and a row with 1 element [1]
+\Q ## dot([1, 2, 3], [1, 2]) ## !the vectors have different lengths: 3 components and 2 components [1]
+List(\Q) ## cross([1, 2, 3], [1, 2]) ## !the cross product takes two vectors with 3 components [1]
+\Q ## minor([[1, 2], [3, 4]], 2, 0) ## !the matrix has no row with the number 2 (the numbers start from 0) [1]
+\Q ## cofactor([[1, 2], [3, 4]], 0, 2) ## !the matrix has no column with the number 2 (the numbers start from 0) [1]
+List(\Q) ## mdiag([[1, 2], [3, 4], [5, 6]]) ## [1, 4]
+Bool ## isinvertible([[1, 2, 3], [4, 5, 6]]) ## false
+List(\NN) ## pcompose([1, 1], [1, 0]) ## ![1, 1] is no permutation: a permutation of n points contains each of the numbers 0, ..., n - 1 once [1]
+\NN ## porder([0, 5]) ## ![0, 5] is no permutation: a permutation of n points contains each of the numbers 0, ..., n - 1 once [1]
+List(List(\NN)) ## generate([[1, 2, 0], [0, 0]]) ## ![0, 0] is no permutation: a permutation of n points contains each of the numbers 0, ..., n - 1 once [1]
+List(List(\NN)) ## sylow(symgroup(3), 4) ## !a Sylow subgroup belongs to a prime number, and 4 is none [1]
+\NN ## index(cyclicgroup(4), symgroup(3)) ## !the first list is no subgroup of the group [1]
+List(List(\NN)) ## cayleytable([[1, 0]]) ## !the list of permutations is no group: it is not closed under composition (generate gives the group that it generates) [1]
+\NN ## exponent([]) ## !the empty list is no group: a group has an identity [1]
+Bool ## isgroup([[1, 0]]) ## false
+List(\NN) ## fpadd(12, [1, 2], [3]) ## !12 is no prime number, so the integers modulo 12 are no field [1]
+List(\NN) ## gfmul(pair(2, [1, 0, 1]), [1, 1], [0, 1]) ## !the polynomial [1, 0, 1] is not irreducible modulo 2, so the pair is no field [1]
+List(\NN) ## gfmul(pair(2, [1, 1, 1]), [1, 1], [0, 1]) ## [1]
+List(\NN) ## gfmodulus(gf(6, 2)) ## !6 is no prime number, so the integers modulo 6 are no field [1]
+\QQ ## nfnorm([-1, 0, 1], [1, 1]) ## !the polynomial [-1, 0, 1] is not irreducible over the rational numbers, so it defines no number field [1]
+\ZZ ## legendre(2, 9) ## !the Legendre symbol needs an odd prime number, and 9 is none (jacobi takes every odd number) [1]
+String ## galoisname([-1, -1, 0, 0, 0, 1]) ## !the Galois group is not computed for this polynomial: the irreducible factors of degree 2 or more must be one factor of degree 2, 3 or 4, or two factors of degree 2 [1]

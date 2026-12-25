@@ -24,6 +24,7 @@ class Doc1:
     def __init__(self):
         self.s2b, self.b2s = {}, {}
         self.local = {}
+        self.top = 0                                          # the greatest code as a number; 0: not known
 
     @classmethod
     def parse(cls, text):
@@ -38,8 +39,17 @@ class Doc1:
         return d
 
     def next_code(self):
-        n = max([int(b[1:-1], 2) for b in self.b2s] + [0]) + 1
-        return '.' + bin(n)[2:] + '.'
+        if not self.top or len(self.b2s) != self.size: self.top = max([int(b[1:-1], 2) for b in self.b2s] + [0])
+        self.top += 1; self.size = len(self.b2s) + 1
+        return '.' + bin(self.top)[2:] + '.'
+
+    def rename(self, m):
+        """other names for local symbols, with the same codes"""
+        m = {a: new for a, new in m.items() if a in self.local}
+        if not m: return
+        self.local = {m.get(a, a): b for a, b in self.local.items()}
+        self.s2b = {m.get(a, a): b for a, b in self.s2b.items()}
+        for new in m.values(): self.b2s[self.s2b[new]] = new
 
     def code(self, name, allow_new):
         if name in self.s2b: return self.s2b[name]
@@ -50,8 +60,7 @@ class Doc1:
 
     def render(self, names=None, header=()):
         lines = [f'⍝ {h}' for h in header]
-        for a, b in self.s2b.items():
-            if names is None or a in names: lines.append(f'{a} := {b}')
+        for a, b in (self.s2b if names is None else names).items(): lines.append(f'{a} := {b}')
         return '\n'.join(lines) + '\n'
 
 # ------------------------------------------------------------------ bin lexer / translators
@@ -117,20 +126,6 @@ def spec_statements_to_bin_text(statements, doc1, allow_new=True):
                 for ch in t[1]: out += ['(', doc1.code('∷', allow_new), '(', doc1.code('𝕔', allow_new), int_numeral_text(ord(ch)), ')']
                 out.append(doc1.code('⊘', allow_new)); out += [')'] * len(t[1])
         out.append('NL')
-    return render(out)
-
-def spec_term_to_bin(text, doc1):
-    """one spec term (as text) -> the same term in bin notation, through doc 1 (literals are expanded as the reader expands them)"""
-    out = []
-    for t in lex(text):
-        k = t[0]
-        if k in '()': out.append(k)
-        elif k == 'NUM': out.append(t[1])
-        elif k == 'NAME': out.append(RESERVED_BIN.get(t[1]) or doc1.code(t[1], False))
-        elif k == 'CHR': out += ['(', doc1.code('𝕔', False), int_numeral_text(t[1]), ')']
-        elif k == 'STR':
-            for ch in t[1]: out += ['(', doc1.code('∷', False), '(', doc1.code('𝕔', False), int_numeral_text(ord(ch)), ')']
-            out.append(doc1.code('⊘', False)); out += [')'] * len(t[1])
     return render(out)
 
 # ------------------------------------------------------------------ files: default notation by extension, `@bin` `@spec` `@hum` section headers

@@ -1,3 +1,3 @@
-w in \QQ
+w in \QQ := sym "w"
 v in \QQ := w + 1
 ok in Prop := w + 1 == 2

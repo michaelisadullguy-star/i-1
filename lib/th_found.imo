@@ -33,17 +33,17 @@ sord ≔ (symid "ord")
 vn ∶ ℕ → Term
 vn ξ ≔ (zmk (⫶ vn (⍳ ξ)))
 zfchook ∶ Env → Term → 𝔏 Term
-zfchook ξ η ≔ ((f ↦ ((as ↦ ((≐ f sunion) ((∧ (zset (hd as)) (zset (hd (⌄ as)))) (∷ (zmk (⧺ (zelems (hd as)) (zelems (hd (⌄ as))))) ⊘) ⊘) ((≐ f sinter) ((∧ (zknown (hd as)) (zknown (hd (⌄ as)))) (∷ (zmk (filter (e ↦ (elemT e (zelems (hd (⌄ as))))) (zelems (hd as)))) ⊘) ⊘) ((≐ f sdiff) ((∧ (zknown (hd as)) (zknown (hd (⌄ as)))) (∷ (zmk (filter (e ↦ (¬ (elemT e (zelems (hd (⌄ as)))))) (zelems (hd as)))) ⊘) ⊘) ((≐ f spower) ((∧ (zset (hd as)) (⩽ (ℓ (zelems (hd as))) 111001100)) (∷ (zmk (⫶ zmk (subsequences (zelems (hd as))))) ⊘) ⊘) ((≐ f sbig) ((∧ (zset (hd as)) (∀ₗ zset (zelems (hd as)))) (∷ (zmk (concatmap zelems (zelems (hd as)))) ⊘) ⊘) ((≐ f scard) ((zknown (hd as)) (∷ (tnum (ℓ (zelems (hd as)))) ⊘) ⊘) ((≐ f sprod) ((∧ (zset (hd as)) (zset (hd (⌄ as)))) (∷ (zmk (concatmap (a ↦ (⫶ (b ↦ (zopair a b)) (zelems (hd (⌄ as))))) (zelems (hd as)))) ⊘) ⊘) ((≐ f sord) ((∧ (tisnum (hd as)) (∧ (≐ (denom (tnumval (hd as))) 1) (∧ (≐ (ℑ (tnumval (hd as))) 0) (∧ (⩾ (tnumval (hd as)) 0) (⩽ (tnumval (hd as)) 111001100))))) (∷ (vn (tnumval (hd as))) ⊘) ⊘) ⊘))))))))) (targs η))) (thead η))
+zfchook ξ η ≔ ((f ↦ ((as ↦ ((≐ f sunion) ((∧ (zset (⌃ as)) (zset (⌃ (⌄ as)))) (∷ (zmk (⧺ (zelems (⌃ as)) (zelems (⌃ (⌄ as))))) ⊘) ⊘) ((≐ f sinter) ((∧ (zknown (⌃ as)) (zknown (⌃ (⌄ as)))) (∷ (zmk (filter (e ↦ (elemT e (zelems (⌃ (⌄ as))))) (zelems (⌃ as)))) ⊘) ⊘) ((≐ f sdiff) ((∧ (zknown (⌃ as)) (zknown (⌃ (⌄ as)))) (∷ (zmk (filter (e ↦ (¬ (elemT e (zelems (⌃ (⌄ as)))))) (zelems (⌃ as)))) ⊘) ⊘) ((≐ f spower) ((∧ (zset (⌃ as)) (⩽ (ℓ (zelems (⌃ as))) 111001100)) (∷ (zmk (⫶ zmk (subsequences (zelems (⌃ as))))) ⊘) ⊘) ((≐ f sbig) ((∧ (zset (⌃ as)) (∀ₗ zset (zelems (⌃ as)))) (∷ (zmk (concatmap zelems (zelems (⌃ as)))) ⊘) ⊘) ((≐ f scard) ((zknown (⌃ as)) (∷ (tnum (ℓ (zelems (⌃ as)))) ⊘) ⊘) ((≐ f sprod) ((∧ (zset (⌃ as)) (zset (⌃ (⌄ as)))) (∷ (zmk (concatmap (a ↦ (⫶ (b ↦ (zopair a b)) (zelems (⌃ (⌄ as))))) (zelems (⌃ as)))) ⊘) ⊘) ((≐ f sord) ((∧ (tisnum (⌃ as)) (∧ (≐ (denom (tnumval (⌃ as))) 1) (∧ (≐ (ℑ (tnumval (⌃ as))) 0) (∧ (⩾ (tnumval (⌃ as)) 0) (⩽ (tnumval (⌃ as)) 111001100))))) (∷ (vn (tnumval (⌃ as))) ⊘) ⊘) ⊘))))))))) (targs η))) (thead η))
 zopair ∶ Term → Term → Term      ⍝ Kuratowski: (a, b) = {{a}, {a, b}}
 zopair ξ η ≔ (zmk (∷ (zmk (∷ ξ ⊘)) (∷ (zmk (∷ ξ (∷ η ⊘))) ⊘)))
 zeqhook ∶ Env → Term → 𝔏 Term      ⍝ two different sets (or numbers) with known elements are different
-zeqhook ξ η ≔ ((a ↦ ((b ↦ ((∧ (∨ (zknown a) (∧ (tisnum a) (tground a))) (∧ (∨ (zknown b) (∧ (tisnum b) (tground b))) (¬ (teq a b)))) (∷ tfalse ⊘) ⊘)) (hd (⌄ (targs η))))) (hd (targs η)))
+zeqhook ξ η ≔ ((a ↦ ((b ↦ ((∧ (∨ (zknown a) (∧ (tisnum a) (tground a))) (∧ (∨ (zknown b) (∧ (tisnum b) (tground b))) (¬ (teq a b)))) (∷ tfalse ⊘) ⊘)) (⌃ (⌄ (targs η))))) (⌃ (targs η)))
 ssubsetz ∶ ℕ
 ssubsetz ≔ (symid "subset")
 zmemhook ∶ Env → Term → 𝔏 Term      ⍝ x ∈ {a, b, …} is x = a ∨ x = b ∨ …
-zmemhook ξ η ≔ ((s ↦ ((∧ (zset s) (¬ (∅ (zelems s)))) (∷ (tapp s∨ (⫶ (e ↦ (tapp₂ syeq (hd (targs η)) e)) (zelems s))) ⊘) ⊘)) (hd (⌄ (targs η))))
+zmemhook ξ η ≔ ((s ↦ ((∧ (zset s) (¬ (∅ (zelems s)))) (∷ (tapp s∨ (⫶ (e ↦ (tapp₂ syeq (⌃ (targs η)) e)) (zelems s))) ⊘) ⊘)) (⌃ (⌄ (targs η))))
 zsubhook ∶ Env → Term → 𝔏 Term      ⍝ {a, b, …} ⊆ B is a ∈ B ∧ b ∈ B ∧ …
-zsubhook ξ η ≔ ((s ↦ ((∧ (zset s) (¬ (∅ (zelems s)))) (∷ (tapp s∧ (⫶ (e ↦ (tapp₂ smem e (hd (⌄ (targs η))))) (zelems s))) ⊘) ⊘)) (hd (targs η)))
+zsubhook ξ η ≔ ((s ↦ ((∧ (zset s) (¬ (∅ (zelems s)))) (∷ (tapp s∧ (⫶ (e ↦ (tapp₂ smem e (⌃ (⌄ (targs η))))) (zelems s))) ⊘) ⊘)) (⌃ (targs η)))
 thzfc ∶ Theory
 thzfcsig ∶ 𝔏 𝕊
 thzfcsig ≔ (lines "fn 0 set set CI\nconst 0 ∅ set\nconst 0 emptyset set\ninfixl 6 ∪ union ACI\ninfixl 6 union union ACI\ninfixl 7 ∩ inter ACI\ninfixl 7 inter inter ACI\ninfixl 6 \\ diff\ninfix 5 ⊆ subset\ninfix 5 subseteq subset\ninfix 5 ∈ mem\ninfix 5 in mem\nfn 0 powerset powerset\nfn 0 𝒫 powerset\nfn 0 bigunion bigunion\nfn 0 ⋃ bigunion\nfn 0 card card\ninfixl 7 × prod\nfn 0 prod prod\nfn 0 opair opair\nfn 0 ord ord\nfn 0 succ zsucc")

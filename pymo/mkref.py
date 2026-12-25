@@ -19,7 +19,7 @@ D = {
  '𝕮':'characters (a code point, as a natural numeral)', '𝕊':'strings;  ≣ 𝔏 𝕮', '→':'function class  A → B', '𝔏':'lazy lists', '𝔖':'infinite streams', '𝔗':'Cayley–Dickson trees over a class',
  '𝔄':'algebra records over a class (+ × neg conj 0 1)', '𝔓':'pairs',
  # logic
- '⊤':'true','⊥':'false','¬':'not','∧':'and','∨':'or','⊻':'xor','⊼':'majority of three (carry bit)','⁇':'if b then x else y','⊗':'pair','◀':'first component','▶':'second component',
+ '⊤':'true','⊥':'false','¬':'not','∧':'and','∨':'or','⊻':'xor','⊼':'majority of three (carry bit)','⋔':'if b then x else y','⊗':'pair','◀':'first component','▶':'second component',
  '∷':'cons','⊘':'empty list','⌃':'head digit','⌄':'tail','∅':'is the list empty?','≡':'digit strings equal (trailing zeros ignored)','𝕓':'multiply by (i−1): prepend the digit 0','⧺':'append','⫶':'map','ℓ':'length','ord':'code point of a Char',
  # number
  '⌕':'table lookup used by the carry rule','κ':'carry table: tail ↦ tail + 110','⊞ᶜ':'serial adder with a numeral as carry','⊞ᶻ':'ℤ[i] addition on digit strings','⊠ᶻ':'ℤ[i] multiplication (shift-and-add)',
@@ -44,7 +44,7 @@ D = {
  'fact':'factorial','choose':'binomial coefficient','isqrt':'⌊√n⌋ (Newton)','÷ᶻ':'exact division in ℤ[i] (Hensel, from the low digits)','gcdᶻ':'binary gcd of real integers','⫽ᶻ':'division with remainder of naturals (long division in base 4)',
  '⊡':'canonical digit string (trailing zeros removed, one pass)','↓ᶻ':'the Gaussian integer of an integral value',
  # list.imo
- '⇒':'implies','⇔':'iff','hd':'head (⊥ for the empty list)','foldr':'right fold','foldl':'left fold','filter':'filter','take':'first n elements','drop':'all but the first n','nth':'element n (from 0)','last':'last element',
+ '⇒':'implies','⇔':'iff','hd':'the first element of a list that is not empty','foldr':'right fold','foldl':'left fold','filter':'filter','take':'first n elements','drop':'all but the first n','nth':'element n (from 0) of a list that has one','last':'the last element of a list that is not empty',
  'reverse':'reverse','concat':'concatenation of a list of lists','zip':'pairs','zipwith':'zip with a function','replicate':'n copies','iterate':'x, f x, f (f x), …','tabulate':'the stream f(0), f(1), …','sumof':'sum of a list','prodof':'product of a list',
  'elem':'membership in a list (≐)','upto':'a, a+1, …, b','sort':'insertion sort on ℚ','eqlist':'equality of lists given an equality of elements','≐ˢ':'equality of strings',
  'band':'digit-wise and of base-(i−1) expansions','bor':'digit-wise or','bxor':'digit-wise xor','shl':'z·bⁿ (prepend n zero digits)','shr':'drop the n lowest digits','ndigits':'number of digits of the expansion','digit':'digit n of the expansion',
@@ -56,6 +56,9 @@ D = {
  '∂':'derivative: central differences with h = 2⁻ⁿ','∫':'integral: midpoint rule with n + 1 parts',
  # linalg.imo
  'vadd':'vector sum','vscale':'scalar times vector','dot':'dot product','madd':'matrix sum','transpose':'transpose','mmul':'matrix product','mvec':'matrix times vector','unitv':'unit vector','idm':'identity matrix',
+ 'sym':'the formal name a string spells; x in D := sym "x" declares the free parameter x','unknown':'a placeholder: demanding it ends the run with "x unknown"','=param':'two formal names are the same',
+ 'setb':'{x in D \\| φ}: the elements x of D at which φ is true','enum':'{a, b, …}: the elements of the list','∈ᶜ':'α is an element of S (a statement)','∪ᶜ':'union','∩ᶜ':'intersection',
+ '∖ᶜ':'the elements of the first set that are not in the second','∁ᶜ':'the elements of the class that are not in the set',
  'det':'determinant (exact elimination)','solve':'solution of A x = b (A invertible)','inverse':'inverse matrix',
  # set.imo
  '∈':'membership (a set is its test)','∅ˢ':'the empty set','𝕌':'the universal set','∪':'union','∩':'intersection','∖':'difference','∁':'complement','setof':'the set of the elements of a list','members':'the members of a set among a list',
@@ -79,7 +82,7 @@ def table(names, with_class=True):
     return '\n'.join(rows)
 groups = [
  ('Classes', ['𝔹','𝔇','ℕ','ℤ','ℚ','ℝ','ℤ[i]','ℚ[i]','ℝ[i]','𝔻','𝕮','𝕊','→','𝔏','𝔖','𝔗','𝔄','𝔓']),
- ('Logic, pairs, lists, text', ['⊤','⊥','¬','∧','∨','⊻','⁇','⊗','◀','▶','∷','⊘','⌃','⌄','∅','≡','𝕓','⧺','⫶','ℓ','ord']),
+ ('Logic, pairs, lists, text', ['⊤','⊥','¬','∧','∨','⊻','⋔','⊗','◀','▶','∷','⊘','⌃','⌄','∅','≡','𝕓','⧺','⫶','ℓ','ord']),
  ('Numbers: ℤ[i] digit arithmetic and the field ℚ[i]', ['⊞ᶻ','⊠ᶻ','∗ᶻ','⊞','⊟','⊠','⊖','∗','÷','≐','⩾','⩽','≻','≺']),
  ('Algebras, lazy ℝ[i], series', ['⌘','Ⓐ','Ⓜ','Ⓝ','Ⓒ','Ⓩ','Ⓞ','𝔸ℚ[i]','𝕃','𝔸ℝ[i]','⇡','⊕','⊟ᴿ','⊛','⊖ᴿ','∗ᴿ','Σ']),
  ('Cayley–Dickson tower', ['❀','❁','↑','∔','⊠ᵀ','⊖ᵀ','∗ᵀ','≐ᵀ','𝕋','⊞𝔻','⊟𝔻','⊠𝔻','⊖𝔻','∗𝔻','𝕛','𝕜']),
@@ -110,8 +113,10 @@ listed = {n for _, ns in groups for n in ns}
 for f in imo.PRELUDE:
     names = [n for g, n in decl_order if g == f and n not in listed and (n in rev or n in D) and n in P.doc1.s2b and n in C.sigs]
     if not names: continue
-    head = open(f, encoding='utf-8').readline()
-    title = head.split(':', 1)[1].strip() if ':' in head else os.path.basename(f)
+    src = open(f, encoding='utf-8').read(); head = src.split('\n', 1)[0]
+    made = _re.search(r'^⍝ \w+\.hum\.imo -- (.*?) \(human notation;', src, _re.M)          # a file generated from libsrc/
+    title = made.group(1) if made else head.split(':', 1)[1].strip() if ':' in head else os.path.basename(f)
+    title = _re.sub(r' \((?:docs/spec|specification).*\)$', '', title)
     title = title[0].upper() + title[1:]
     groups.insert(len(groups) - 1, (f"{title} (`lib/{os.path.basename(f)}`)", names))
     listed |= set(names)

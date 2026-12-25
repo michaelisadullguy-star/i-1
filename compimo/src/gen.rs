@@ -11,6 +11,7 @@
 //!   * an argument that is a variable, a global or a lambda is passed as it is, a constructor application is built at once, every other argument
 //!     becomes a thunk that captures exactly the variables it uses; a closed argument is built once, at start-up, and shared;
 //!   * nothing is evaluated that the program does not ask for (call by need), so the result is the value the interpreters compute.
+use crate::results::STRICT;
 use crate::syntax::Core;
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -18,7 +19,9 @@ use std::fmt::Write as _;
 /// a global definition handed to the generator
 pub struct Def {
     pub name: String,
-    pub core: Option<Core>, // None: a global provided by the host (an unknown: a thunk that fails)
+    pub core: Option<Core>, // None: a global provided by the host (a free parameter, a placeholder: a thunk that fails)
+    /// of a module that implements primitive operations: its calls are not steps of the run (docs/spec Definition 10.10)
+    pub primitive: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -57,6 +60,7 @@ pub struct Info {
     pub name: String,
     pub kind: Kind,
     pub pre: bool,   // a global of the prelude library
+    pub steps: bool, // is a call of it a step of the run?
     pub idx: usize,  // the index inside its module
 }
 
@@ -79,7 +83,7 @@ impl Table {
         if pre {
             self.npre += 1;
         }
-        self.info.push(Info { name: name.to_string(), kind, pre, idx });
+        self.info.push(Info { name: name.to_string(), kind, pre, steps: true, idx });
         self.index.insert(name.to_string(), i);
         i
     }
@@ -121,9 +125,6 @@ impl Table {
             t.add(&name, kind, true);
         }
         t
-    }
-    pub fn has(&self, name: &str) -> bool {
-        self.index.contains_key(name)
     }
 }
 
@@ -635,7 +636,13 @@ impl<'a> Shard<'a> {
                 let e = self.strict(body, &mut cx, k);
                 let f = self.fname(g);
                 let sig = Self::sig(k);
-                let prof = if self.t.info[g].pre { format!("PROF({}); ", self.t.info[g].idx) } else { String::new() };
+                let mut prof = if self.t.info[g].pre { format!("PROF({}); ", self.t.info[g].idx) } else { String::new() };
+                if self.t.info[g].steps && matches!(kind, Kind::Func(_)) {
+                    prof.push_str("STEP; ");
+                }
+                if k == 2 && STRICT.contains(&self.t.info[g].name.as_str()) {
+                    prof.push_str("if (rt_dominate) rt_both(a0, a1); ");
+                }
                 let native = if self.t.info[g].pre && k <= 6 { NATIVES.iter().find(|(n, _)| *n == self.t.info[g].name).map(|(_, c)| *c) } else { None };
                 if let Some(nat) = native {
                     // the definition is compiled as q<i>; p<i> tries the native version first
@@ -882,6 +889,16 @@ impl<'a> Shard<'a> {
         }
         out.push_str(&self.decls);
         out.push_str(&self.code);
+        // the constants are filled in by short functions: the time the C compiler needs for one function grows much faster than its length
+        let parts = self.const_inits.chunks(200);
+        let nparts = parts.len();
+        for (i, part) in parts.enumerate() {
+            let _ = writeln!(out, "static __attribute__((noinline, cold)) void constants{}(void) {{", i);
+            for s in part {
+                out.push_str(s);
+            }
+            out.push_str("}\n");
+        }
         let _ = writeln!(out, "void {}(void) {{", module);
         let _ = writeln!(out, "#ifndef IMO_NOGC\n  GC_add_roots((char *)K, (char *)(K + {}));\n#endif", self.nk.max(1));
         let _ = nglobals;
@@ -892,8 +909,8 @@ impl<'a> Shard<'a> {
             out.push_str("}\n");
             let _ = writeln!(out, "void {}_k(void) {{", module);
         }
-        for s in &self.const_inits {
-            out.push_str(s);
+        for i in 0..nparts {
+            let _ = writeln!(out, "  constants{}();", i);
         }
         out.push_str("}\n");
         out
@@ -907,7 +924,8 @@ pub fn generate_prelude(defs: Vec<Def>, nshards: usize) -> (Vec<String>, String)
     let mut cores: Vec<Core> = vec![];
     for d in defs {
         if let Some(c) = d.core {
-            t.add(&d.name, classify(&c), true);
+            let g = t.add(&d.name, classify(&c), true);
+            t.info[g].steps = !d.primitive;
             cores.push(c);
         }
     }
@@ -928,7 +946,7 @@ pub fn generate_prelude(defs: Vec<Def>, nshards: usize) -> (Vec<String>, String)
             let limit: usize = std::env::var("COMPIMO_INL_LIMIT").ok().and_then(|s| s.parse().ok()).unwrap_or(usize::MAX);
             let lo: usize = std::env::var("COMPIMO_INL_LOW").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
             let only: Option<Vec<usize>> = std::env::var("COMPIMO_INL_ONLY").ok().map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect());
-            if only.as_ref().map_or(true, |v| v.contains(&g)) && g >= lo && g < limit && k >= 1 && k <= 4 && esize(b) <= 16 && !mentions(b, g) && !NATIVES.iter().any(|(n, _)| *n == t.info[g].name) {
+            if only.as_ref().map_or(true, |v| v.contains(&g)) && g >= lo && g < limit && k >= 1 && k <= 4 && esize(b) <= 16 && !mentions(b, g) && !NATIVES.iter().any(|(n, _)| *n == t.info[g].name) && !STRICT.contains(&t.info[g].name.as_str()) {
                 inl.insert(g, (k, b.clone()));
             }
         }
@@ -1012,6 +1030,7 @@ pub fn generate_program(sidecar: &str, defs: Vec<Def>) -> String {
         match d.core {
             Some(c) => {
                 let g = t.add(&d.name, classify(&c), false);
+                t.info[g].steps = !d.primitive;
                 order.push((g, c));
             }
             None => {
@@ -1044,7 +1063,7 @@ pub fn generate_program(sidecar: &str, defs: Vec<Def>) -> String {
     for (g, b) in &bodies {
         sh.emit_global(*g, b);
     }
-    // globals that fail: the unknowns of the program and the names that nothing defines
+    // globals that fail: the free parameters and placeholders of the program and the names that nothing defines
     let nuser = t.info.iter().filter(|i| !i.pre).count();
     for g in 0..t.info.len() {
         if !t.info[g].pre && t.info[g].kind == Kind::Host {

@@ -64,17 +64,17 @@ mul_pl ξ η ≔ ((∨ (∅ ξ) (∅ η)) ⊥ (poly (mlr_pl ξ η)))
 fs_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → ℚ[i] → 𝔏 ℚ[i]
 fs_pl ξ η ζ ≔ (ξ (θ ι ↦ (η (θ′ ι′ ↦ (∷ (cn_pl (⊟ θ (⊠ ζ θ′))) (fs_pl ι ι′ ζ))) ξ)) ⊥)
 dv_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i] → ℚ[i] → 𝔓 (𝔏 ℚ[i]) (𝔏 ℚ[i])
-dv_pl σ ρ η ζ ≔ (σ (θ σ′ ↦ ((χ ↦ ((τ ↦ (⊗ (∷ χ (◀ τ)) (▶ τ))) (dv_pl σ′ ((z_pl χ) (⌄ ρ) (fs_pl (⌄ ρ) η χ)) η ζ))) (cn_pl (⊠ (hd ρ) ζ)))) (⊗ ⊥ ρ))
+dv_pl σ ρ η ζ ≔ (σ (θ σ′ ↦ ((χ ↦ ((τ ↦ (⊗ (∷ χ (◀ τ)) (▶ τ))) (dv_pl σ′ ((z_pl χ) (⌄ ρ) (fs_pl (⌄ ρ) η χ)) η ζ))) (cn_pl (⊠ (⌃ ρ) ζ)))) (⊗ ⊥ ρ))
 ⍝ quotient and remainder of canonical ξ by canonical η ≠ 0
 dvm_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔓 (𝔏 ℚ[i]) (𝔏 ℚ[i])
-dvm_pl ξ η ≔ ((ρ σ ↦ ((τ ↦ (⊗ (reverse (◀ τ)) (trim_pl (reverse (▶ τ))))) (dv_pl (dropl_pl (⌄ σ) ρ) ρ (⌄ σ) (cn_pl (÷ 1 (hd σ)))))) (reverse ξ) (reverse η))
+dvm_pl ξ η ≔ ((ρ σ ↦ ((τ ↦ (⊗ (reverse (◀ τ)) (trim_pl (reverse (▶ τ))))) (dv_pl (dropl_pl (⌄ σ) ρ) ρ (⌄ σ) (cn_pl (÷ 1 (⌃ σ)))))) (reverse ξ) (reverse η))
 quo_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i]
 quo_pl ξ η ≔ (◀ (dvm_pl ξ η))
 rem_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i]
 rem_pl ξ η ≔ (▶ (dvm_pl ξ η))
 ⍝ monic multiple (0 stays 0), derivative, Horner evaluation (no reduction)
 mon_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i]
-mon_pl ξ ≔ ((∅ ξ) ⊥ ((θ ↦ ((≐ θ 1) ξ (scl_pl (cn_pl (÷ 1 θ)) ξ))) (last ξ)))
+mon_pl ξ ≔ ((∅ ξ) ⊥ ((θ ↦ ((≐ θ 1) ξ (scl_pl (cn_pl (÷ 1 θ)) ξ))) (last₀ ξ)))
 gcd_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i]
 dr_pl ∶ 𝔏 ℚ[i] → ℚ[i] → 𝔏 ℚ[i]
 dr_pl ξ κ ≔ (ξ (θ ι ↦ (∷ (cn_pl (⊠ κ θ)) (dr_pl ι (⊞ κ 1)))) ⊥)
@@ -98,12 +98,12 @@ lc ∶ 𝔏 ℤ → ℤ      ⍝ the leading coefficient (0 for the zero polynom
 lc ∶ 𝔏 ℚ → ℚ
 lc ∶ 𝔏 ℤ[i] → ℤ[i]
 lc ∶ ℚ[i][x] → ℚ[i]
-lc ξ ≔ ((θ ↦ ((∅ θ) 0 (cn_pl (last θ)))) (trim_pl ξ))
+lc ξ ≔ ((θ ↦ ((∅ θ) 0 (cn_pl (last₀ θ)))) (trim_pl ξ))
 coeff ∶ 𝔏 ℤ → ℕ → ℤ      ⍝ coeff(p, k): the coefficient of xᵏ (0 beyond the degree)
 coeff ∶ 𝔏 ℚ → ℕ → ℚ
 coeff ∶ 𝔏 ℤ[i] → ℕ → ℤ[i]
 coeff ∶ ℚ[i][x] → ℕ → ℚ[i]
-coeff ξ κ ≔ ((θ ↦ ((∅ θ) 0 (cn_pl (hd θ)))) (drop κ ξ))
+coeff ξ κ ≔ ((θ ↦ ((∅ θ) 0 (cn_pl (⌃ θ)))) (drop κ ξ))
 polyx ∶ 𝔏 ℤ      ⍝ the polynomial x
 polyx ≔ (∷ 0 (∷ 1 ⊥))
 monomial ∶ ℤ → ℕ → 𝔏 ℤ      ⍝ monomial(c, n) = c·xⁿ
@@ -212,7 +212,7 @@ ctl_pl ξ ≔ (foldl (θ ι ↦ (÷ᶻ (⊠ᶻ θ (▶ ι)) (gcdᶻ θ (▶ ι))
 ppos_pl ∶ 𝔏 ℚ → 𝔏 ℤ
 ppos_pl ξ ≔ ((γ′ λ′ ↦ (⫶ (θ ↦ (⊗ (⊡ (÷ᶻ (⊠ᶻ (◀ θ) (÷ᶻ λ′ (▶ θ))) γ′)) (◀ 1))) ξ)) (ctg_pl ξ) (ctl_pl ξ))
 pp_pl ∶ 𝔏 ℚ → 𝔏 ℤ
-pp_pl ξ ≔ ((θ ↦ ((∅ θ) θ ((⋚ʳ (◀ (last θ))) (neg_pl θ) θ θ))) (ppos_pl ξ))
+pp_pl ξ ≔ ((θ ↦ ((∅ θ) θ ((⋚ʳ (◀ (last₀ θ))) (neg_pl θ) θ θ))) (ppos_pl ξ))
 polycontent ∶ 𝔏 ℚ → ℚ      ⍝ the content: a positive rational c with p = ±c·polyprimitive(p) (0 for the zero polynomial)
 polycontent ξ ≔ ((θ ↦ (⊗ (ctg_pl θ) (ctl_pl θ))) (poly ξ))
 polyprimitive ∶ 𝔏 ℚ → 𝔏 ℤ      ⍝ the primitive part: coprime integer coefficients, positive leading coefficient
@@ -237,17 +237,17 @@ prz_pl ξ ≔ ((γ′ ↦ ((≡ γ′ (◀ 1)) ξ (⫶ (θ ↦ (⊡ (÷ᶻ θ γ
 pst_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔇 → 𝔏 𝔇
 pst_pl ξ η β α ≔ (ξ (θ ι ↦ (η (θ′ ι′ ↦ (∷ (⊡ (⊟ᶻ (⊠ᶻ β θ) (⊠ᶻ α θ′))) (pst_pl ι ι′ β α))) (⫶ (θ′ ↦ (⊡ (⊠ᶻ β θ′))) ξ))) ⊥)
 psr_pl ∶ 𝔏 α → 𝔏 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔏 𝔇
-psr_pl σ ξ η β ≔ (σ (θ σ′ ↦ (psr_pl σ′ (pst_pl (⌄ ξ) η β (hd ξ)) η β)) ξ)
+psr_pl σ ξ η β ≔ (σ (θ σ′ ↦ (psr_pl σ′ (pst_pl (⌄ ξ) η β (⌃ ξ)) η β)) ξ)
 ⍝ the next element of a Sturm sequence: −rem(A, B) times a positive factor, primitive:  −prem·sign(lc(B)^(δ+1))  (lowest first, B ≠ 0)
 nsr_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
-nsr_pl ξ η ≔ ((ρ σ ↦ ((τ ↦ ((ω ↦ ((∅ ω) ⊥ (prz_pl ((∧ ((⋚ʳ (hd σ)) ⊤ ⊥ ⊥) (ol_pl τ)) ω (⫶ ⊖ᶻ ω))))) (trz_pl (reverse (psr_pl τ ρ (⌄ σ) (hd σ)))))) (dropl_pl (⌄ σ) ρ))) (reverse ξ) (reverse η))
+nsr_pl ξ η ≔ ((ρ σ ↦ ((τ ↦ ((ω ↦ ((∅ ω) ⊥ (prz_pl ((∧ ((⋚ʳ (⌃ σ)) ⊤ ⊥ ⊥) (ol_pl τ)) ω (⫶ ⊖ᶻ ω))))) (trz_pl (reverse (psr_pl τ ρ (⌄ σ) (⌃ σ)))))) (dropl_pl (⌄ σ) ρ))) (reverse ξ) (reverse η))
 ⍝ exact quotient A / B of integer polynomials when B divides A and B is primitive (Gauss: the quotient is integral)
 es_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔏 𝔇
 es_pl ξ η χ ≔ (ξ (θ ι ↦ (η (θ′ ι′ ↦ (∷ (⊡ (⊟ᶻ θ (⊠ᶻ χ θ′))) (es_pl ι ι′ χ))) ξ)) ⊥)
 edv_pl ∶ 𝔏 α → 𝔏 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔏 𝔇
-edv_pl σ ρ η β ≔ (σ (θ σ′ ↦ ((χ ↦ (∷ χ (edv_pl σ′ (es_pl (⌄ ρ) η χ) η β))) (⊡ (÷ᶻ (hd ρ) β)))) ⊥)
+edv_pl σ ρ η β ≔ (σ (θ σ′ ↦ ((χ ↦ (∷ χ (edv_pl σ′ (es_pl (⌄ ρ) η χ) η β))) (⊡ (÷ᶻ (⌃ ρ) β)))) ⊥)
 edz_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
-edz_pl ξ η ≔ ((ρ σ ↦ (reverse (edv_pl (dropl_pl (⌄ σ) ρ) ρ (⌄ σ) (hd σ)))) (reverse ξ) (reverse η))
+edz_pl ξ η ≔ ((ρ σ ↦ (reverse (edv_pl (dropl_pl (⌄ σ) ρ) ρ (⌄ σ) (⌃ σ)))) (reverse ξ) (reverse η))
 ⍝ gcd of integer polynomials by the primitive remainder sequence
 gz_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
 gz_pl ξ η ≔ ((∅ η) ξ (gz_pl η (nsr_pl ξ η)))
@@ -262,7 +262,7 @@ dlz_pl ξ ≔ (ξ (θ ι ↦ ((∅ᶻ θ) (dlz_pl ι) ξ)) ⊥)
 pwl_pl ∶ 𝔇 → 𝔏 α → 𝔇
 pwl_pl χ ξ ≔ (foldl (θ ι ↦ (⊠ᶻ θ χ)) (◀ 1) ξ)
 srs_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔇 → 𝔏 𝔇
-srs_pl ρ σ γ χ ≔ ((∅ σ) ρ ((τ ↦ ((ω ↦ ((∅ ω) σ ((λ′ ↦ (srs_pl σ (⫶ (θ ↦ (⊡ (÷ᶻ θ λ′))) ω) (hd σ) (⊡ (÷ᶻ (pwl_pl (hd σ) (⌄ τ)) (pwl_pl χ (⌄ (⌄ τ))))))) (⊠ᶻ γ (pwl_pl χ (⌄ τ)))))) (dlz_pl (psr_pl τ ρ (⌄ σ) (hd σ))))) (dropl_pl (⌄ σ) ρ)))
+srs_pl ρ σ γ χ ≔ ((∅ σ) ρ ((τ ↦ ((ω ↦ ((∅ ω) σ ((λ′ ↦ (srs_pl σ (⫶ (θ ↦ (⊡ (÷ᶻ θ λ′))) ω) (⌃ σ) (⊡ (÷ᶻ (pwl_pl (⌃ σ) (⌄ τ)) (pwl_pl χ (⌄ (⌄ τ))))))) (⊠ᶻ γ (pwl_pl χ (⌄ τ)))))) (dlz_pl (psr_pl τ ρ (⌄ σ) (⌃ σ))))) (dropl_pl (⌄ σ) ρ)))
 ⍝ the gcd of two Gaussian-integer polynomials (lowest first) up to a constant factor: the larger degree first
 gzi_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
 gzi_pl ξ η ≔ ((≻ (ℓ η) (ℓ ξ)) (gzi_pl η ξ) ((∅ η) ξ (reverse (srs_pl (reverse ξ) (reverse η) (◀ 1) (◀ 1)))))
@@ -270,23 +270,23 @@ gzi_pl ξ η ≔ ((≻ (ℓ η) (ℓ ξ)) (gzi_pl η ξ) ((∅ η) ξ (reverse (
 ⍝ accumulated (each step multiplies the earlier quotient entries by b), so that b^(δ+1)·A = Q·B + R; the result is (Q lowest first,
 ⍝ R highest first with deg B entries)
 pdq_pl ∶ 𝔏 α → 𝔏 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔏 𝔇 → 𝔓 (𝔏 𝔇) (𝔏 𝔇)
-pdq_pl σ ξ η β κ ≔ (σ (θ σ′ ↦ (pdq_pl σ′ (pst_pl (⌄ ξ) η β (hd ξ)) η β (∷ (hd ξ) (⫶ (θ′ ↦ (⊡ (⊠ᶻ β θ′))) κ)))) (⊗ κ ξ))
+pdq_pl σ ξ η β κ ≔ (σ (θ σ′ ↦ (pdq_pl σ′ (pst_pl (⌄ ξ) η β (⌃ ξ)) η β (∷ (⌃ ξ) (⫶ (θ′ ↦ (⊡ (⊠ᶻ β θ′))) κ)))) (⊗ κ ξ))
 ⍝ the extended subresultant sequence on integer polynomials (lowest first), deg A ≥ deg B: triples (r, s, t) with s·A + t·B = r; with
 ⍝ δ = deg r − deg r′, b = lc r′ and (q, R) the pseudo-division of r by r′, the next triple is (b^(δ+1)·(r, s, t) − q·(r′, s′, t′))/(g·h^δ),
 ⍝ then g ← b, h ← g^δ/h^(δ−1), as in srs_pl.  Every division is exact: the r are the subresultants of A and B (determinants), and the
 ⍝ s, t their cofactors — determinants as well, and the only cofactors within the degree bounds deg s < deg B − deg r′,
 ⍝ deg t < deg A − deg r′ that the sequence keeps.  The last triple with r ≠ 0 is returned
 xeg_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔇 → 𝔓 (𝔏 𝔇) (𝔓 (𝔏 𝔇) (𝔏 𝔇))
-xeg_pl ρ σ τ ρ′ σ′ τ′ γ χ ≔ ((∅ ρ′) (⊗ ρ (⊗ σ τ)) ((ϖ ϑ ↦ ((ϰ ↦ ((ζ ε λ′ ↦ ((δ ↦ (xeg_pl ρ′ σ′ τ′ (δ (trz_pl (reverse (▶ ζ)))) (δ (trz_pl (sbz_pl (scz_pl ε σ) (mlz_pl (◀ ζ) σ′)))) (δ (trz_pl (sbz_pl (scz_pl ε τ) (mlz_pl (◀ ζ) τ′)))) (hd ϑ) (⊡ (÷ᶻ (pwl_pl (hd ϑ) (⌄ ϰ)) (pwl_pl χ (⌄ (⌄ ϰ))))))) (θ ↦ (⫶ (ι ↦ (⊡ (÷ᶻ ι λ′))) θ)))) (pdq_pl ϰ ϖ (⌄ ϑ) (hd ϑ) ⊥) (pwl_pl (hd ϑ) ϰ) (⊠ᶻ γ (pwl_pl χ (⌄ ϰ))))) (dropl_pl (⌄ ϑ) ϖ))) (reverse ρ) (reverse ρ′)))
+xeg_pl ρ σ τ ρ′ σ′ τ′ γ χ ≔ ((∅ ρ′) (⊗ ρ (⊗ σ τ)) ((ϖ ϑ ↦ ((ϰ ↦ ((ζ ε λ′ ↦ ((δ ↦ (xeg_pl ρ′ σ′ τ′ (δ (trz_pl (reverse (▶ ζ)))) (δ (trz_pl (sbz_pl (scz_pl ε σ) (mlz_pl (◀ ζ) σ′)))) (δ (trz_pl (sbz_pl (scz_pl ε τ) (mlz_pl (◀ ζ) τ′)))) (⌃ ϑ) (⊡ (÷ᶻ (pwl_pl (⌃ ϑ) (⌄ ϰ)) (pwl_pl χ (⌄ (⌄ ϰ))))))) (θ ↦ (⫶ (ι ↦ (⊡ (÷ᶻ ι λ′))) θ)))) (pdq_pl ϰ ϖ (⌄ ϑ) (⌃ ϑ) ⊥) (pwl_pl (⌃ ϑ) ϰ) (⊠ᶻ γ (pwl_pl χ (⌄ ϰ))))) (dropl_pl (⌄ ϑ) ϖ))) (reverse ρ) (reverse ρ′)))
 ⍝ (g, (s, t)) for canonical p, q with deg p ≥ deg q: the sequence for P = L·p, Q = L′·q (L, L′ the lcms of the denominators), then
 ⍝ g = r/lc(r), s = L·s/lc(r), t = L′·t/lc(r)
 egz_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔓 (𝔏 ℚ[i]) (𝔓 (𝔏 ℚ[i]) (𝔏 ℚ[i]))
-egz_pl φ χ ≔ ((λ′ λ″ ↦ ((τ ↦ ((∅ (◀ τ)) (⊗ ⊥ (⊗ ⊥ ⊥)) ((κ ↦ (⊗ (scl_pl κ (zq_pl (◀ τ))) (⊗ (scl_pl (cn_pl (⊠ κ (⊗ λ′ (◀ 1)))) (zq_pl (◀ (▶ τ)))) (scl_pl (cn_pl (⊠ κ (⊗ λ″ (◀ 1)))) (zq_pl (▶ (▶ τ))))))) (cn_pl (÷ 1 (⊗ (last (◀ τ)) (◀ 1))))))) (xeg_pl (⫶ (gi_pl λ′) φ) (∷ (◀ 1) ⊥) ⊥ (⫶ (gi_pl λ″) χ) ⊥ (∷ (◀ 1) ⊥) (◀ 1) (◀ 1)))) (ctl_pl φ) (ctl_pl χ))
+egz_pl φ χ ≔ ((λ′ λ″ ↦ ((τ ↦ ((∅ (◀ τ)) (⊗ ⊥ (⊗ ⊥ ⊥)) ((κ ↦ (⊗ (scl_pl κ (zq_pl (◀ τ))) (⊗ (scl_pl (cn_pl (⊠ κ (⊗ λ′ (◀ 1)))) (zq_pl (◀ (▶ τ)))) (scl_pl (cn_pl (⊠ κ (⊗ λ″ (◀ 1)))) (zq_pl (▶ (▶ τ))))))) (cn_pl (÷ 1 (⊗ (last₀ (◀ τ)) (◀ 1))))))) (xeg_pl (⫶ (gi_pl λ′) φ) (∷ (◀ 1) ⊥) ⊥ (⫶ (gi_pl λ″) χ) ⊥ (∷ (◀ 1) ⊥) (◀ 1) (◀ 1)))) (ctl_pl φ) (ctl_pl χ))
 ⍝ the resultant by the subresultant algorithm (Cohen, A Course in Computational Algebraic Number Theory, Algorithm 3.3.7) on integer
 ⍝ polynomials, highest first, deg A ≥ deg B ≥ 1: κ = ⊤ when the sign s is −1 (s flips when deg A and deg B are both odd), g and h as
 ⍝ in srs_pl; when B becomes a constant, Res = s·lc(B)^(deg A)/h^(deg A − 1); 0 when a remainder vanishes
 rsz_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔇 → 𝔹 → 𝔇
-rsz_pl ρ σ γ χ κ ≔ ((τ κ′ ↦ ((ω ↦ ((∅ ω) ⊥ ((β γ′ ↦ ((χ′ ↦ ((∅ (⌄ β)) ((ν ↦ (κ′ (⊡ (⊖ᶻ ν)) ν)) (⊡ (÷ᶻ (pwl_pl (hd β) (⌄ σ)) (pwl_pl χ′ (⌄ (⌄ σ)))))) (rsz_pl σ β γ′ χ′ κ′))) (⊡ (÷ᶻ (pwl_pl γ′ (⌄ τ)) (pwl_pl χ (⌄ (⌄ τ))))))) ((λ′ ↦ (⫶ (θ ↦ (⊡ (÷ᶻ θ λ′))) ω)) (⊠ᶻ γ (pwl_pl χ (⌄ τ)))) (hd σ)))) (dlz_pl (psr_pl τ ρ (⌄ σ) (hd σ))))) (dropl_pl (⌄ σ) ρ) ((∧ (¬ (ol_pl ρ)) (¬ (ol_pl σ))) (¬ κ) κ))
+rsz_pl ρ σ γ χ κ ≔ ((τ κ′ ↦ ((ω ↦ ((∅ ω) ⊥ ((β γ′ ↦ ((χ′ ↦ ((∅ (⌄ β)) ((ν ↦ (κ′ (⊡ (⊖ᶻ ν)) ν)) (⊡ (÷ᶻ (pwl_pl (⌃ β) (⌄ σ)) (pwl_pl χ′ (⌄ (⌄ σ)))))) (rsz_pl σ β γ′ χ′ κ′))) (⊡ (÷ᶻ (pwl_pl γ′ (⌄ τ)) (pwl_pl χ (⌄ (⌄ τ))))))) ((λ′ ↦ (⫶ (θ ↦ (⊡ (÷ᶻ θ λ′))) ω)) (⊠ᶻ γ (pwl_pl χ (⌄ τ)))) (⌃ σ)))) (dlz_pl (psr_pl τ ρ (⌄ σ) (⌃ σ))))) (dropl_pl (⌄ σ) ρ) ((∧ (¬ (ol_pl ρ)) (¬ (ol_pl σ))) (¬ κ) κ))
 ⍝ Res(p, q) for canonical p, q of degree ≥ 1: Res(L·p, L′·q) = L^(deg q)·L′^(deg p)·Res(p, q) with L, L′ the lcms of the denominators
 rsf_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → ℚ[i]
 rsf_pl ξ η ≔ ((λ′ λ″ ↦ ((ϖ ϑ ↦ (cn_pl (⊗ ((≻ (ℓ ϑ) (ℓ ϖ)) (rsz_pl ϑ ϖ (◀ 1) (◀ 1) (∧ (¬ (ol_pl ϖ)) (¬ (ol_pl ϑ)))) (rsz_pl ϖ ϑ (◀ 1) (◀ 1) ⊥)) (⊡ (⊠ᶻ (pwl_pl λ′ (⌄ η)) (pwl_pl λ″ (⌄ ξ))))))) (reverse (⫶ (gi_pl λ′) ξ)) (reverse (⫶ (gi_pl λ″) η)))) (ctl_pl ξ) (ctl_pl η))
@@ -307,7 +307,7 @@ sqfreefactor ∶ ℚ[i][x] → 𝔏 (𝔓 ℚ[i][x] ℕ)
 sqfreefactor ξ ≔ (yun_pl (poly ξ))
 ⍝ ---- resultant (fraction-free, rsf_pl;  Res(A, b) = bᵐ, Res(a, B) = aⁿ for constants) and discriminant
 res_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → ℚ[i]
-res_pl ξ η ≔ ((∅ (⌄ η)) (^ (last η) (dg_pl ξ)) ((∅ (⌄ ξ)) (^ (last ξ) (dg_pl η)) (rsf_pl ξ η)))
+res_pl ξ η ≔ ((∅ (⌄ η)) (^ (last₀ η) (dg_pl ξ)) ((∅ (⌄ ξ)) (^ (last₀ ξ) (dg_pl η)) (rsf_pl ξ η)))
 resultant ∶ 𝔏 ℤ → 𝔏 ℤ → ℤ      ⍝ the resultant Res(p, q) (subresultant algorithm on integer polynomials over ℤ or ℤ[i], fraction-free; 0 if either is 0; Res of two non-zero constants is 1)
 resultant ∶ 𝔏 ℚ → 𝔏 ℚ → ℚ
 resultant ∶ 𝔏 ℤ[i] → 𝔏 ℤ[i] → ℤ[i]
@@ -317,7 +317,7 @@ discriminant ∶ 𝔏 ℤ → ℤ      ⍝ the discriminant (−1)^(n(n−1)/2)�
 discriminant ∶ 𝔏 ℚ → ℚ
 discriminant ∶ 𝔏 ℤ[i] → ℤ[i]
 discriminant ∶ ℚ[i][x] → ℚ[i]
-discriminant ξ ≔ ((θ ↦ ((∨ (∅ θ) (∅ (⌄ θ))) 0 ((ν ↦ (cn_pl (⊠ (^ 11101 (div (⊠ ν (⊟ ν 1)) 1100)) (÷ (res_pl θ (der_pl θ)) (last θ))))) (dg_pl θ)))) (poly ξ))
+discriminant ξ ≔ ((θ ↦ ((∨ (∅ θ) (∅ (⌄ θ))) 0 ((ν ↦ (cn_pl (⊠ (^ 11101 (div (⊠ ν (⊟ ν 1)) 1100)) (÷ (res_pl θ (der_pl θ)) (last₀ θ))))) (dg_pl θ)))) (poly ξ))
 ⍝ ---- Sturm sequences of real polynomials.  pchain_pl: p, p′ and the negated remainders, each made a primitive integer polynomial
 ⍝ by a POSITIVE factor (sign variations unchanged, and integer coefficients make evaluation cheap).  sqchain_pl divides every
 ⍝ element by the last one, gcd(p, p′): a Sturm sequence of the square-free part, valid at every point (roots included)
@@ -326,19 +326,19 @@ chz_pl ξ η ≔ ((∅ η) (∷ ξ ⊥) (∷ ξ (chz_pl η (nsr_pl ξ η))))
 pchain_pl ∶ 𝔏 ℚ → 𝔏 (𝔏 ℚ)
 pchain_pl ξ ≔ ((∅ ξ) ⊥ ((θ ↦ (⫶ zq_pl (chz_pl θ (prz_pl (trz_pl (drz_pl (⌄ θ) (◀ 1))))))) (qz_pl ξ)))
 sqchain_pl ∶ 𝔏 ℚ → 𝔏 (𝔏 ℚ)
-sqchain_pl ξ ≔ ((∅ ξ) ⊥ ((σ ↦ ((γ′ ↦ ((∅ (⌄ γ′)) (⫶ zq_pl σ) (⫶ (θ ↦ (zq_pl (edz_pl θ γ′))) σ))) (last σ))) ((θ ↦ (chz_pl θ (prz_pl (trz_pl (drz_pl (⌄ θ) (◀ 1)))))) (qz_pl ξ))))
+sqchain_pl ξ ≔ ((∅ ξ) ⊥ ((σ ↦ ((γ′ ↦ ((∅ (⌄ γ′)) (⫶ zq_pl σ) (⫶ (θ ↦ (zq_pl (edz_pl θ γ′))) σ))) (last₀ σ))) ((θ ↦ (chz_pl θ (prz_pl (trz_pl (drz_pl (⌄ θ) (◀ 1)))))) (qz_pl ξ))))
 ⍝ the square-free primitive part (integer coefficients, the sign of p's leading coefficient)
 sqp_pl ∶ 𝔏 ℚ → 𝔏 ℤ
-sqp_pl ξ ≔ (hd (sqchain_pl ξ))
+sqp_pl ξ ≔ (⌃ (sqchain_pl ξ))
 ⍝ sign variations of a list of signs (zeros skipped); at a rational point; at +∞ and −∞
 vr_pl ∶ 𝔏 𝔒 → 𝔒 → ℕ → ℕ
 vr_pl ξ υ ν ≔ (ξ (θ ι ↦ (θ (vr_pl ι ⋖ (υ ν ν (⊞ ν 1))) (vr_pl ι υ ν) (vr_pl ι ⋗ (υ (⊞ ν 1) ν ν)))) ν)
 vat_pl ∶ 𝔏 (𝔏 ℚ) → ℚ → ℕ
 vat_pl σ ξ ≔ (vr_pl (⫶ (θ ↦ (sg_pl (ev_pl θ ξ))) σ) ≖ 0)
 vpi_pl ∶ 𝔏 (𝔏 ℚ) → ℕ
-vpi_pl σ ≔ (vr_pl (⫶ (θ ↦ (sg_pl (last θ))) σ) ≖ 0)
+vpi_pl σ ≔ (vr_pl (⫶ (θ ↦ (sg_pl (last₀ θ))) σ) ≖ 0)
 vmi_pl ∶ 𝔏 (𝔏 ℚ) → ℕ
-vmi_pl σ ≔ (vr_pl (⫶ (θ ↦ ((ι ↦ ((ol_pl θ) ι (ι ⋗ ≖ ⋖))) (sg_pl (last θ)))) σ) ≖ 0)
+vmi_pl σ ≔ (vr_pl (⫶ (θ ↦ ((ι ↦ ((ol_pl θ) ι (ι ⋗ ≖ ⋖))) (sg_pl (last₀ θ)))) σ) ≖ 0)
 sturm ∶ 𝔏 ℚ → 𝔏 (𝔏 ℤ)      ⍝ the Sturm sequence p, p′, −rem(p, p′), …, each scaled by a positive factor to a primitive integer polynomial
 sturm ξ ≔ (pchain_pl (poly ξ))
 nrealroots ∶ 𝔏 ℚ → ℕ      ⍝ the number of distinct real roots (Sturm: V(−∞) − V(+∞)); 0 for the zero polynomial
@@ -349,7 +349,7 @@ countroots ξ ζ θ ≔ ((⩾ ζ θ) 0 ((σ ↦ (⊟ (vat_pl σ ζ) (vat_pl σ �
 p2_pl ∶ ℚ → ℚ → ℚ
 p2_pl ξ η ≔ ((⩾ η ξ) η (p2_pl ξ (⊠ η 1100)))
 cb_pl ∶ 𝔏 ℚ → ℚ
-cb_pl ξ ≔ ((λ′ ↦ (p2_pl (⊞ 1 (foldl (θ ι ↦ (max θ (abs (÷ ι λ′)))) 0 (reverse (⌄ (reverse ξ))))) 1)) (last ξ))
+cb_pl ξ ≔ ((λ′ ↦ (p2_pl (⊞ 1 (foldl (θ ι ↦ (max θ (abs (÷ ι λ′)))) 0 (reverse (⌄ (reverse ξ))))) 1)) (last₀ ξ))
 ⍝ the bisections below keep the two endpoints of an interval over ONE denominator and never reduce inside the loop (a gcd per step
 ⍝ would cost more than the evaluations): cmd_pl brings two values to a common denominator, mdp_pl is the midpoint and up_pl the same
 ⍝ value, both over the doubled denominator, hv_pl halves a width; endpoints are put in canonical form only when they are returned
@@ -368,7 +368,7 @@ cpr_pl ξ η ≔ (⊗ (cn_pl ξ) (cn_pl η))
 iso_pl ∶ 𝔏 (𝔏 ℚ) → 𝔏 ℚ → ℚ → ℚ → ℕ → ℕ → 𝔏 (𝔓 ℚ ℚ)
 iso_pl σ φ λ ρ υ ψ ≔ ((χ ↦ ((≐ χ 0) ⊥ ((≐ χ 1) (∷ ((z_pl (ev_pl φ ρ)) ((θ ↦ (⊗ θ θ)) (cn_pl ρ)) (cpr_pl λ ρ)) ⊥) ((μ λ′ ρ′ ↦ ((ω ↦ (⧺ (iso_pl σ φ λ′ μ υ ω) (iso_pl σ φ μ ρ′ ω ψ))) (vat_pl σ μ))) (mdp_pl λ ρ) (up_pl λ) (up_pl ρ))))) (⊟ υ ψ))
 isol_pl ∶ 𝔏 (𝔏 ℚ) → 𝔏 (𝔓 ℚ ℚ)
-isol_pl σ ≔ ((φ ↦ ((∨ (∅ φ) (∅ (⌄ φ))) ⊥ ((μ ↦ ((ν ↦ (iso_pl σ φ ν μ (vat_pl σ ν) (vat_pl σ μ))) (ng_pl μ))) (cb_pl φ)))) (hd σ))
+isol_pl σ ≔ ((φ ↦ ((∨ (∅ φ) (∅ (⌄ φ))) ⊥ ((μ ↦ ((ν ↦ (iso_pl σ φ ν μ (vat_pl σ ν) (vat_pl σ μ))) (ng_pl μ))) (cb_pl φ)))) (⌃ σ))
 isolate ∶ 𝔏 ℚ → 𝔏 (𝔓 ℚ ℚ)      ⍝ isolating intervals of the distinct real roots, sorted: pairs (a, b), a < b, one root in (a, b), none at b — or (r, r) for a rational root r met exactly
 isolate ξ ≔ (isol_pl (sqchain_pl (poly ξ)))
 ⍝ bisection of (λ, ρ] (one denominator, width ω) containing the single simple root of the square-free f, f(ρ) of sign σ ≠ 0: the root
@@ -380,7 +380,7 @@ rf_pl φ σ λ ρ ω ε ≔ ((⩾ ε ω) (⊗ λ (⊗ ρ ω)) ((μ λ′ ρ′ �
 rfc_pl ∶ 𝔏 ℚ → 𝔒 → ℚ → ℚ → ℚ → 𝔓 ℚ ℚ
 rfc_pl φ σ λ ρ ε ≔ ((ζ ↦ ((τ ↦ (cpr_pl (◀ τ) (◀ (▶ τ)))) (rf_pl φ σ (◀ ζ) (▶ ζ) (cn_pl (⊟ ρ λ)) ε))) (cmd_pl λ ρ))
 refine ∶ 𝔏 ℚ → ℚ → ℚ → ℕ → 𝔓 ℚ ℚ      ⍝ refine(p, a, b, n): bisect the interval (a, b] isolating one real root of p until its width is ≤ 2⁻ⁿ (a root hit exactly gives (r, r)); (a, b) unchanged if (a, b] does not contain exactly one distinct root
-refine ξ ζ θ ν ≔ ((σ λ ρ ↦ ((∨ (≐ λ ρ) (¬ (≐ (⊟ (vat_pl σ λ) (vat_pl σ ρ)) 1))) (⊗ λ ρ) ((φ ↦ ((ω ↦ (ω (rfc_pl φ ω λ ρ (÷ 1 (^ 1100 ν))) (⊗ ρ ρ) (rfc_pl φ ω λ ρ (÷ 1 (^ 1100 ν))))) (sg_pl (ev_pl φ ρ)))) (hd σ)))) (sqchain_pl (poly ξ)) (cn_pl ζ) (cn_pl θ))
+refine ξ ζ θ ν ≔ ((σ λ ρ ↦ ((∨ (≐ λ ρ) (¬ (≐ (⊟ (vat_pl σ λ) (vat_pl σ ρ)) 1))) (⊗ λ ρ) ((φ ↦ ((ω ↦ (ω (rfc_pl φ ω λ ρ (÷ 1 (^ 1100 ν))) (⊗ ρ ρ) (rfc_pl φ ω λ ρ (÷ 1 (^ 1100 ν))))) (sg_pl (ev_pl φ ρ)))) (⌃ σ)))) (sqchain_pl (poly ξ)) (cn_pl ζ) (cn_pl θ))
 ⍝ the lazy real root in an isolating interval: element n is the midpoint of the interval refined to width ≤ 2⁻ⁿ (within 2⁻ⁿ⁻¹)
 rs_pl ∶ 𝔏 ℚ → 𝔒 → ℚ → ℚ → ℚ → ℚ → ℝ
 rs_pl φ σ λ ρ ω ε ≔ ((τ ↦ ((λ′ ρ′ ↦ (∷ (mdp_pl λ′ ρ′) (rs_pl φ σ λ′ ρ′ (▶ (▶ τ)) (hv_pl ε)))) (◀ τ) (◀ (▶ τ)))) (rf_pl φ σ λ ρ ω ε))
@@ -389,9 +389,9 @@ rt_pl φ ζ ≔ ((λ ρ ↦ ((≐ λ ρ) (⁂ λ) ((σ ↦ (σ (rsc_pl φ σ λ 
 rsc_pl ∶ 𝔏 ℚ → 𝔒 → ℚ → ℚ → ℝ
 rsc_pl φ σ λ ρ ≔ ((ζ ↦ (rs_pl φ σ (◀ ζ) (▶ ζ) (cn_pl (⊟ ρ λ)) 1)) (cmd_pl λ ρ))
 root ∶ 𝔏 ℚ → ℕ → ℝ      ⍝ root(p, k): the k-th distinct real root of p in increasing order (k ≥ 1) as a lazy real, element n within 2⁻ⁿ; 0 if there is no such root
-root ξ κ ≔ ((σ ↦ ((ι ↦ ((∨ (⩾ 0 κ) (≻ κ (ℓ ι))) (⁂ 0) (rt_pl (hd σ) (nth ι (⊟ κ 1))))) (isol_pl σ))) (sqchain_pl (poly ξ)))
+root ξ κ ≔ ((σ ↦ ((ι ↦ ((∨ (⩾ 0 κ) (≻ κ (ℓ ι))) (⁂ 0) (rt_pl (⌃ σ) (nth₀ ι (⊟ κ 1))))) (isol_pl σ))) (sqchain_pl (poly ξ)))
 realroots ∶ 𝔏 ℚ → 𝔏 ℝ      ⍝ all distinct real roots as lazy reals, in increasing order (element n within 2⁻ⁿ)
-realroots ξ ≔ ((σ ↦ (⫶ (rt_pl (hd σ)) (isol_pl σ))) (sqchain_pl (poly ξ)))
+realroots ξ ≔ ((σ ↦ (⫶ (rt_pl (⌃ σ)) (isol_pl σ))) (sqchain_pl (poly ξ)))
 ⍝ ---- the sign of q at an algebraic root.  q(r) = 0 iff g = gcd(f, q) has its root in (a, b] (g divides the square-free f, so it
 ⍝ is square-free and its Sturm count decides); otherwise bisect until q has no root in [a, b] (q(a), q(b) ≠ 0 and equal Sturm counts).
 ⍝ sl_pl q S_q f σ λ ρ q(λ) q(ρ) V(λ) V(ρ): σ the sign of f(ρ), λ and ρ over one denominator
@@ -401,9 +401,9 @@ sl_pl ψ τ φ σ λ ρ υ ω α β ≔ ((∧ (¬ (z_pl υ)) (∧ (¬ (z_pl ω))
 slm_pl ∶ 𝔏 ℚ → 𝔏 (𝔏 ℚ) → 𝔏 ℚ → 𝔒 → ℚ → ℚ → ℚ → ℚ → ℕ → ℕ → 𝔹 → ℤ
 slm_pl ψ τ φ σ λ ρ υ ω α β κ ≔ (κ ((θ ↦ (sl_pl ψ τ φ σ λ ρ υ (ev_pl ψ ρ) α θ)) (vat_pl τ ρ)) ((θ ↦ (sl_pl ψ τ φ σ λ ρ (ev_pl ψ λ) ω θ β)) (vat_pl τ λ)))
 sa_pl ∶ 𝔏 ℚ → 𝔏 (𝔏 ℚ) → 𝔒 → ℚ → ℚ → ℤ
-sa_pl ψ σ ω λ ρ ≔ ((φ ↦ ((γ′ ↦ ((∧ (¬ (∅ (⌄ γ′))) ((τ ↦ (≻ (⊟ (vat_pl τ λ) (vat_pl τ ρ)) 0)) (sqchain_pl γ′))) 0 ((τ ζ ↦ ((λ′ ρ′ ↦ (sl_pl ψ τ φ ω λ′ ρ′ (ev_pl ψ λ′) (ev_pl ψ ρ′) (vat_pl τ λ′) (vat_pl τ ρ′))) (◀ ζ) (▶ ζ))) (pchain_pl ψ) (cmd_pl λ ρ)))) (gcd_pl φ (mon_pl ψ)))) (hd σ))
+sa_pl ψ σ ω λ ρ ≔ ((φ ↦ ((γ′ ↦ ((∧ (¬ (∅ (⌄ γ′))) ((τ ↦ (≻ (⊟ (vat_pl τ λ) (vat_pl τ ρ)) 0)) (sqchain_pl γ′))) 0 ((τ ζ ↦ ((λ′ ρ′ ↦ (sl_pl ψ τ φ ω λ′ ρ′ (ev_pl ψ λ′) (ev_pl ψ ρ′) (vat_pl τ λ′) (vat_pl τ ρ′))) (◀ ζ) (▶ ζ))) (pchain_pl ψ) (cmd_pl λ ρ)))) (gcd_pl φ (mon_pl ψ)))) (⌃ σ))
 signat ∶ 𝔏 ℚ → 𝔏 ℚ → ℚ → ℚ → ℤ      ⍝ signat(q, p, a, b): the sign −1/0/1 of q at the root of p isolated by (a, b] (exact: gcd and Sturm counts decide q(root) = 0); a = b stands for the rational root a; 0 if (a, b] does not isolate one root of p (or p(a) ≠ 0 for a = b)
-signat ψ ξ ζ θ ≔ ((ψ′ λ ρ ↦ ((∅ ψ′) 0 ((≐ λ ρ) ((z_pl (ev_pl ξ λ)) (sgn_pl (sg_pl (ev_pl ψ′ λ))) 0) ((σ ↦ ((≐ (⊟ (vat_pl σ λ) (vat_pl σ ρ)) 1) ((ω ↦ (ω (sa_pl ψ′ σ ω λ ρ) (sgn_pl (sg_pl (ev_pl ψ′ ρ))) (sa_pl ψ′ σ ω λ ρ))) (sg_pl (ev_pl (hd σ) ρ))) 0)) (sqchain_pl (poly ξ)))))) (poly ψ) (cn_pl ζ) (cn_pl θ))
+signat ψ ξ ζ θ ≔ ((ψ′ λ ρ ↦ ((∅ ψ′) 0 ((≐ λ ρ) ((z_pl (ev_pl ξ λ)) (sgn_pl (sg_pl (ev_pl ψ′ λ))) 0) ((σ ↦ ((≐ (⊟ (vat_pl σ λ) (vat_pl σ ρ)) 1) ((ω ↦ (ω (sa_pl ψ′ σ ω λ ρ) (sgn_pl (sg_pl (ev_pl ψ′ ρ))) (sa_pl ψ′ σ ω λ ρ))) (sg_pl (ev_pl (⌃ σ) ρ))) 0)) (sqchain_pl (poly ξ)))))) (poly ψ) (cn_pl ζ) (cn_pl θ))
 ⍝ ---- divisors and Kronecker-style searches.  dvs_pl: the positive divisors of a natural n > 0 (trial division up to √n), increasing
 dvs′_pl ∶ 𝔇 → 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
 dvs′_pl ν δ λ ρ ≔ ((τ ↦ ((⩾ᶻ (◀ τ) δ) ((∅ᶻ (▶ τ)) ((≡ (◀ τ) δ) (⧺ (reverse (∷ δ λ)) ρ) (dvs′_pl ν (⊡ (⊞ᶻ δ (◀ 1))) (∷ δ λ) (∷ (⊡ (◀ τ)) ρ))) (dvs′_pl ν (⊡ (⊞ᶻ δ (◀ 1))) λ ρ)) (⧺ (reverse λ) ρ))) (⫽ᶻ ν δ))
@@ -425,7 +425,7 @@ fr_pl ξ ≔ (foldl (θ ρ ↦ (mul_pl θ (∷ (ng_pl ρ) (∷ 1 ⊥)))) (∷ 1 
 cd_pl ∶ 𝔏 ℤ → ℚ → 𝔓 ℚ ℚ → 𝔏 ℚ
 cd_pl φ ν ζ ≔ ((λ ρ ↦ ((≐ λ ρ) (∷ λ ⊥) ((τ ↦ ((≐ (◀ τ) (▶ τ)) (∷ (◀ τ) ⊥) ((ρ′ ↦ ((∧ (≻ ρ′ (◀ τ)) (z_pl (ev_pl φ ρ′))) (∷ (cn_pl ρ′) ⊥) ⊥)) (÷ (⌊ (⊠ ν (▶ τ))) ν)))) (rfc_pl φ (sg_pl (ev_pl φ ρ)) λ ρ (÷ 1 (⊠ 1100 ν)))))) (◀ ζ) (▶ ζ))
 rq_pl ∶ 𝔏 (𝔏 ℚ) → 𝔏 ℚ
-rq_pl σ ≔ ((φ ↦ ((∨ (∅ φ) (∅ (⌄ φ))) ⊥ (concat (⫶ (cd_pl φ (abs (last φ))) (isol_pl σ))))) (hd σ))
+rq_pl σ ≔ ((φ ↦ ((∨ (∅ φ) (∅ (⌄ φ))) ⊥ (concat (⫶ (cd_pl φ (abs (last₀ φ))) (isol_pl σ))))) (⌃ σ))
 dvr_pl ∶ 𝔏 ℚ → ℚ → 𝔏 ℚ
 dvr_pl ξ ρ ≔ (quo_pl ξ (∷ (ng_pl ρ) (∷ 1 ⊥)))
 ⍝ non-real roots in ℚ(i) of a real h without rational roots come in pairs z, z̄ with k(x − z)(x − z̄) = kx² + lx + m a primitive
@@ -435,10 +435,10 @@ dvr_pl ξ ρ ≔ (quo_pl ξ (∷ (ng_pl ρ) (∷ 1 ⊥)))
 qa_pl ∶ 𝔏 ℤ → ℤ → ℤ → ℤ → ℤ → 𝔏 ℚ[i]
 qa_pl φ ω κ μ δ ≔ ((λ′ ↦ ((ν ↦ ((∧ (≻ ν 0) (dq_pl ω (↓ᶻ (⊟ (⊞ κ μ) λ′)))) ((σ ↦ ((∧ (≐ (⊠ σ σ) ν) (≐ (gcd (gcd κ λ′) μ) 1)) ((ζ ↦ ((z_pl (ev_pl φ ζ)) (∷ ζ (∷ (cn_pl (∗ ζ)) ⊥)) ⊥)) (cn_pl (÷ (⊞ (⊖ λ′) (⊠ σ 11)) (⊠ 1100 κ)))) ⊥)) (isqrt ν)) ⊥)) (⊟ (⊠ 111010000 (⊠ κ μ)) (⊠ λ′ λ′)))) (⊟ (⊟ δ κ) μ))
 qs_pl ∶ 𝔏 ℤ → 𝔏 ℚ[i]
-qs_pl φ ≔ ((ω ↦ (concat (⫶ (κ ↦ (concat (⫶ (μ ↦ (concat (⫶ (δ ↦ (qa_pl φ ω κ μ δ)) (dvn_pl (ev_pl φ 1))))) (dvn_pl (hd φ))))) (dvn_pl (last φ))))) (ev_pl φ 11101))
+qs_pl φ ≔ ((ω ↦ (concat (⫶ (κ ↦ (concat (⫶ (μ ↦ (concat (⫶ (δ ↦ (qa_pl φ ω κ μ δ)) (dvn_pl (ev_pl φ 1))))) (dvn_pl (⌃ φ))))) (dvn_pl (last₀ φ))))) (ev_pl φ 11101))
 ⍝ the roots in ℚ(i) of a non-zero real polynomial: the rational ones, then the non-real ones
 rr_pl ∶ 𝔏 ℚ → 𝔏 ℚ[i]
-rr_pl ξ ≔ ((σ ↦ ((φ ↦ ((∨ (∅ φ) (∅ (⌄ φ))) ⊥ ((ρ ↦ ((η ↦ (⧺ ρ ((∅ (⌄ (⌄ η))) ⊥ (qs_pl η)))) (pp_pl (foldl dvr_pl φ ρ)))) (rq_pl σ)))) (hd σ))) (sqchain_pl ξ))
+rr_pl ξ ≔ ((σ ↦ ((φ ↦ ((∨ (∅ φ) (∅ (⌄ φ))) ⊥ ((ρ ↦ ((η ↦ (⧺ ρ ((∅ (⌄ (⌄ η))) ⊥ (qs_pl η)))) (pp_pl (foldl dvr_pl φ ρ)))) (rq_pl σ)))) (⌃ σ))) (sqchain_pl ξ))
 ⍝ (Re, Im) order
 ltc_pl ∶ ℚ[i] → ℚ[i] → 𝔹
 ltc_pl ξ η ≔ ((⋚ (ℜ ξ) (ℜ η)) ⊤ (≺ (ℑ ξ) (ℑ η)) ⊥)
@@ -463,11 +463,11 @@ gdv_pl ω ≔ (⫶ (θ ↦ (⊗ (⌜ᶻ (◀ θ)) (▶ θ))) (foldl (Λ π ↦ (
 gi_pl ∶ 𝔇 → ℚ[i] → 𝔇
 gi_pl λ′ ξ ≔ (÷ᶻ (⊠ᶻ (◀ ξ) λ′) (▶ ξ))
 sz_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i]
-sz_pl ξ ≔ ((z_pl (hd ξ)) (sz_pl (⌄ ξ)) ξ)
+sz_pl ξ ≔ ((z_pl (⌃ ξ)) (sz_pl (⌄ ξ)) ξ)
 ⍝ a bound C² on N(r) for every root r (|r| ≤ max(1, Σ_{i<n} |aᵢ|/|aₙ|), with |a| ≤ |Re a| + |Im a| and |aₙ| ≥ max(|Re aₙ|, |Im aₙ|)),
 ⍝ used rounded up to an integer (comparisons of digit strings, not of the large unreduced fraction), and N(g)
 rb_pl ∶ 𝔏 ℚ[i] → ℚ
-rb_pl φ ≔ ((θ ↦ (⊠ θ θ)) (max 1 (÷ (foldl (θ ι ↦ (⊞ θ (⊞ (abs (ℜ ι)) (abs (ℑ ι))))) 0 (reverse (⌄ (reverse φ)))) (max (abs (ℜ (last φ))) (abs (ℑ (last φ)))))))
+rb_pl φ ≔ ((θ ↦ (⊠ θ θ)) (max 1 (÷ (foldl (θ ι ↦ (⊞ θ (⊞ (abs (ℜ ι)) (abs (ℑ ι))))) 0 (reverse (⌄ (reverse φ)))) (max (abs (ℜ (last₀ φ))) (abs (ℑ (last₀ φ)))))))
 nz_pl ∶ 𝔇 → ℚ
 nz_pl ξ ≔ (⊗ (⊠ᶻ ξ (∗ᶻ ξ)) (◀ 1))
 ⍝ the candidates w/v, v from the divisors ψ of lc P, w = ε·u for u from the divisors υ of P(0) coprime to v (no common Gaussian
@@ -487,7 +487,7 @@ rgc_pl φ υ ψ α β γ γ′ ≔ ((α′ β′ ↦ (concat (⫶ (ν′ ↦ ((�
 rgp_pl ∶ 𝔏 𝔇 → 𝔏 𝔇
 rgp_pl ξ ≔ ((γ′ ↦ ((≡ γ′ (◀ 1)) ξ (⫶ (θ ↦ (⊡ (÷ᶻ θ γ′))) ξ))) (foldl (θ ι ↦ ((≡ θ (◀ 1)) θ (ggcdᶻ θ ι))) ⊥ ξ))
 rg_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i]
-rg_pl ξ ≔ ((φ ↦ (⧺ ((z_pl (hd ξ)) (∷ 0 ⊥) ⊥) ((∅ (⌄ φ)) ⊥ ((Π ↦ (rgc_pl φ (gdv_pl (hd Π)) (gdv_pl (last Π)) (⊡ (foldl ⊞ᶻ ⊥ Π)) (⊡ (foldr (θ ι ↦ (⊟ᶻ θ ι)) ⊥ Π)) (↓ᶻ (⌈ (rb_pl φ))) (↓ᶻ (⌈ (rb_pl (reverse φ)))))) (rgp_pl ((λ′ ↦ (⫶ (gi_pl λ′) φ)) (ctl_pl φ))))))) (sz_pl ξ))
+rg_pl ξ ≔ ((φ ↦ (⧺ ((z_pl (⌃ ξ)) (∷ 0 ⊥) ⊥) ((∅ (⌄ φ)) ⊥ ((Π ↦ (rgc_pl φ (gdv_pl (⌃ Π)) (gdv_pl (last₀ Π)) (⊡ (foldl ⊞ᶻ ⊥ Π)) (⊡ (foldr (θ ι ↦ (⊟ᶻ θ ι)) ⊥ Π)) (↓ᶻ (⌈ (rb_pl φ))) (↓ᶻ (⌈ (rb_pl (reverse φ)))))) (rgp_pl ((λ′ ↦ (⫶ (gi_pl λ′) φ)) (ctl_pl φ))))))) (sz_pl ξ))
 ratroots ∶ ℚ[i][x] → 𝔏 ℚ[i]      ⍝ the distinct roots of p in ℚ(i), sorted by (Re, Im): exact (Sturm isolation + aₙ·r ∈ ℤ for the rational ones, positive Kronecker quadratics for the non-real ones; non-real coefficients: the rational root theorem in ℤ[i] over Gaussian divisors of P(0) and lc P); [] for p = 0
 ratroots ξ ≔ ((φ ↦ ((∅ φ) ⊥ (foldr isd_pl ⊥ ((∀ₗ rl_pl φ) (rr_pl φ) (rg_pl φ))))) (poly ξ))
 ⍝ ---- factorisation over ℚ (Zassenhaus).  The square-free primitive h is factored modulo small odd primes p (p ∤ lc h, h mod p
@@ -529,13 +529,13 @@ sbm_pl μ ξ η ≔ (zm_pl μ (sbz_pl ξ η))
 scm_pl ∶ 𝔇 → 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
 scm_pl μ ξ η ≔ (zm_pl μ (scz_pl ξ η))
 mnm_pl ∶ 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
-mnm_pl μ ξ ≔ ((∅ ξ) ⊥ ((θ ↦ ((∅ᶻ (⊟ᶻ θ (◀ 1))) ξ (scm_pl μ (inv_pl μ θ) ξ))) (last ξ)))
+mnm_pl μ ξ ≔ ((∅ ξ) ⊥ ((θ ↦ ((∅ᶻ (⊟ᶻ θ (◀ 1))) ξ (scm_pl μ (inv_pl μ θ) ξ))) (last₀ ξ)))
 ⍝ quotient and remainder mod m of ξ (any integer coefficients) by a MONIC reduced η: long division on highest-first lists, no inverse
 ⍝ needed; only the leading entry is reduced at each step (the others grow by less than m² per step), the remainder once at the end
 fsm_pl ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔏 𝔇
 fsm_pl ξ η ζ ≔ (ξ (θ ι ↦ (η (θ′ ι′ ↦ (∷ (⊟ᶻ θ (⊠ᶻ ζ θ′)) (fsm_pl ι ι′ ζ))) ξ)) ⊥)
 dvq_pl ∶ 𝔇 → 𝔏 α → 𝔏 𝔇 → 𝔏 𝔇 → 𝔓 (𝔏 𝔇) (𝔏 𝔇)
-dvq_pl μ σ ρ η ≔ (σ (θ σ′ ↦ ((χ ↦ ((τ ↦ (⊗ (∷ χ (◀ τ)) (▶ τ))) (dvq_pl μ σ′ ((∅ᶻ χ) (⌄ ρ) (fsm_pl (⌄ ρ) η χ)) η))) (rd_pl μ (hd ρ)))) (⊗ ⊥ ρ))
+dvq_pl μ σ ρ η ≔ (σ (θ σ′ ↦ ((χ ↦ ((τ ↦ (⊗ (∷ χ (◀ τ)) (▶ τ))) (dvq_pl μ σ′ ((∅ᶻ χ) (⌄ ρ) (fsm_pl (⌄ ρ) η χ)) η))) (rd_pl μ (⌃ ρ)))) (⊗ ⊥ ρ))
 dmm_pl ∶ 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔓 (𝔏 𝔇) (𝔏 𝔇)
 dmm_pl μ ξ η ≔ ((ρ σ ↦ ((τ ↦ (⊗ (trz_pl (reverse (◀ τ))) (zm_pl μ (reverse (▶ τ))))) (dvq_pl μ (dropl_pl (⌄ σ) ρ) ρ (⌄ σ)))) (reverse ξ) (reverse η))
 rmm_pl ∶ 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
@@ -547,7 +547,7 @@ pwq_pl ∶ 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
 pwq_pl π α ν φ ≔ ((∅ᶻ ν) (rmm_pl π (∷ (◀ 1) ⊥) φ) ((⌃ ν) (rmm_pl π (mlz_pl α (pwq_pl π α (⊟ᶻ ν (◀ 1)) φ)) φ) ((θ ↦ (rmm_pl π (mlz_pl θ θ) φ)) (pwq_pl π α (⊡ (½ᶻ ν)) φ))))
 ⍝ extended Euclid mod p: (r, (s, t)) with s·u + t·v ≡ r (monic gcd; v monic); every new remainder made monic with its s and t
 egm_pl ∶ 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔓 (𝔏 𝔇) (𝔓 (𝔏 𝔇) (𝔏 𝔇))
-egm_pl π ρ σ τ ρ′ σ′ τ′ ≔ ((∅ ρ′) (⊗ ρ (⊗ σ τ)) ((θ ↦ ((ρ₂ σ₂ τ₂ ↦ ((∅ ρ₂) (⊗ ρ′ (⊗ σ′ τ′)) ((λ′ ↦ (egm_pl π ρ′ σ′ τ′ (scm_pl π λ′ ρ₂) (scm_pl π λ′ σ₂) (scm_pl π λ′ τ₂))) (inv_pl π (last ρ₂))))) (▶ θ) (sbm_pl π σ (mlz_pl (◀ θ) σ′)) (sbm_pl π τ (mlz_pl (◀ θ) τ′)))) (dmm_pl π ρ ρ′)))
+egm_pl π ρ σ τ ρ′ σ′ τ′ ≔ ((∅ ρ′) (⊗ ρ (⊗ σ τ)) ((θ ↦ ((ρ₂ σ₂ τ₂ ↦ ((∅ ρ₂) (⊗ ρ′ (⊗ σ′ τ′)) ((λ′ ↦ (egm_pl π ρ′ σ′ τ′ (scm_pl π λ′ ρ₂) (scm_pl π λ′ σ₂) (scm_pl π λ′ τ₂))) (inv_pl π (last₀ ρ₂))))) (▶ θ) (sbm_pl π σ (mlz_pl (◀ θ) σ′)) (sbm_pl π τ (mlz_pl (◀ θ) τ′)))) (dmm_pl π ρ ρ′)))
 ⍝ distinct-degree factorisation of a monic square-free φ mod p: pairs (the product of the irreducible factors of degree d, d);
 ⍝ γ = x^(p^(d−1)) mod φ;  ddh_pl p h: the same for h mod p made monic;  nfc_pl: the number of irreducible factors
 ddf_pl ∶ 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → ℕ → 𝔏 (𝔓 (𝔏 𝔇) ℕ)
@@ -568,7 +568,7 @@ mpl_pl π κ ≔ ((≐ κ 0) (∷ (∷ (◀ 1) ⊥) ⊥) (concat (⫶ (θ ↦ (�
 eds_pl ∶ 𝔇 → 𝔏 𝔇 → 𝔇 → 𝔏 𝔇 → 𝔏 𝔇
 eds_pl π φ ε α ≔ ((ν ↦ ((η ↦ ((∧ (¬ (∅ (⌄ η))) (≻ ν (dg_pl η))) η ((η′ ↦ ((∧ (¬ (∅ (⌄ η′))) (≻ ν (dg_pl η′))) η′ ⊥)) (gcp_pl π φ (mnm_pl π (sbm_pl π (pwq_pl π α ε φ) (∷ (◀ 1) ⊥))))))) (gcp_pl π φ (mnm_pl π (rmm_pl π α φ))))) (dg_pl φ))
 edf_pl ∶ 𝔇 → 𝔏 𝔇 → ℕ → 𝔏 (𝔏 𝔇)
-edf_pl π φ κ ≔ ((≐ (dg_pl φ) κ) (∷ φ ⊥) ((ε ↦ ((η ↦ (⧺ (edf_pl π η κ) (edf_pl π (◀ (dmm_pl π φ η)) κ))) (hd (filter (θ ↦ (¬ (∅ θ))) (⫶ (eds_pl π φ ε) (concat (⫶ (mpl_pl π) (upto 1 (⊟ (dg_pl φ) 1))))))))) (↓ᶻ (div (⊟ (^ (⊗ π (◀ 1)) κ) 1) 1100))))
+edf_pl π φ κ ≔ ((≐ (dg_pl φ) κ) (∷ φ ⊥) ((ε ↦ ((η ↦ (⧺ (edf_pl π η κ) (edf_pl π (◀ (dmm_pl π φ η)) κ))) (⌃ (filter (θ ↦ (¬ (∅ θ))) (⫶ (eds_pl π φ ε) (concat (⫶ (mpl_pl π) (upto 1 (⊟ (dg_pl φ) 1))))))))) (↓ᶻ (div (⊟ (^ (⊗ π (◀ 1)) κ) 1) 1100))))
 mfac_pl ∶ 𝔇 → 𝔏 (𝔓 (𝔏 𝔇) ℕ) → 𝔏 (𝔏 𝔇)
 mfac_pl π δ ≔ (concat (⫶ (θ ↦ (edf_pl π (◀ θ) (▶ θ))) δ))
 ⍝ the odd primes from ν on (trial division), and "p is good for h": p ∤ lc h and gcd(h, h′) = 1 mod p
@@ -577,7 +577,7 @@ ipr_pl ν δ ≔ ((≻ (⊠ δ δ) ν) ⊤ ((≐ (mod ν δ) 0) ⊥ (ipr_pl ν (
 opr_pl ∶ ℕ → 𝔏 ℕ
 opr_pl ν ≔ ((ipr_pl ν 1101) (∷ ν (opr_pl (⊞ ν 1100))) (opr_pl (⊞ ν 1100)))
 gpr_pl ∶ 𝔏 𝔇 → 𝔇 → 𝔹
-gpr_pl φ π ≔ (∧ (¬ (∅ᶻ (rd_pl π (last φ)))) ((ψ ↦ (∅ (⌄ (gcp_pl π ψ (mnm_pl π (zm_pl π (drz_pl (⌄ ψ) (◀ 1)))))))) (mnm_pl π (zm_pl π φ))))
+gpr_pl φ π ≔ (∧ (¬ (∅ᶻ (rd_pl π (last₀ φ)))) ((ψ ↦ (∅ (⌄ (gcp_pl π ψ (mnm_pl π (zm_pl π (drz_pl (⌄ ψ) (◀ 1)))))))) (mnm_pl π (zm_pl π φ))))
 ⍝ one quadratic Hensel step (von zur Gathen–Gerhard, Modern Computer Algebra, Algorithm 15.10), all modulo the new modulus m²:
 ⍝ from f ≡ g·h and s·g + t·h ≡ 1 (mod m), h monic, to (g*, (h*, (s*, t*))) with the same properties mod m²
 hs_pl ∶ 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔓 (𝔏 𝔇) (𝔓 (𝔏 𝔇) (𝔓 (𝔏 𝔇) (𝔏 𝔇)))
@@ -587,7 +587,7 @@ hl_pl ∶ 𝔇 → 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 
 hl_pl μ κ φ γ η σ τ ≔ ((⩾ᶻ μ κ) (⊗ γ η) ((μ′ ↦ ((θ ↦ (hl_pl μ′ κ φ (◀ θ) (◀ (▶ θ)) (◀ (▶ (▶ θ))) (▶ (▶ (▶ θ))))) (hs_pl μ′ (zm_pl μ′ φ) γ η σ τ))) (⊠ᶻ μ μ)))
 ⍝ h ≡ lc(h)·u₁⋯u_r (mod p), uⱼ monic: the monic lifts of the uⱼ mod κ — u₁ against u₂⋯u_r, then the lifted cofactor against the rest
 hla_pl ∶ 𝔇 → 𝔇 → 𝔏 𝔇 → 𝔏 (𝔏 𝔇) → 𝔏 (𝔏 𝔇)
-hla_pl π κ φ υ ≔ ((∅ (⌄ υ)) (∷ (mnm_pl κ (zm_pl κ φ)) ⊥) ((γ η ↦ ((τ ↦ ((λ ↦ (∷ (mnm_pl κ (◀ λ)) (hla_pl π κ (▶ λ) (⌄ υ)))) (hl_pl π κ φ γ η (◀ (▶ τ)) (▶ (▶ τ))))) (egm_pl π γ (∷ (◀ 1) ⊥) ⊥ η ⊥ (∷ (◀ 1) ⊥)))) (scm_pl π (last φ) (hd υ)) (foldl (mlm_pl π) (∷ (◀ 1) ⊥) (⌄ υ))))
+hla_pl π κ φ υ ≔ ((∅ (⌄ υ)) (∷ (mnm_pl κ (zm_pl κ φ)) ⊥) ((γ η ↦ ((τ ↦ ((λ ↦ (∷ (mnm_pl κ (◀ λ)) (hla_pl π κ (▶ λ) (⌄ υ)))) (hl_pl π κ φ γ η (◀ (▶ τ)) (▶ (▶ τ))))) (egm_pl π γ (∷ (◀ 1) ⊥) ⊥ η ⊥ (∷ (◀ 1) ⊥)))) (scm_pl π (last₀ φ) (⌃ υ)) (foldl (mlm_pl π) (∷ (◀ 1) ⊥) (⌄ υ))))
 ⍝ B = 2ⁿ·Σ|hᵢ|, and the first p^(2^j) > 2B
 mb_pl ∶ 𝔏 ℤ → ℤ
 mb_pl φ ≔ (⊠ (^ 1100 (dg_pl φ)) (foldl (θ ι ↦ (⊞ θ (abs ι))) 0 φ))
@@ -599,33 +599,33 @@ cmb_pl κ ξ ≔ ((≐ κ 0) (∷ (⊗ ⊥ ξ) ⊥) (ξ (θ ι ↦ (⧺ (⫶ (λ
 ⍝ the candidate of a subset: ψ = the primitive part of lc(h)·Π (mod M, symmetric), kept when deg ψ ≥ 1 and ψ divides h (the
 ⍝ constant terms are compared first)
 rcd_pl ∶ 𝔇 → 𝔏 ℤ → 𝔏 (𝔏 𝔇) → 𝔏 ℤ
-rcd_pl κ φ υ ≔ ((ψ ↦ ((∧ (¬ (∅ (⌄ ψ))) (∧ (∨ (z_pl (hd φ)) (∧ (¬ (z_pl (hd ψ))) (dq_pl (hd φ) (⊡ (absᶻ (↓ᶻ (hd ψ))))))) (∅ (rem_pl φ ψ)))) ψ ⊥)) (pp_pl (poly (⫶ (θ ↦ (⊗ (sy_pl κ θ) (◀ 1))) (foldl (mlm_pl κ) (∷ (rd_pl κ (↓ᶻ (last φ))) ⊥) υ)))))
+rcd_pl κ φ υ ≔ ((ψ ↦ ((∧ (¬ (∅ (⌄ ψ))) (∧ (∨ (z_pl (⌃ φ)) (∧ (¬ (z_pl (⌃ ψ))) (dq_pl (⌃ φ) (⊡ (absᶻ (↓ᶻ (⌃ ψ))))))) (∅ (rem_pl φ ψ)))) ψ ⊥)) (pp_pl (poly (⫶ (θ ↦ (⊗ (sy_pl κ θ) (◀ 1))) (foldl (mlm_pl κ) (∷ (rd_pl κ (↓ᶻ (last₀ φ))) ⊥) υ)))))
 ⍝ recombination: subsets of ν lifted factors (whose degree passes the sieve ω′), ν = 1, 2, … while 2ν ≤ their number; what remains
 ⍝ is irreducible
 rc_pl ∶ 𝔇 → 𝔏 ℤ → 𝔏 (𝔏 𝔇) → ℕ → 𝔏 𝔹 → 𝔏 (𝔏 ℤ)
-rc_pl κ φ υ ν ω′ ≔ ((≻ (⊠ 1100 ν) (ℓ υ)) ((∅ (⌄ φ)) ⊥ (∷ φ ⊥)) ((λ ↦ ((∅ λ) (rc_pl κ φ υ (⊞ ν 1) ω′) ((θ ↦ (∷ (◀ θ) (rc_pl κ (pp_pl (quo_pl φ (◀ θ))) (▶ θ) ν ω′))) (hd λ)))) (filter (θ ↦ (¬ (∅ (◀ θ)))) (⫶ (θ ↦ (⊗ (rcd_pl κ φ (◀ θ)) (▶ θ))) (filter (θ ↦ (nth ω′ (foldl (ρ ι ↦ (⊞ ρ (dg_pl ι))) 0 (◀ θ)))) (cmb_pl ν υ))))))
+rc_pl κ φ υ ν ω′ ≔ ((≻ (⊠ 1100 ν) (ℓ υ)) ((∅ (⌄ φ)) ⊥ (∷ φ ⊥)) ((λ ↦ ((∅ λ) (rc_pl κ φ υ (⊞ ν 1) ω′) ((θ ↦ (∷ (◀ θ) (rc_pl κ (pp_pl (quo_pl φ (◀ θ))) (▶ θ) ν ω′))) (⌃ λ)))) (filter (θ ↦ (¬ (∅ (◀ θ)))) (⫶ (θ ↦ (⊗ (rcd_pl κ φ (◀ θ)) (▶ θ))) (filter (θ ↦ (nth₀ ω′ (foldl (ρ ι ↦ (⊞ ρ (dg_pl ι))) 0 (◀ θ)))) (cmb_pl ν υ))))))
 ⍝ the irreducible factors of a square-free primitive h with positive leading coefficient, from the chosen (p, distinct-degree
 ⍝ factorisation) and the sieve
 zf_pl ∶ 𝔏 ℤ → 𝔓 𝔇 (𝔏 (𝔓 (𝔏 𝔇) ℕ)) → 𝔏 𝔹 → 𝔏 (𝔏 ℤ)
 zf_pl φ ζ ω′ ≔ ((π ↦ ((υ ↦ ((∅ (⌄ υ)) (∷ φ ⊥) ((κ ↦ (rc_pl κ φ (hla_pl π κ (⫶ ↓ᶻ φ) υ) 1 ω′)) (mm_pl π (↓ᶻ (mb_pl φ)))))) (mfac_pl π (▶ ζ)))) (◀ ζ))
 zs_pl ∶ 𝔏 ℤ → 𝔏 (𝔏 ℤ)
-zs_pl φ ≔ ((∅ (⌄ (⌄ φ))) (∷ φ ⊥) ((φ′ ↦ ((λ ↦ ((ω′ ↦ ((∃ₗ (θ ↦ θ) (take (⊟ (dg_pl φ) 1) (⌄ ω′))) (zf_pl φ (foldl (θ ι ↦ ((≻ (nfc_pl (▶ θ)) (nfc_pl (▶ ι))) ι θ)) (hd λ) (⌄ λ)) ω′) (∷ φ ⊥))) (foldl (θ ι ↦ (⫴ ∧ θ (dgs_pl (dg_pl φ) (▶ ι)))) (replicate (⊞ (dg_pl φ) 1) ⊤) λ))) (⫶ (π ↦ (⊗ π (ddh_pl π φ′))) (take 1101 (filter (gpr_pl φ′) (⫶ ↓ᶻ (opr_pl 1101))))))) (⫶ ↓ᶻ φ)))
+zs_pl φ ≔ ((∅ (⌄ (⌄ φ))) (∷ φ ⊥) ((φ′ ↦ ((λ ↦ ((ω′ ↦ ((∃ₗ (θ ↦ θ) (take (⊟ (dg_pl φ) 1) (⌄ ω′))) (zf_pl φ (foldl (θ ι ↦ ((≻ (nfc_pl (▶ θ)) (nfc_pl (▶ ι))) ι θ)) (⌃ λ) (⌄ λ)) ω′) (∷ φ ⊥))) (foldl (θ ι ↦ (⫴ ∧ θ (dgs_pl (dg_pl φ) (▶ ι)))) (replicate (⊞ (dg_pl φ) 1) ⊤) λ))) (⫶ (π ↦ (⊗ π (ddh_pl π φ′))) (take 1101 (filter (gpr_pl φ′) (⫶ ↓ᶻ (opr_pl 1101))))))) (⫶ ↓ᶻ φ)))
 ⍝ the primitive linear factor of a rational root, and the irreducible factors of a square-free primitive integer polynomial
 lin_pl ∶ ℚ → 𝔏 ℤ
 lin_pl ρ ≔ (∷ (ng_pl (⊗ (◀ ρ) (◀ 1))) (∷ (⊗ (▶ ρ) (◀ 1)) ⊥))
 fsf_pl ∶ 𝔏 ℤ → 𝔏 (𝔏 ℤ)
 fsf_pl φ ≔ ((ρ ↦ ((η ↦ (⧺ (⫶ lin_pl ρ) ((∅ (⌄ η)) ⊥ (zs_pl η)))) (pp_pl (foldl dvr_pl φ ρ)))) (rq_pl (pchain_pl φ)))
 polyfactor ∶ 𝔏 ℚ → 𝔓 ℚ (𝔏 (𝔓 (𝔏 ℤ) ℕ))      ⍝ complete factorisation over ℚ: (c, [(f, k)]) with p = c·Π fᵏ, every f irreducible, primitive, with positive leading coefficient (Yun + rational roots + Zassenhaus: distinct-degree factorisation mod three small primes with a degree sieve, Cantor–Zassenhaus splitting, Hensel lifting, recombination of subsets — exponential only in the number of modular factors)
-polyfactor ξ ≔ ((φ ↦ ((∨ (∅ φ) (∅ (⌄ φ))) (⊗ ((∅ φ) 0 (hd φ)) ⊥) ((Λ ↦ (⊗ (cn_pl (÷ (last φ) (foldl (θ ι ↦ (⊠ θ (^ (last (◀ ι)) (▶ ι)))) 1 Λ))) Λ)) (concat (⫶ (θ ↦ (⫶ (ψ ↦ (⊗ ψ (▶ θ))) (fsf_pl (pp_pl (◀ θ))))) (yun_pl φ)))))) (poly ξ))
+polyfactor ξ ≔ ((φ ↦ ((∨ (∅ φ) (∅ (⌄ φ))) (⊗ ((∅ φ) 0 (⌃ φ)) ⊥) ((Λ ↦ (⊗ (cn_pl (÷ (last₀ φ) (foldl (θ ι ↦ (⊠ θ (^ (last₀ (◀ ι)) (▶ ι)))) 1 Λ))) Λ)) (concat (⫶ (θ ↦ (⫶ (ψ ↦ (⊗ ψ (▶ θ))) (fsf_pl (pp_pl (◀ θ))))) (yun_pl φ)))))) (poly ξ))
 isirreducible ∶ 𝔏 ℚ → 𝔹      ⍝ irreducible over ℚ (degree ≥ 1 and no factorisation; constants are not irreducible)
-isirreducible ξ ≔ ((θ ↦ (∧ (¬ (∅ θ)) (∧ (∅ (⌄ θ)) (≐ (▶ (hd θ)) 1)))) (▶ (polyfactor ξ)))
+isirreducible ξ ≔ ((θ ↦ (∧ (¬ (∅ θ)) (∧ (∅ (⌄ θ)) (≐ (▶ (⌃ θ)) 1)))) (▶ (polyfactor ξ)))
 ⍝ ---- interpolation (Newton's divided differences; a repeated node is ignored, the first value counts)
 lv_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i]
 lv_pl ψ ξ η ≔ (ψ (θ ψ′ ↦ (ψ′ (θ′ ψ″ ↦ (ξ (ι ξ′ ↦ (η (ι′ η′ ↦ (∷ (cn_pl (÷ (⊟ θ′ θ) (⊟ ι′ ι))) (lv_pl ψ′ ξ′ η′))) ⊥)) ⊥)) ⊥)) ⊥)
 nc_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i]
-nc_pl ψ ξ η ≔ ((∅ ψ) ⊥ (∷ (hd ψ) (nc_pl (lv_pl ψ ξ (⌄ η)) ξ (⌄ η))))
+nc_pl ψ ξ η ≔ ((∅ ψ) ⊥ (∷ (⌃ ψ) (nc_pl (lv_pl ψ ξ (⌄ η)) ξ (⌄ η))))
 ip_pl ∶ 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 ℚ[i]
-ip_pl ψ ξ ≔ (ψ (θ ι ↦ (add_pl (cp_pl θ) (mul_pl (∷ (ng_pl (hd ξ)) (∷ 1 ⊥)) (ip_pl ι (⌄ ξ))))) ⊥)
+ip_pl ψ ξ ≔ (ψ (θ ι ↦ (add_pl (cp_pl θ) (mul_pl (∷ (ng_pl (⌃ ξ)) (∷ 1 ⊥)) (ip_pl ι (⌄ ξ))))) ⊥)
 ddp_pl ∶ 𝔏 (𝔓 ℚ[i] ℚ[i]) → 𝔏 (𝔓 ℚ[i] ℚ[i])
 ddp_pl ξ ≔ (ξ (θ ι ↦ (∷ θ (ddp_pl (filter (φ ↦ (¬ (≐ (◀ φ) (◀ θ)))) ι)))) ⊥)
 interpolate ∶ 𝔏 ℚ → 𝔏 ℚ → 𝔏 ℚ      ⍝ interpolate(xs, ys): the polynomial of degree < n through the n points (xⱼ, yⱼ) (Newton's divided differences; a repeated node is ignored)
@@ -696,6 +696,6 @@ st_pl ∶ 𝔏 𝔹 → 𝔇 → 𝔇 → ℕ → 𝔏 𝔇
 st_pl υ σ ζ κ ≔ ((≐ κ 0) ⊥ (∷ ζ (st_pl υ σ (fxm_pl υ ζ σ) (⊟ κ 1))))
 ⍝ the roots of a monic square-free factor: exact for degree 1, otherwise the iteration (the threshold δ = 2¹⁸/d² on N(W·bᶠ))
 crf_pl ∶ 𝔏 ℚ[i] → 𝔏 ℝ[i]
-crf_pl φ ≔ ((ν ↦ ((≐ ν 1) (∷ (⁂ (ng_pl (hd φ))) ⊥) ((υ ↦ ((σ ↦ (⫶ (κ ↦ (⫶ (θ ↦ (nth θ κ)) σ)) (⍳ ν))) (dks_pl φ (◀ (⫽ᶻ (◀ 11101000000000000000000000000000000000000) (⊡ (⊠ᶻ (↓ᶻ ν) (↓ᶻ ν))))) υ (st_pl υ (fxc_pl υ (÷ 111010010011 111001100)) (⧺ υ (∷ ⊤ ⊥)) ν)))) (replicate 110011000000 ⊥)))) (dg_pl φ))
+crf_pl φ ≔ ((ν ↦ ((≐ ν 1) (∷ (⁂ (ng_pl (⌃ φ))) ⊥) ((υ ↦ ((σ ↦ (⫶ (κ ↦ (⫶ (θ ↦ (nth₀ θ κ)) σ)) (⍳ ν))) (dks_pl φ (◀ (⫽ᶻ (◀ 11101000000000000000000000000000000000000) (⊡ (⊠ᶻ (↓ᶻ ν) (↓ᶻ ν))))) υ (st_pl υ (fxc_pl υ (÷ 111010010011 111001100)) (⧺ υ (∷ ⊤ ⊥)) ν)))) (replicate 110011000000 ⊥)))) (dg_pl φ))
 croots ∶ ℚ[i][x] → 𝔏 ℝ[i]      ⍝ all complex roots with multiplicity, as lazy complex numbers (numerical: Weierstrass/Durand–Kerner iteration in fixed point on Yun's square-free factors, simple roots first; element n within about 2⁻ⁿ once converged, see lib/poly.imo)
 croots ξ ≔ ((φ ↦ (concat (⫶ (θ ↦ (concat (replicate (▶ θ) (crf_pl (◀ θ))))) (yun_pl φ)))) (poly ξ))

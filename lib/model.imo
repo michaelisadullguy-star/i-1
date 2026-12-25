@@ -1,0 +1,119 @@
+⍝ lib/model.imo — spec notation — trusted prelude: algebraic structures, axiom systems, modelhood (docs/spec Definitions 14.18, 14.19, Axiom A27), certificates and
+⍝ registered theorems (Definitions 15.1, 15.2, Axiom A28)
+⍝ ---- a structure: the elements of its carrier that are known, whether these are all, and the constants, operations and relations under their names
+Structure ∶ 𝒦 → 𝒦
+structure ∶ 𝔎 α → Set α → 𝔏 (𝔓 𝕊 α) → 𝔏 (𝔓 𝕊 (α → α)) → 𝔏 (𝔓 𝕊 (α → α → α)) → Structure α      ⍝ a structure on a finite set: its constants, its operations with one and with two arguments
+structure λ ξ κ φ ψ ≔ ((ε ↦ (sc_md λ (⊗ ε (⊗ ⊤ (⊗ κ (⊗ (⫶ (θ ↦ (⊗ (◀ θ) (tb_md λ ε (▶ θ)))) φ) (⊗ (⫶ (θ ↦ (⊗ (◀ θ) (tb_md λ ε (ζ ↦ (tb_md λ ε (▶ θ ζ)))))) ψ) ⊥))))))) (elements λ ξ))
+tb_md ∶ 𝔎 α → 𝔏 α → (α → β) → α → β      ⍝ the table of a function on the elements of a finite carrier: every value is computed at most once
+tb_md λ ε φ ≔ ((τ ↦ (ζ ↦ (tl_md τ (enᴷ λ ζ)))) (tr_md (⫶ (ζ ↦ (⊗ (enᴷ λ ζ) (φ ζ))) ε)))
+tr_md ∶ 𝔏 (𝔓 𝔇 α) → 𝔓 (𝔏 α) γ      ⍝ a tree by the digits of the codes: the value at the root, the branch of the digit 1, the branch of 0
+tr_md ξ ≔ ((∅ ξ) (⊗ ⊥ ⊥) (⊗ (⫶ ▶ (siˢ (π ↦ (∅ (◀ π))) ξ)) (⊗ (tr_md (td_md (θ ↦ θ) ξ)) (tr_md (td_md ¬ ξ)))))
+td_md ∶ (𝔹 → 𝔹) → 𝔏 (𝔓 𝔇 α) → 𝔏 (𝔓 𝔇 α)
+td_md χ ξ ≔ (concatmap (π ↦ ((◀ π) (θ ι ↦ ((χ θ) (∷ (⊗ ι (▶ π)) ⊥) ⊥)) ⊥)) ξ)
+tl_md ∶ 𝔓 (𝔏 α) γ → 𝔇 → α
+tl_md τ ζ ≔ (ζ (θ ι ↦ (tl_md (θ (◀ (▶ τ)) (▶ (▶ τ))) ι)) (⌃ (⧺ (◀ τ) (∷ (errᴷ "the element is not in the carrier of the structure") ⊥))))
+structure_within ∶ 𝔎 α → Dset α → ℕ → 𝔏 (𝔓 𝕊 α) → 𝔏 (𝔓 𝕊 (α → α)) → 𝔏 (𝔓 𝕊 (α → α → α)) → Structure α      ⍝ a structure on a definition set, whose elements are searched up to a budget
+structure_within λ χ β κ φ ψ ≔ (⊗ (sw_md λ χ (sucᵏ (bnⱽ β)) ⊥) (⊗ ((moᴰ χ) (ν τ ↦ (⩽ ν β)) ⊥) (⊗ κ (⊗ φ (⊗ ψ ⊥)))))
+sw_md ∶ 𝔎 α → Dset α → 𝔇 → 𝔇 → 𝔏 α
+sw_md λ χ ν κ ≔ ((eqᵏ ν κ) ⊥ ((ζ ↦ ((rgᴷ λ ζ) ((ξ ↦ ((∈ᴰ ξ χ) (∷ ξ (sw_md λ χ ν (sucᵏ κ))) (sw_md λ χ ν (sucᵏ κ)) (sw_md λ χ ν (sucᵏ κ)))) (deᴷ λ ζ)) (sw_md λ χ ν (sucᵏ κ)))) κ))
+sc_md ∶ 𝔎 α → Structure α → Structure α      ⍝ the carrier contains the constants and is closed under the operations
+sc_md λ σ ≔ ((ε ↦ ((δ ↦ ((∧ (∀ₗ (θ ↦ (δ (▶ θ))) (kn_md σ)) (∧ (∀ₗ (θ ↦ (∀ₗ (ξ ↦ (δ (▶ θ ξ))) (◀ σ))) (un_md σ)) (∀ₗ (θ ↦ (∀ₗ (ξ ↦ (∀ₗ (η ↦ (δ (▶ θ ξ η))) (◀ σ))) (◀ σ))) (bi_md σ)))) σ (errᴷ "the carrier of a structure contains its constants and is closed under its operations"))) (ξ ↦ (∃ₗ (eqᵏ (enᴷ λ ξ)) ε)))) (⫶ (enᴷ λ) (◀ σ)))
+kn_md ∶ Structure α → 𝔏 (𝔓 𝕊 α)
+kn_md σ ≔ (◀ (▶ (▶ σ)))
+un_md ∶ Structure α → 𝔏 (𝔓 𝕊 (α → α))
+un_md σ ≔ (◀ (▶ (▶ (▶ σ))))
+bi_md ∶ Structure α → 𝔏 (𝔓 𝕊 (α → α → α))
+bi_md σ ≔ (◀ (▶ (▶ (▶ (▶ σ)))))
+re_md ∶ Structure α → 𝔏 (𝔓 𝕊 (α → α → Verdict))
+re_md σ ≔ (▶ (▶ (▶ (▶ (▶ σ)))))
+with_relations ∶ 𝔎 α → Structure α → 𝔏 (𝔓 𝕊 (α → α → Verdict)) → Structure α      ⍝ the same structure with relations under names
+with_relations λ σ ρ ≔ (⊗ (◀ σ) (⊗ (◀ (▶ σ)) (⊗ (kn_md σ) (⊗ (un_md σ) (⊗ (bi_md σ) (⧺ ρ (re_md σ)))))))
+ring_structure ∶ 𝔎 α → 𝕽 α → Set α → Structure α      ⍝ the operations of a ring class on a finite set of its elements: zero, one, neg, add, mul
+ring_structure λ ρ ξ ≔ (structure λ ξ (∷ (⊗ "zero" (zrᴿ ρ)) (∷ (⊗ "one" (unᴿ ρ)) ⊥)) (∷ (⊗ "neg" (ngᴿ ρ)) ⊥) (∷ (⊗ "add" (adᴿ ρ)) (∷ (⊗ "mul" (muᴿ ρ)) ⊥)))
+zmod_elements ∶ 𝔎 α → Set (Zmod α)      ⍝ the elements of the declared class Zmod(n)
+zmod_elements λ ≔ (to_set (zmodᴷ λ) (upto 0 (⊟ (mnᴷ λ) 1)))
+gf_elements ∶ 𝔎 α → 𝔎 β → Set (GF α β)      ⍝ the elements of the declared class GF(p, m)
+gf_elements λ μ ≔ (to_set (gfᴷ λ μ) (⫶ (ξ ↦ (trᴾ (zmodᴷ λ) (zmodᴿ λ) ξ)) (tp_md (upto 0 (⊟ (snᴷ λ) 1)) (⌄ (gmᴾ λ μ)))))
+tp_md ∶ 𝔏 α → 𝔏 β → 𝔏 (𝔏 α)      ⍝ all tuples of elements of the first list, as long as the second
+tp_md ξ η ≔ (η (θ ι ↦ (concatmap (ρ ↦ (⫶ (κ ↦ (∷ κ ρ)) ξ)) (tp_md ξ ι))) (∷ ⊥ ⊥))
+⍝ ---- axiom systems: a name, the declarations of the operator symbols, and the axioms, each closed by ∀ over its free variables
+Axioms ∶ 𝒦
+axiom_system ∶ 𝕊 → 𝔏 𝕊 → 𝔏 𝕊 → Axioms      ⍝ axioms in the notation of the theories (lib/theory.imo):  x * (y * z) = (x * y) * z,  forall x . exists y . x * y = e
+axiom_system ν σ ξ ≔ (⊗ ν (⊗ σ ξ))
+extend_axioms ∶ 𝕊 → Axioms → 𝔏 𝕊 → 𝔏 𝕊 → Axioms      ⍝ a system with more symbols and axioms
+extend_axioms ν π σ ξ ≔ (⊗ ν (⊗ (⧺ (◀ (▶ π)) σ) (⧺ (▶ (▶ π)) ξ)))
+axiom_texts ∶ Axioms → 𝔏 𝕊      ⍝ the texts of the axioms
+axiom_texts π ≔ (▶ (▶ π))
+monoid_axioms ∶ Axioms
+monoid_axioms ≔ (axiom_system "monoid" (lines "infixl 7 * op\nconst 0 e e") (lines "(x * y) * z = x * (y * z)\ne * x = x\nx * e = x"))
+group_axioms ∶ Axioms      ⍝ op, e, inv
+group_axioms ≔ (extend_axioms "group" monoid_axioms ⊥ (lines "inv(x) * x = e\nx * inv(x) = e"))
+abelian_group_axioms ∶ Axioms
+abelian_group_axioms ≔ (extend_axioms "abelian group" group_axioms ⊥ (lines "x * y = y * x"))
+ring_axioms ∶ Axioms      ⍝ add, zero, neg, mul, one
+ring_axioms ≔ (axiom_system "ring" (lines "infixl 6 + add\ninfixl 7 * mul\nconst 0 zero zero\nconst 0 one one") (lines "(x + y) + z = x + (y + z)\nx + y = y + x\nx + zero = x\nx + neg(x) = zero\n(x * y) * z = x * (y * z)\none * x = x\nx * one = x\nx * (y + z) = x * y + x * z\n(x + y) * z = x * z + y * z"))
+commutative_ring_axioms ∶ Axioms
+commutative_ring_axioms ≔ (extend_axioms "commutative ring" ring_axioms ⊥ (lines "x * y = y * x"))
+field_axioms ∶ Axioms
+field_axioms ≔ (extend_axioms "field" commutative_ring_axioms ⊥ (lines "zero != one\nx = zero or (exists y . x * y = one)"))
+order_axioms ∶ Axioms      ⍝ a total order le
+order_axioms ≔ (axiom_system "total order" (lines "infix 5 <= le") (lines "x <= x\n(x <= y and y <= x) => x = y\n(x <= y and y <= z) => x <= z\nx <= y or y <= x"))
+lattice_axioms ∶ Axioms      ⍝ join, meet
+lattice_axioms ≔ (axiom_system "lattice" ⊥ (lines "join(x, y) = join(y, x)\nmeet(x, y) = meet(y, x)\njoin(x, join(y, z)) = join(join(x, y), z)\nmeet(x, meet(y, z)) = meet(meet(x, y), z)\njoin(x, meet(x, y)) = x\nmeet(x, join(x, y)) = x"))
+⍝ ---- the value of a term and the verdict of a statement in a structure.  Both are compiled once: ρ are the variables that are bound, the last one first; the
+⍝ environment is the list of their values in the same order; δ is the renaming θ of the symbols
+sg_md ∶ Axioms → Sig
+sg_md π ≔ (mksig (⧺ thcoresig (⧺ (lines "binder 1 forall forall\nbinder 1 ∀ forall\nbinder 1 exists exists\nbinder 1 ∃ exists") (◀ (▶ π)))))
+nm_md ∶ 𝔏 (𝔓 𝕊 𝕊) → ℕ → 𝕊
+nm_md δ ν ≔ ((μ ↦ (lk_md μ δ (θ ↦ θ) μ)) (symname ν))
+lk_md ∶ 𝕊 → 𝔏 (𝔓 𝕊 α) → (α → β) → β → β      ⍝ the value under a name, or a default
+lk_md ν ξ φ ω ≔ (ξ (θ ι ↦ ((seq_md (◀ θ) ν) (φ (▶ θ)) (lk_md ν ι φ ω))) ω)
+seq_md ∶ 𝕊 → 𝕊 → 𝔹
+seq_md ξ η ≔ (eqᵏ (skey ξ) (skey η))
+no_md ∶ 𝕊 → 𝕊 → α
+no_md κ ν ≔ (errᴷ (⧺ "the structure has no " (⧺ κ (⧺ " named " ν))))
+vr_md ∶ ℕ → 𝔏 ℕ → 𝔏 α → α      ⍝ the value of a variable: its place among the bound ones is found once
+vr_md ν ρ ≔ (ρ (θ ι ↦ ((≐ θ ν) ⌃ ((φ ↦ (ε ↦ (φ (⌄ ε)))) (vr_md ν ι)))) (errᴷ "a variable is not bound"))
+tm_md ∶ Structure α → 𝔏 (𝔓 𝕊 𝕊) → 𝔏 ℕ → Term → 𝔏 α → α
+tm_md σ δ ρ τ ≔ ((tisvar τ) (vr_md (⌃ (tvars τ)) ρ) ((tisapp τ) ((ν α ↦ ((∅ α) ((ξ ↦ (ε ↦ ξ)) (lk_md ν (kn_md σ) (θ ↦ θ) (no_md "constant" ν))) ((∅ (⌄ α)) ((φ ξ ↦ (ε ↦ (φ (ξ ε)))) (lk_md ν (un_md σ) (θ ↦ θ) (no_md "operation with one argument" ν)) (tm_md σ δ ρ (⌃ α))) ((φ ξ η ↦ (ε ↦ (φ (ξ ε) (η ε)))) (lk_md ν (bi_md σ) (θ ↦ θ) (no_md "operation with two arguments" ν)) (tm_md σ δ ρ (⌃ α)) (tm_md σ δ ρ (⌃ (⌄ α))))))) (nm_md δ (thead τ)) (targs τ)) (errᴷ "a number in an axiom: write it with the constants of the structure")))
+sa_md ∶ 𝔎 α → Structure α → 𝔏 (𝔓 𝕊 𝕊) → 𝔏 ℕ → Term → 𝔏 α → Verdict
+sa_md λ σ δ ρ τ ≔ ((ν α ↦ ((γ β ↦ (lk_md ν (∷ (⊗ "true" (ε ↦ 𝐓)) (∷ (⊗ "false" (ε ↦ 𝐅)) (∷ (⊗ "not" (¬ₑ_md γ)) (∷ (⊗ "and" (ε ↦ (∧ⱽ (γ ε) (β ε)))) (∷ (⊗ "or" (ε ↦ (∨ⱽ (γ ε) (β ε)))) (∷ (⊗ "imp" (ε ↦ (∨ⱽ (¬ⱽ (γ ε)) (β ε)))) (∷ (⊗ "iff" (ε ↦ (iff_md (γ ε) (β ε)))) (∷ (⊗ "xor" (ε ↦ (¬ⱽ (iff_md (γ ε) (β ε))))) (∷ (⊗ "eq" ((ξ η ↦ (ε ↦ (eqᴷ λ ⊥ (ξ ε) (η ε)))) (tm_md σ δ ρ (⌃ α)) (tm_md σ δ ρ (⌃ (⌄ α))))) (∷ (⊗ "neq" ((ξ η ↦ (ε ↦ (¬ⱽ (eqᴷ λ ⊥ (ξ ε) (η ε))))) (tm_md σ δ ρ (⌃ α)) (tm_md σ δ ρ (⌃ (⌄ α))))) (∷ (⊗ "forall" ((φ ↦ (ε ↦ (al_md σ (ξ ↦ (φ (∷ ξ ε)))))) (sa_md λ σ δ (∷ (⌃ (tvars (⌃ α))) ρ) (⌃ (⌄ α))))) (∷ (⊗ "exists" ((φ ↦ (ε ↦ (¬ⱽ (al_md σ (ξ ↦ (¬ⱽ (φ (∷ ξ ε)))))))) (sa_md λ σ δ (∷ (⌃ (tvars (⌃ α))) ρ) (⌃ (⌄ α))))) ⊥)))))))))))) (θ ↦ θ) ((φ ξ η ↦ (ε ↦ (φ (ξ ε) (η ε)))) (lk_md (nm_md δ (thead τ)) (re_md σ) (θ ↦ θ) (no_md "relation" (nm_md δ (thead τ)))) (tm_md σ δ ρ (⌃ α)) (tm_md σ δ ρ (⌃ (⌄ α)))))) (sa_md λ σ δ ρ (⌃ α)) (sa_md λ σ δ ρ (⌃ (⌄ α))))) (symname (thead τ)) (targs τ))
+¬ₑ_md ∶ (𝔏 α → Verdict) → 𝔏 α → Verdict
+¬ₑ_md γ ε ≔ (¬ⱽ (γ ε))
+iff_md ∶ Verdict → Verdict → Verdict
+iff_md α β ≔ (∨ⱽ (∧ⱽ α β) (∧ⱽ (¬ⱽ α) (¬ⱽ β)))
+al_md ∶ Structure α → (α → Verdict) → Verdict      ⍝ for all elements of the carrier: T only when they are all known
+al_md σ φ ≔ (foldr (θ ρ ↦ ((φ θ) ρ 𝐅 (∧ⱽ 𝐔 ρ))) (vv_md (◀ (▶ σ))) (◀ σ))
+vv_md ∶ 𝔹 → Verdict
+vv_md β ≔ (β 𝐓 𝐔)
+fv_md ∶ 𝔏 ℕ → Term → 𝔏 ℕ      ⍝ the free variables, given the bound ones
+fv_md ρ τ ≔ ((tisvar τ) ((∃ₗ (≐ (⌃ (tvars τ))) ρ) ⊥ (tvars τ)) ((tisapp τ) ((∨ (seq_md (symname (thead τ)) "forall") (seq_md (symname (thead τ)) "exists")) (fv_md (⧺ (tvars (⌃ (targs τ))) ρ) (⌃ (⌄ (targs τ)))) (concatmap (fv_md ρ) (targs τ))) ⊥))
+⍝ the verdict of an axiom with the assignments of the free variables under which it is false
+ax_md ∶ 𝔎 α → Structure α → 𝔏 (𝔓 𝕊 𝕊) → Sig → 𝕊 → 𝔓 Verdict (𝔏 (𝔏 α))
+ax_md λ σ δ ς ξ ≔ ((parseterm ς ξ) (τ ι ↦ ((ν ↦ (aw_md σ (sa_md λ σ δ (reverse ν) τ) ν ⊥)) (nubby ≐ (fv_md ⊥ τ)))) (errᴷ (⧺ "this axiom cannot be read: " ξ)))
+aw_md ∶ Structure α → (𝔏 α → Verdict) → 𝔏 ℕ → 𝔏 α → 𝔓 Verdict (𝔏 (𝔏 α))
+aw_md σ φ ν ε ≔ (ν (θ ι ↦ (foldr (ξ ρ ↦ ((α ↦ ((◀ α) ρ (⊗ 𝐅 (⧺ (▶ α) (▶ ρ))) (⊗ ((◀ ρ) 𝐔 𝐅 𝐔) (▶ ρ)))) (aw_md σ φ ι (∷ ξ ε)))) (⊗ (vv_md (◀ (▶ σ))) ⊥) (◀ σ))) (⊗ (φ ε) (∷ (reverse ε) ⊥)))
+models ∶ 𝔎 α → Structure α → Axioms → Verdict      ⍝ is the structure a model of the axioms?  (T on a carrier that is known completely, F with a counterexample, else U)
+models λ σ π ≔ (models_as λ σ π ⊥)
+models_as ∶ 𝔎 α → Structure α → Axioms → 𝔏 (𝔓 𝕊 𝕊) → Verdict      ⍝ … with other names: the pairs (symbol of the axioms, symbol of the structure)
+models_as λ σ π δ ≔ ((ς ↦ (all_verdicts (⫶ (ξ ↦ (◀ (ax_md λ σ δ ς ξ))) (axiom_texts π)))) (sg_md π))
+counterexamples ∶ 𝔎 α → Structure α → Axioms → 𝔏 (𝔓 𝕊 (𝔏 α))      ⍝ the axioms that fail, once for each assignment that refutes them: the values of the variables in the order of their occurrence
+counterexamples λ σ π ≔ ((ς ↦ (concatmap (ξ ↦ ((α ↦ ((◀ α) ⊥ (⫶ (ω ↦ (⊗ ξ ω)) (▶ α)) ⊥)) (ax_md λ σ ⊥ ς ξ))) (axiom_texts π))) (sg_md π))
+certify_structure ∶ 𝔎 α → Structure α → Axioms → Structure α      ⍝ the structure with these laws: certified when they are checked on all elements, uncertified when they are not refuted; a counterexample is a failure
+certify_structure λ σ π ≔ ((models λ σ π) σ (errᴷ (⧺ "the structure breaks the law  " ((θ ↦ (⧺ (◀ θ) (⧺ "  at " (lsᴷ ⊤ (⫶ (prᴷ λ ⊤) (▶ θ)))))) (⌃ (counterexamples λ σ π))))) (unsureᴷ σ))
+⍝ ---- proof systems and registered theorems
+ProofSystem ∶ 𝒦 → 𝒦      ⍝ a name and a total checker of certificates for the statements of a class
+proof_system ∶ 𝕊 → (α → Code → 𝔹) → ProofSystem α
+proof_system ν χ ≔ (⊗ ν χ)
+Theorem ∶ 𝒦 → 𝒦
+theorem ∶ 𝔎 α → ProofSystem α → α → Code → Theorem α      ⍝ a statement registered with its certificate: the checker runs, and a certificate that is rejected is a failure
+theorem λ π φ ζ ≔ ((▶ π φ ζ) (⊗ (◀ π) (⊗ φ ζ)) (errᴷ (⧺ "the proof system " (⧺ (◀ π) (⧺ " rejects the certificate of " (prᴷ λ ⊤ φ))))))
+theoremᴷ ∶ 𝔎 α → 𝔎 (Theorem α)
+theoremᴷ λ ≔ ((π ↦ (cl (nm₃ᴷ "Theorem" λ) (ζ ↦ ⊥) (enᴷ π) (deᴷ π) (eqᴷ π) (μ ξ ↦ (naᴷ μ "theorem" (∷ (prᴷ strᴷ μ (◀ ξ)) (∷ (prᴷ λ μ (◀ (▶ ξ))) (∷ (prᴷ codeᴷ μ (▶ (▶ ξ))) ⊥))))) (faᴷ λ) (ctᴷ λ))) (pairᴷ strᴷ (pairᴷ λ codeᴷ)))
+(⊩ theoremᴷ)
+theorem_statement ∶ Theorem α → α      ⍝ the statement of a registered theorem
+theorem_statement ξ ≔ (◀ (▶ ξ))
+trust_base ∶ 𝔏 (Theorem α) → 𝔏 𝕊      ⍝ the names of the proof systems on which a list of theorems rests
+trust_base ξ ≔ (nubby seq_md (⫶ ◀ ξ))
+proved ∶ 𝔎 α → 𝔏 (Theorem α) → α → Verdict      ⍝ T when the statement is registered among these theorems, else U
+proved λ ξ φ ≔ ((∃ₗ (θ ↦ (eqᵏ (enᴷ λ (theorem_statement θ)) (enᴷ λ φ))) ξ) 𝐓 𝐔)

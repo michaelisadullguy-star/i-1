@@ -1,0 +1,237 @@
+⍝ lib/decide.imo — spec notation — trusted prelude: the decision core (docs/spec Definition 15.23, Proposition 15.24, Axiom A30), the statement quantifiers and the
+⍝ verdict pair of a statement (Definition 13.5).  The evaluation of a statement (simplify′, lib/solve.imo) calls
+⍝   qe_dc    the quantifiers ∀Ω, ∃Ω over a domain: by the solution set (one variable), by Fourier and Motzkin (linear over ℚ and ℝ), by cases (𝔹)
+⍝   core_dc  the normal form of a formula in several variables: false when no alternative is satisfiable, true when no alternative of its negation is, and for
+⍝            linear statements over ℚ and ℝ the satisfiable alternatives without redundant conditions
+⍝   prop_dc  the normal form of a propositional formula: all its prime implicants (the Blake canonical form)
+⍝ A formula is a pair (tag, payload) as in lib/solve.imo: 0 constant, 1 atom (relation, polynomial), 2 and, 3 or, 4 opaque.  An alternative is a list of literals:
+⍝ atoms and opaque statements.  The relations are 0 = (≐) 1 (≠) 2 (≺) 3 (⩽) 4 (≻) 5 (⩾).
+∀Ω ∶ α → Ω → Ω      ⍝ (∀Ω x φ): φ for every x of its domain; x is a symbol, which ∀Ω binds as setb does
+∀Ω ξ η ≔ ⍰
+∃Ω ∶ α → Ω → Ω
+∃Ω ξ η ≔ ⍰
+truthⱽ ∶ Ω → Verdict      ⍝ the verdict of a statement: true, false, or undetermined when it is neither (canonical coercion Ω → Verdict)
+truthⱽ ξ ≔ ((truth_rd ξ) 𝐅 𝐔 𝐓)
+(↪ truthⱽ)
+propⱽ ∶ Verdict → Ω      ⍝ a decided verdict as a statement, true or false; an undetermined one has no statement (canonical coercion Verdict → Ω)
+propⱽ ξ ≔ (ξ (𝔮ˢ ᶜ⊤) (𝔮ˢ ᶜ⊥) ⍰)
+(↪ propⱽ)
+writtenⱽ ∶ Verdict → 𝔔 → 𝔔      ⍝ the same with the code of the term that has this verdict: an undetermined one is the statement that is written there
+writtenⱽ ξ η ≔ (ξ (𝔮ˢ ᶜ⊤) (𝔮ˢ ᶜ⊥) η)
+decideⱽ ∶ Verdict → 𝔹      ⍝ 𝔹 is the subclass {𝐓, 𝐅} of the verdicts: an undetermined verdict is not in it (canonical coercion Verdict → 𝔹)
+decideⱽ ξ ≔ (ξ ⊤ ⊥ ⍰)
+(↪ decideⱽ)
+refineᶜ ∶ Ω → Verdict → Ω      ⍝ a statement without parameters, decided by its normal form, or else by the verdict of its evaluation
+refineᶜ ξ η ≔ ((truth_rd ξ) ξ (η (𝔮ˢ ᶜ⊤) (𝔮ˢ ᶜ⊥) ξ) ξ)
+∀ᴸ ∶ (α → Ω) → 𝔏 α → Ω      ⍝ a statement for every element of a list
+∀ᴸ φ ξ ≔ (foldr (θ ι ↦ (∧Ω (φ θ) ι)) (𝔮ˢ ᶜ⊤) ξ)
+∃ᴸ ∶ (α → Ω) → 𝔏 α → Ω      ⍝ … for some element
+∃ᴸ φ ξ ≔ (foldr (θ ι ↦ (∨Ω (φ θ) ι)) (𝔮ˢ ᶜ⊥) ξ)
+ᶜ∀Ω ∶ 𝔇      ⍝ their codes in doc 1
+ᶜ∀Ω ≔ (◀ 110100101010)
+ᶜ∃Ω ∶ 𝔇
+ᶜ∃Ω ≔ (◀ 110100101011)
+⍝ ---- literals
+isf_dc ∶ 𝔔 → 𝔹
+isf_dc ξ ≔ (=ᶻ (symᶜ ξ) ᶜ⊥)
+ist_dc ∶ 𝔔 → 𝔹
+ist_dc ξ ≔ (=ᶻ (symᶜ ξ) ᶜ⊤)
+no_dc ∶ 𝔔 → 𝔔      ⍝ the negation of an opaque statement
+no_dc ξ ≔ ((σ ↦ ((=ᶻ (symᶜ (◀ σ)) ᶜ¬) (⌃ (▶ σ)) ((∧ (args² (▶ σ)) (mem_sv (symᶜ (◀ σ)) (∷ ᶜ∧ (∷ ᶜ∨ ⊥)))) (bi_sv ((=ᶻ (symᶜ (◀ σ)) ᶜ∧) ᶜ∨ ᶜ∧) (no_dc (⌃ (▶ σ))) (no_dc (⌃ (⌄ (▶ σ))))) ((args² (▶ σ)) ((op_gd (symᶜ (◀ σ)) (⌃ (▶ σ)) (⌃ (⌄ (▶ σ)))) (θ ι ↦ θ) (un_sv ᶜ¬ ξ)) (un_sv ᶜ¬ ξ))))) (spine ξ))
+op_dc ∶ α → 𝔹      ⍝ is the literal opaque?
+op_dc ξ ≔ (≐ (◀ ξ) 111010000)
+nl_dc ∶ α → α      ⍝ the negation of a literal
+nl_dc ξ ≔ ((op_dc ξ) (fO_sv (no_dc (▶ ξ))) (fA_sv (flip_sv (◀ (▶ ξ))) (▶ (▶ ξ))))
+eqp_dc ∶ α → α → 𝔹      ⍝ the same polynomial
+eqp_dc ξ η ≔ (∅ (mpadd_sv ξ (mpneg_sv η)))
+eql_dc ∶ α → α → 𝔹      ⍝ the same literal
+eql_dc ξ η ≔ ((op_dc ξ) (∧ (op_dc η) (≡ᶜ (▶ ξ) (▶ η))) (∧ (¬ (op_dc η)) (∧ (≐ (◀ (▶ ξ)) (◀ (▶ η))) (eqp_dc (▶ (▶ ξ)) (▶ (▶ η))))))
+has_dc ∶ α → 𝔏 α → 𝔹
+has_dc ξ η ≔ (∃ₗ (eql_dc ξ) η)
+add_dc ∶ 𝔏 α → 𝔏 α → 𝔏 α      ⍝ the literals of both lists, each once
+add_dc ξ η ≔ (foldl (σ θ ↦ ((has_dc θ σ) σ (⧺ σ (∷ θ ⊥)))) ξ η)
+dnf_dc ∶ (𝔏 α → 𝔹) → α → 𝔏 (𝔏 α)      ⍝ the disjunctive normal form without the alternatives that ζ refutes
+dnf_dc ζ φ ≔ ((≐ (◀ φ) 0) ((▶ φ) (∷ ⊥ ⊥) ⊥) ((≐ (◀ φ) 1100) ((α β ↦ (concatmap (θ ↦ (filter (κ ↦ (¬ (ζ κ))) (⫶ (add_dc θ) β))) α)) (dnf_dc ζ (◀ (▶ φ))) (dnf_dc ζ (▶ (▶ φ)))) ((≐ (◀ φ) 1101) (⧺ (dnf_dc ζ (◀ (▶ φ))) (dnf_dc ζ (▶ (▶ φ)))) (∷ (∷ φ ⊥) ⊥))))
+fml_dc ∶ 𝔏 α → α      ⍝ an alternative as a formula
+fml_dc ξ ≔ (foldr fAnd_sv (fC_sv ⊤) ξ)
+⍝ ---- linear constraints over an ordered field (Fourier and Motzkin).  A row is (relation, polynomial) with the relation 0 (= 0), 2 (< 0) or 3 (⩽ 0); every
+⍝ monomial counts as a variable, so rows that cannot hold together are found for nonlinear polynomials too, though not all of them
+row_dc ∶ α → α
+row_dc ξ ≔ ((⩾ (◀ ξ) 111010000) (⊗ (mir_sv (◀ ξ)) (mpneg_sv (▶ ξ))) ξ)
+cf_dc ∶ 𝔏 ℕ → α → ℚ[i]      ⍝ the coefficient of a monomial
+cf_dc μ ξ ≔ (foldr (θ ι ↦ ((≖ⁿ (lex_sv (▶ θ) μ)) (◀ θ) ι)) 0 ξ)
+≖ⁿ ∶ 𝔒 → 𝔹
+≖ⁿ ξ ≔ (ξ ⊥ ⊤ ⊥)
+el_dc ∶ 𝔏 ℕ → 𝔏 α → 𝔏 α      ⍝ eliminate a monomial from the rows
+el_dc μ ξ ≔ ((ε ↦ ((∅ ε) (up_dc μ (filter (θ ↦ (≐ (cf_dc μ (▶ θ)) 0)) ξ) (filter (θ ↦ (≻ (cf_dc μ (▶ θ)) 0)) ξ) (filter (θ ↦ (≺ (cf_dc μ (▶ θ)) 0)) ξ)) ((π ↦ (⫶ (θ ↦ (⊗ (◀ θ) (mpadd_sv (▶ θ) (mpscale_sv (⊖ (÷ (cf_dc μ (▶ θ)) (cf_dc μ π))) π)))) (del_dc ε ξ))) (▶ (⌃ ε))))) (filter (θ ↦ (∧ (≐ (◀ θ) 0) (¬ (≐ (cf_dc μ (▶ θ)) 0)))) ξ))
+del_dc ∶ 𝔏 α → 𝔏 α → 𝔏 α      ⍝ the rows without the first one of the list ε
+del_dc ε ξ ≔ (ξ (θ ι ↦ ((∧ (≐ (◀ θ) 0) (eqp_dc (▶ θ) (▶ (⌃ ε)))) ι (∷ θ (del_dc ε ι)))) ⊥)
+up_dc ∶ 𝔏 ℕ → 𝔏 α → 𝔏 α → 𝔏 α → 𝔏 α      ⍝ each upper bound with each lower bound
+up_dc μ ζ α β ≔ (⧺ ζ (concatmap (θ ↦ (⫶ (κ ↦ (⊗ ((∨ (≐ (◀ θ) 1100) (≐ (◀ κ) 1100)) 1100 1101) (mpadd_sv (mpscale_sv (÷ 1 (cf_dc μ (▶ θ))) (▶ θ)) (mpscale_sv (÷ 11101 (cf_dc μ (▶ κ))) (▶ κ))))) β)) α))
+ok_dc ∶ α → 𝔹      ⍝ does a row without a variable hold?
+ok_dc ξ ≔ (relt_sv (◀ ξ) (sgn_sv (ℜ (cst_sv (▶ ξ)))))
+fs_dc ∶ 𝔏 α → 𝔹      ⍝ can all the rows hold together?
+fs_dc ξ ≔ ((α ↦ ((∀ₗ ok_dc (◀ α)) ((∅ (▶ α)) ⊤ (fs_dc (el_dc (▶ (⌃ (▶ (⌃ (▶ α))))) (nubby (θ κ ↦ (∧ (≐ (◀ θ) (◀ κ)) (eqp_dc (▶ θ) (▶ κ)))) (⫶ nr_dc (▶ α)))))) ⊥)) (partition (θ ↦ (isc_sv (▶ θ))) ξ))
+nr_dc ∶ α → α      ⍝ a row with the first coefficient 1, or −1 for an inequality
+nr_dc ξ ≔ ((κ ↦ (⊗ (◀ ξ) (mpscale_sv (÷ 1 ((≐ (◀ ξ) 0) κ (abs κ))) (▶ ξ)))) (◀ (⌃ (▶ ξ))))
+⍝ ---- can an alternative hold?  ρ: which variables are real.  An alternative with one variable is solved exactly; else its real atoms are taken as linear in their
+⍝ monomials, where a set of rows avoids finitely many hyperplanes unless it lies in one of them
+rl_dc ∶ 𝔏 𝔹 → α → 𝔹      ⍝ an atom about real numbers with real coefficients
+rl_dc ρ ξ ≔ (∧ (¬ (op_dc ξ)) (∧ (∀ₗ (θ ↦ (≐ (ℑ (◀ θ)) 0)) (▶ (▶ ξ))) (allreal_sv ρ (▶ (▶ ξ)))))
+fsa_dc ∶ 𝔏 α → 𝔹
+fsa_dc ξ ≔ ((α ↦ ((ρ ↦ (∧ (fs_dc ρ) (∀ₗ (θ ↦ (∨ (fs_dc (∷ (⊗ 1100 (▶ θ)) ρ)) (fs_dc (∷ (⊗ 1100 (mpneg_sv (▶ θ))) ρ)))) (◀ α)))) (⫶ row_dc (▶ α)))) (partition (θ ↦ (≐ (◀ θ) 1)) (⫶ ▶ ξ)))
+bad_dc ∶ ℕ → 𝔏 α → 𝔏 α → 𝔹      ⍝ the alternative cannot hold
+bad_dc ν vi ξ ≔ (∨ (∨ (clash_dc (filter op_dc ξ)) ((ζ ↦ (lz_dc (ζ 0) (ζ 1))) (ρ ↦ (⫶ (θ ↦ (▶ (▶ θ))) (filter (θ ↦ (∧ (¬ (op_dc θ)) (≐ (◀ (▶ θ)) ρ))) ξ))))) ((α ↦ ((∅ α) ⊥ ((υ ↦ ((≐ (nt_sv υ) 1) ((j ↦ ((r ↦ (∧ (◀ r) (isf_dc (▶ r)))) (sv_sv ν (⫶ ◀ vi) j (nth₀ vi j) (fml_dc α)))) (fi_sv υ)) (¬ (fsa_dc (filter (rl_dc (⫶ (v ↦ (◀ (▶ v))) vi)) α))))) (vuse_sv ν (fml_dc α))))) (filter (θ ↦ (¬ (op_dc θ))) ξ)))
+lz_dc ∶ 𝔏 α → 𝔏 α → 𝔹      ⍝ the equations ξ and the disequations η have no common solution, seen from the elimination of the monomials
+lz_dc ξ η ≔ (ξ (θ ι ↦ ((∅ θ) (lz_dc ι η) ((isc_sv θ) ⊤ ((ρ ↦ (lz_dc (⫶ ρ ι) (⫶ ρ η))) (κ ↦ (mpadd_sv κ (mpscale_sv (⊖ (÷ (cf_dc (▶ (⌃ θ)) κ) (◀ (⌃ θ)))) θ))))))) (∃ₗ ∅ η))
+clash_dc ∶ 𝔏 α → 𝔹      ⍝ an opaque statement and its negation
+clash_dc ξ ≔ (ξ (θ ι ↦ (∨ (has_dc (nl_dc θ) ι) (clash_dc ι))) ⊥)
+⍝ ---- the fragments on which the decision is complete.  The domains: 0 ℂ, 1 ℝ, 2 ℚ(i), 3 ℚ, 4 ℤ[i], 5 ℤ, 6 ℕ, 7 𝔹
+dense_dc ∶ ℚ[i] → 𝔹
+dense_dc ξ ≔ (∨ (≐ ξ 1) (≐ ξ 1101))
+linear_dc ∶ 𝔏 α → 𝔏 α → 𝔹      ⍝ all atoms are linear, over ℚ and ℝ
+linear_dc vi ξ ≔ (∧ (∀ₗ (v ↦ (dense_dc (▶ (▶ v)))) vi) (∀ₗ (θ ↦ (∨ (op_dc θ) (∧ (rl_dc (⫶ (v ↦ (◀ (▶ v))) vi) θ) (∀ₗ (τ ↦ (⩽ (sumof (▶ τ)) 1)) (▶ (▶ θ)))))) ξ))
+lits_dc ∶ α → 𝔏 α      ⍝ the literals of a formula
+lits_dc φ ≔ ((≐ (◀ φ) 0) ⊥ ((∨ (≐ (◀ φ) 1100) (≐ (◀ φ) 1101)) (⧺ (lits_dc (◀ (▶ φ))) (lits_dc (▶ (▶ φ)))) (∷ φ ⊥)))
+⍝ ---- alternatives without redundancy: a literal that the others imply is dropped, and an alternative that implies another one is dropped
+red_dc ∶ (𝔏 α → 𝔹) → 𝔏 α → 𝔏 α → 𝔏 α
+red_dc ζ ω ξ ≔ (ξ (θ ι ↦ ((ζ (∷ (nl_dc θ) (⧺ ω ι))) (red_dc ζ ω ι) (red_dc ζ (⧺ ω (∷ θ ⊥)) ι))) ω)
+imp_dc ∶ (𝔏 α → 𝔹) → 𝔏 α → 𝔏 α → 𝔹      ⍝ the first alternative implies the second
+imp_dc ζ ξ η ≔ (∀ₗ (θ ↦ (ζ (∷ (nl_dc θ) ξ))) η)
+abs_dc ∶ (𝔏 α → 𝔏 α → 𝔹) → 𝔏 (𝔏 α) → 𝔏 (𝔏 α) → 𝔏 (𝔏 α)
+abs_dc φ ω ξ ≔ (ξ (θ ι ↦ ((∨ (∃ₗ (φ θ) ω) (∃ₗ (κ ↦ (∧ (φ θ κ) (¬ (φ κ θ)))) ι)) (abs_dc φ ω ι) (abs_dc φ (⧺ ω (∷ θ ⊥)) ι))) ω)
+⍝ the normal form of a formula φ with several variables or an opaque part; η is the form that lib/solve.imo gives to it outside the linear fragment
+core_dc ∶ ℕ → 𝔏 α → α → 𝔔 → 𝔔
+core_dc ν vi φ η ≔ ((ζ ↦ ((α ↦ ((∅ α) fl_sv ((∅ (dnf_dc ζ (negΦ_sv φ))) tr_sv ((∧ (¬ (hasO_sv φ)) (linear_dc vi (lits_dc φ))) (orl_sv (⫶ (κ ↦ (msim_sv ν vi (⫶ (v ↦ (◀ (▶ v))) vi) (fml_dc κ))) (abs_dc (imp_dc ζ) ⊥ (⫶ (red_dc ζ ⊥) α)))) η)))) (dnf_dc ζ φ))) (bad_dc ν vi))
+⍝ ---- propositional formulas: the prime implicants, by consensus and absorption
+sub_dc ∶ 𝔏 α → 𝔏 α → 𝔹      ⍝ every literal of the second list is in the first: the first alternative implies the second
+sub_dc ξ η ≔ (∀ₗ (θ ↦ (has_dc θ ξ)) η)
+cons_dc ∶ 𝔏 α → 𝔏 α → 𝔏 (𝔏 α)      ⍝ the consensus of two alternatives that clash in exactly one literal
+cons_dc ξ η ≔ ((κ ↦ (κ (θ ι ↦ ((∅ ι) (∷ (add_dc (filter (α ↦ (¬ (eql_dc α θ))) ξ) (filter (α ↦ (¬ (eql_dc α (nl_dc θ)))) η)) ⊥) ⊥)) ⊥)) (filter (θ ↦ (has_dc (nl_dc θ) η)) ξ))
+blake_dc ∶ 𝔏 (𝔏 α) → 𝔏 (𝔏 α)
+blake_dc ξ ≔ ((κ ↦ ((∅ κ) ξ (blake_dc (abs_dc sub_dc ⊥ (⧺ ξ κ))))) (concatmap (θ ↦ (concatmap (η ↦ (filter (γ ↦ (¬ (∃ₗ (sub_dc γ) ξ))) (cons_dc θ η))) ξ)) ξ))
+prop_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → α → 𝔔
+prop_dc ε φ ≔ ((β ↦ (orl_sv (⫶ (κ ↦ (andl_sv (⫶ ▶ (sortby (θ ω ↦ (⩽ (pl_dc ε (▶ θ)) (pl_dc ε (▶ ω)))) κ)))) β))) (blake_dc (abs_dc sub_dc ⊥ (dnf_dc clash_dc φ))))
+pl_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → ℕ      ⍝ the place of the parameter of a literal in the order of the declarations
+pl_dc ε ξ ≔ (epos_sv ε (symᶜ ((σ ↦ ((=ᶻ (symᶜ (◀ σ)) ᶜ¬) (⌃ (▶ σ)) ξ)) (spine ξ))))
+⍝ ---- the quantifiers.  A statement with its free parameters: the variables, the formula, and the formula solved for one variable with a flag
+bool_dc ∶ 𝔓 𝔇 ℚ[i] → 𝔹
+bool_dc υ ≔ (≐ (▶ υ) 111011101)
+var_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔏 (𝔓 𝔇 ℚ[i])      ⍝ the numeric free parameters of a statement
+var_dc ε ξ ≔ (filter (υ ↦ (¬ (bool_dc υ))) (srt_sv ε (unk_sv ε ξ)))
+fm_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 (𝔏 α) α      ⍝ (variable records, formula)
+fm_dc ε ξ ≔ ((us ↦ ((σ ↦ ((ν ↦ ((mv ↦ (⊗ (◀ mv) (pf_sv ε ν (▶ mv) (⫶ (v ↦ (◀ (▶ v))) (◀ mv)) ξ))) (mv_sv ν σ 0 us))) (cnt_sv σ us))) (∧ (hasop_sv ξ) (∃ₗ (u ↦ (spl_sv (▶ u))) us)))) (var_dc ε ξ))
+⍝ a statement in normal form is satisfiable at some but not at all values of its parameters: known when it is in the core, or in one variable
+ex_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔹
+ex_dc ε ξ ≔ ((φ ↦ ((ls ↦ (∧ (∀ₗ (θ ↦ (∨ (¬ (op_dc θ)) (bl_dc ε (▶ θ)))) ls) (∨ (linear_dc (◀ φ) ls) ((υ ↦ (∨ (≐ (nt_sv υ) 0) (∧ (≐ (nt_sv υ) 1) ((j ↦ (◀ (sv_sv (ℓ (◀ φ)) (⫶ ◀ (◀ φ)) j (nth₀ (◀ φ) j) (fml_dc (filter (θ ↦ (¬ (op_dc θ))) ls))))) (fi_sv υ))))) (vuse_sv (ℓ (◀ φ)) (▶ φ)))))) (lits_dc (▶ φ)))) (fm_dc ε ξ))
+bl_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔹      ⍝ a parameter of the class 𝔹, or its negation
+bl_dc ε ξ ≔ ((σ ↦ ((τ ↦ (∧ (¬ (∅ᶻ (symᶜ σ))) (∧ (◀ τ) (∧ (isU_sv (▶ τ)) (≐ (domU_sv (▶ τ)) 111011101))))) (look ε (symᶜ σ)))) ((σ ↦ ((=ᶻ (symᶜ (◀ σ)) ᶜ¬) (⌃ (▶ σ)) ξ)) (spine ξ)))
+qe_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔      ⍝ the statement with its quantifiers eliminated, the inner ones first; one that is not decided stays
+qe_dc ε ξ ≔ ((τ ↦ ((κ λ ↦ ((=ᶻ κ ᶜ∃Ω) (qx_dc ε ⊥ (symᶜ (⌃ λ)) (qe_dc ε (op_st (⌃ (⌄ λ)) (⌃ λ)))) ((=ᶻ κ ᶜ∀Ω) (qx_dc ε ⊤ (symᶜ (⌃ λ)) (qe_dc ε (op_st (⌃ (⌄ λ)) (⌃ λ)))) ((mem_sv κ (∷ ᶜ∧ (∷ ᶜ∨ (∷ ᶜ¬ (∷ ᶜ⇒ (∷ ᶜ⇔ ⊥)))))) (apps (◀ τ) (⫶ (qe_dc ε) λ)) ((mem_sv κ (∷ ᶜ≐ᶜ (∷ ᶜ≠ᶜ (∷ ᶜ⊆ᶜ ⊥)))) (cs_lv ε κ (⌃ λ) (⌃ (⌄ λ)) ξ) ξ))))) (symᶜ (◀ τ)) (▶ τ))) (spine ξ))
+nt_dc ∶ 𝔹 → 𝔔 → 𝔔      ⍝ the negation when the flag is set
+nt_dc β ξ ≔ (β ((ist_dc ξ) fl_sv ((isf_dc ξ) tr_sv (no_dc ξ))) ξ)
+qx_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔹 → 𝔇 → 𝔔 → 𝔔      ⍝ ∃ κ. ξ, or ∀ κ. ξ = ¬ ∃ κ. ¬ ξ when β = ⊤
+qx_dc ε β κ ξ ≔ ((ψ ↦ ((r ↦ ((◀ r) (nt_dc β (▶ r)) (bi_sv (β ᶜ∀Ω ᶜ∃Ω) (𝔮ˢ κ) (cl_st κ (nt_dc β ψ))))) (qs_dc ε κ (domU_sv (▶ (look ε κ))) (nt_dc β ξ) ψ))) (nf_dc ε (nt_dc β ξ)))
+qs_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℚ[i] → 𝔔 → 𝔔 → 𝔓 𝔹 𝔔      ⍝ (⊤, ∃ κ. ψ without the quantifier), or (⊥, _); ψ is the normal form of ξ, and the domain is not empty
+qs_dc ε κ δ ξ ψ ≔ ((¬ (occ_st ε dep_sv κ ψ)) (⊗ ⊤ ψ) ((≐ δ 111011101) (⊗ ⊤ (nf_dc ε (bi_sv ᶜ∨ (op_st (cl_st κ ψ) tr_sv) (op_st (cl_st κ ψ) fl_sv)))) ((≐ δ 111000000) ((ρ ↦ ((◀ ρ) ρ (ws_gd ε κ δ ψ))) (dq_gd ε κ ψ)) ((φ ↦ ((∧ (≐ (ℓ (srt_sv ε (unk_sv ε ψ))) 1) (ex_dc ε ξ)) (⊗ ⊤ tr_sv) ((j ↦ ((∧ (dense_dc δ) (can_dc κ δ j (◀ φ) (lits_dc (▶ φ)))) (⊗ ⊤ (nf_dc ε (out_sv (⫶ ◀ (◀ φ)) (foldr fOr_sv (fC_sv ⊥) (⫶ (fme_dc (ℓ (◀ φ)) j) (concatmap (spl_dc j) (dnf_dc (bad_dc (ℓ (◀ φ)) (◀ φ)) (▶ φ)))))))) ((ci_dc κ δ j (◀ φ) (lits_dc (▶ φ))) (⊗ ⊤ (nf_dc ε (out_sv (⫶ ◀ (◀ φ)) (foldr fOr_sv (fC_sv ⊥) (⫶ (α ↦ (fme_dc (ℓ (◀ φ)) j (ti_dc δ (ℓ (◀ φ)) j α))) (concatmap (spl_dc j) (dnf_dc (bad_dc (ℓ (◀ φ)) (◀ φ)) (▶ φ)))))))) ((ρ ↦ ((◀ ρ) ρ ((ρ′ ↦ ((◀ ρ′) ρ′ (ws_gd ε κ δ ψ))) ((φ′ ↦ (fx_dc ε κ δ (◀ φ′) (▶ φ′))) (fm_dc ε ξ))))) (fx_dc ε κ δ (◀ φ) (▶ φ)))))) (ix_dc κ (◀ φ))))) (fm_dc ε ψ)))))
+⍝ over any domain: the alternative has x = t with t in the domain (then x is t: the one-point rule), or what it says about x alone leaves finitely many
+⍝ values of x (then ∃ is the disjunction over them).  vi: the variables, φ: the formula
+fx_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℚ[i] → 𝔏 α → α → 𝔓 𝔹 𝔔
+fx_dc ε κ δ vi φ ≔ ((rs ↦ ((∀ₗ ◀ rs) (⊗ ⊤ (nf_dc ε (foldr (ρ ι ↦ (bi_sv ᶜ∨ (▶ ρ) ι)) fl_sv rs))) (⊗ ⊥ tr_sv))) (⫶ (fa_dc ε κ δ vi (⫶ ◀ vi)) (dnf_dc (bad_dc (ℓ vi) vi) φ)))
+fa_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℚ[i] → 𝔏 α → 𝔏 𝔔 → 𝔏 α → 𝔓 𝔹 𝔔      ⍝ ∃ κ of one alternative
+fa_dc ε κ δ vi oc α ≔ ((ψ ms ↦ ((∅ ms) (⊗ ⊤ ψ) ((filter (pe_dc ε κ δ vi) ms) (θ ι ↦ (⊗ ⊤ (sb_dc κ ψ (pt_of_dc oc (ix_dc κ vi) (▶ (▶ θ)))))) ((qs ↦ ((∅ qs) (⊗ ⊥ tr_sv) ((ρ ↦ (⊗ (◀ ρ) (foldr (τ ι ↦ (bi_sv ᶜ∨ (sb_dc κ ψ τ) ι)) fl_sv (▶ ρ)))) (rg_dc ε κ δ (nf_dc ε (out_sv oc (fml_dc qs))))))) (filter (θ ↦ (pu_dc ε κ (out_sv oc θ))) ms))))) (out_sv oc (fml_dc α)) (filter (θ ↦ (sy_dc κ (out_sv oc θ))) α))
+sb_dc ∶ 𝔇 → 𝔔 → 𝔔 → 𝔔      ⍝ the statement at the value τ of κ
+sb_dc κ ξ τ ≔ (op_st (cl_st κ ξ) τ)
+pu_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → 𝔔 → 𝔹      ⍝ κ is the only parameter
+pu_dc ε κ ξ ≔ (∀ₗ (υ ↦ (=ᶻ (◀ υ) κ)) (unk_sv ε ξ))
+pe_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℚ[i] → 𝔏 α → α → 𝔹      ⍝ the literal says κ = t, and t is in the domain of κ
+pe_dc ε κ δ vi θ ≔ ((j ↦ ((∧ (¬ (op_dc θ)) (∧ (≐ (◀ (▶ θ)) 0) (us_dc j θ))) ((∀ₗ (τ ↦ (∨ (≐ (nth₀ (▶ τ) j) 0) (≐ (foldr ⊞ 0 (▶ τ)) 1))) (▶ (▶ θ))) (td_dc ε δ vi (sl_dc j (▶ (▶ θ)))) ⊥) ⊥)) (ix_dc κ vi))
+sl_dc ∶ ℕ → α → α      ⍝ the polynomial t of  c x_j − c t
+sl_dc j ξ ≔ ((π ↦ (mpscale_sv (⊖ (÷ 1 (◀ (⌃ (◀ π))))) (▶ π))) (partition (τ ↦ (¬ (≐ (nth₀ (▶ τ) j) 0))) ξ))
+pt_of_dc ∶ 𝔏 𝔔 → ℕ → α → 𝔔      ⍝ … written as a term
+pt_of_dc oc j ξ ≔ ((τ ↦ ((∅ (nocst_sv τ)) (cn_sv (cst_sv τ)) ((≐ (cst_sv τ) 0) (lhs_sv oc τ) (bi_sv ᶜ⊞ (lhs_sv oc τ) (cn_sv (cst_sv τ)))))) (sl_dc j ξ))
+td_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → ℚ[i] → 𝔏 α → α → 𝔹      ⍝ is the value of a polynomial in the domain δ, whatever the values of its variables are?
+td_dc ε δ vi ξ ≔ (∀ₗ (τ ↦ (∧ (cd_dc δ (◀ τ)) (∀ₗ (β ↦ β) (⫴ (v k ↦ (∨ (≐ k 0) (dl_dc δ ((σ ↦ ((isU_sv (▶ σ)) (domU_sv (▶ σ)) ((◀ (▶ v)) 1 0))) (look ε (symᶜ (◀ v))))))) vi (▶ τ))))) ξ)
+cd_dc ∶ ℚ[i] → ℚ[i] → 𝔹      ⍝ is the coefficient in the domain?
+cd_dc δ ξ ≔ ((∨ (≐ δ 0) (∨ (≐ δ 1100) (≐ δ 111000000))) ⊤ (∧ (∨ (≐ δ 111010000) (≐ (ℑ ξ) 0)) ((⩽ δ 1101) ⊤ (∧ (∧ (≐ (⌊ (ℜ ξ)) (ℜ ξ)) (≐ (⌊ (ℑ ξ)) (ℑ ξ))) (∨ (¬ (≐ δ 111011100)) (⩾ (ℜ ξ) 0))))))
+dl_dc ∶ ℚ[i] → ℚ[i] → 𝔹      ⍝ is the domain η a part of the domain δ?
+dl_dc δ η ≔ (∨ (≐ δ η) (∃ₗ (≐ η) (⌃ (drop δ (∷ (∷ 1 (∷ 1100 (∷ 1101 (∷ 111010000 (∷ 111010001 (∷ 111011100 ⊥)))))) (∷ (∷ 1101 (∷ 111010001 (∷ 111011100 ⊥))) (∷ (∷ 1101 (∷ 111010000 (∷ 111010001 (∷ 111011100 ⊥)))) (∷ (∷ 111010001 (∷ 111011100 ⊥)) (∷ (∷ 111010001 (∷ 111011100 ⊥)) (∷ (∷ 111011100 ⊥) (∷ ⊥ (∷ ⊥ (∷ ⊥ ⊥)))))))))))))
+rg_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔇 → ℚ[i] → 𝔔 → 𝔓 𝔹 (𝔏 𝔔)      ⍝ (⊤, the values of κ with the statement ξ in normal form), or (⊥, _)
+rg_dc ε κ δ ξ ≔ ((σ ↦ ((∧ (=ᶻ (symᶜ (◀ σ)) ᶜ∨) (args² (▶ σ))) ((π ρ ↦ (⊗ (∧ (◀ π) (◀ ρ)) (⧺ (▶ π) (▶ ρ)))) (rg_dc ε κ δ (⌃ (▶ σ))) (rg_dc ε κ δ (⌃ (⌄ (▶ σ))))) ((ρ ↦ ((◀ ρ) ρ ((∨ (≐ δ 111010001) (≐ δ 111011100)) (iv_dc δ (bd_dc κ ξ)) ρ))) (alt_st ε κ ξ)))) (spine ξ))
+bd_dc ∶ 𝔇 → 𝔔 → 𝔏 (𝔓 ℕ ℚ[i])      ⍝ the bounds  a ⩽ κ  (0, a) and  κ ⩽ b  (1, b) of a conjunction; (2, _) for anything else
+bd_dc κ ξ ≔ ((σ ↦ ((¬ (args² (▶ σ))) (∷ (⊗ 1100 0) ⊥) ((α β ↦ ((=ᶻ (symᶜ (◀ σ)) ᶜ∧) (⧺ (bd_dc κ α) (bd_dc κ β)) ((∧ (=ᶻ (symᶜ (◀ σ)) ᶜ⩽) (∧ (=ᶻ (symᶜ β) κ) (nu_dc α))) (∷ (⊗ 0 (domv_dc α)) ⊥) ((∧ (=ᶻ (symᶜ (◀ σ)) ᶜ⩽) (∧ (=ᶻ (symᶜ α) κ) (nu_dc β))) (∷ (⊗ 1 (domv_dc β)) ⊥) (∷ (⊗ 1100 0) ⊥))))) (⌃ (▶ σ)) (⌃ (⌄ (▶ σ)))))) (spine ξ))
+nu_dc ∶ 𝔔 → 𝔹      ⍝ a numeral?
+nu_dc ξ ≔ (ξ (k ↦ ⊤) (θ ↦ ⊥) (φ ψ ↦ ⊥) (β ↦ ⊥) (θ ↦ ⊥))
+domv_dc ∶ 𝔔 → ℚ[i]      ⍝ its value
+domv_dc ξ ≔ (ξ (k ↦ k) (θ ↦ 0) (φ ψ ↦ 0) (β ↦ 0) (θ ↦ 0))
+iv_dc ∶ ℚ[i] → 𝔏 (𝔓 ℕ ℚ[i]) → 𝔓 𝔹 (𝔏 𝔔)      ⍝ the integers between the bounds, when they are at most 1000
+iv_dc δ ξ ≔ ((lo hi ↦ ((∨ (∃ₗ (π ↦ (≐ (◀ π) 1100)) ξ) (∨ (∅ lo) (∅ hi))) (⊗ ⊥ ⊥) ((α ν ↦ ((≻ ν 1110100000001110111000000) (⊗ ⊥ ⊥) (⊗ ⊤ ((≺ ν 1) ⊥ (⫶ (k ↦ (cn_sv (⊞ α k))) (⍳ ν)))))) (foldr max (⌃ lo) lo) (⊞ 1 (⊟ (foldr min (⌃ hi) hi) (foldr max (⌃ lo) lo)))))) (⧺ ((≐ δ 111011100) (∷ 0 ⊥) ⊥) (⫶ ▶ (filter (π ↦ (≐ (◀ π) 0)) ξ))) (⫶ ▶ (filter (π ↦ (≐ (◀ π) 1)) ξ)))
+ix_dc ∶ 𝔇 → 𝔏 α → ℕ      ⍝ the place of the parameter κ among the variables
+ix_dc κ vi ≔ (⌃ (⧺ (findindex (v ↦ (=ᶻ (symᶜ (◀ v)) κ)) vi) (∷ (ℓ vi) ⊥)))
+⍝ the variable j can be eliminated: it occurs only in atoms with real polynomials, linearly with a constant coefficient; and if it ranges over ℚ, with other
+⍝ variables below ℚ only
+⍝ … and over ℤ and ℕ, when the coefficients are integers and that of κ is 1 or −1: x < t is x + 1 ⩽ t, and then a ⩽ x ⩽ b has a solution
+⍝ when a ⩽ b
+ci_dc ∶ 𝔇 → ℚ[i] → ℕ → 𝔏 α → 𝔏 α → 𝔹
+ci_dc κ δ j vi ξ ≔ (∧ (∨ (≐ δ 111010001) (≐ δ 111011100)) (∀ₗ (θ ↦ ((op_dc θ) (¬ (sy_dc κ (▶ θ))) ((us_dc j θ) (∧ (∀ₗ (τ ↦ (∧ (isint_cx (◀ τ)) (∨ (≐ (nth₀ (▶ τ) j) 0) (∧ (≐ (sumof (▶ τ)) 1) (≐ (⊠ (◀ τ) (◀ τ)) 1))))) (▶ (▶ θ))) (∀ₗ (α ↦ α) (⫴ (υ v ↦ (∨ (¬ υ) (∨ (≐ (▶ (▶ v)) 111010001) (≐ (▶ (▶ v)) 111011100)))) (use_sv (ℓ vi) (▶ (▶ θ))) vi))) ⊤))) ξ))
+ti_dc ∶ ℚ[i] → ℕ → ℕ → 𝔏 α → 𝔏 α      ⍝ an alternative without strict bounds for κ, and with 0 ⩽ κ over ℕ
+ti_dc δ ν j ξ ≔ (⧺ ((≐ δ 111011100) (∷ (fA_sv 1101 (mpneg_sv (mpv_sv ν j))) ⊥) ⊥) (⫶ (θ ↦ ((us_dc j θ) ((ρ ↦ ((≐ (◀ ρ) 1100) (fA_sv 1101 (mpadd_sv (▶ ρ) (mpc_sv ν 1))) (fA_sv (◀ ρ) (▶ ρ)))) (row_dc (▶ θ))) θ)) ξ))
+can_dc ∶ 𝔇 → ℚ[i] → ℕ → 𝔏 α → 𝔏 α → 𝔹
+can_dc κ δ j vi ξ ≔ (∀ₗ (θ ↦ ((op_dc θ) (¬ (sy_dc κ (▶ θ))) ((∀ₗ (τ ↦ (≐ (nth₀ (▶ τ) j) 0)) (▶ (▶ θ))) ⊤ (∧ (rl_dc (⫶ (v ↦ (◀ (▶ v))) vi) θ) (∧ (∀ₗ (τ ↦ (∨ (≐ (nth₀ (▶ τ) j) 0) (∧ (≐ (nth₀ (▶ τ) j) 1) (≐ (sumof (▶ τ)) 1)))) (▶ (▶ θ))) (∨ (≐ δ 1) (∀ₗ (α ↦ α) (⫴ (υ v ↦ (∨ (¬ υ) (∨ (≐ (▶ (▶ v)) 1101) (⩾ (▶ (▶ v)) 111010001)))) (use_sv (ℓ vi) (▶ (▶ θ))) vi)))))))) ξ)
+sy_dc ∶ 𝔇 → 𝔔 → 𝔹      ⍝ does the symbol occur?
+sy_dc κ ξ ≔ (ξ (θ ↦ ⊥) (σ ↦ (=ᶻ σ κ)) (φ ψ ↦ (∨ (sy_dc κ φ) (sy_dc κ ψ))) (β ↦ (sy_dc κ β)) (θ ↦ ⊥))
+us_dc ∶ ℕ → α → 𝔹      ⍝ does the variable j occur in the literal?
+us_dc j ξ ≔ (∧ (¬ (op_dc ξ)) (∃ₗ (τ ↦ (¬ (≐ (nth₀ (▶ τ) j) 0))) (▶ (▶ ξ))))
+spl_dc ∶ ℕ → 𝔏 α → 𝔏 (𝔏 α)      ⍝ x ≠ t as x < t or x > t
+spl_dc j ξ ≔ (foldr (θ ι ↦ ((∧ (us_dc j θ) (≐ (◀ (▶ θ)) 1)) (⧺ (⫶ (∷ (fA_sv 1100 (▶ (▶ θ)))) ι) (⫶ (∷ (fA_sv 111010000 (▶ (▶ θ)))) ι)) (⫶ (∷ θ) ι))) (∷ ⊥ ⊥) ξ)
+fme_dc ∶ ℕ → ℕ → 𝔏 α → α      ⍝ ∃ x_j of an alternative, as a formula
+fme_dc ν j ξ ≔ ((α ↦ (fAnd_sv (fml_dc (▶ α)) (foldr (ρ ι ↦ (fAnd_sv (atom_sv (◀ ρ) (▶ ρ)) ι)) (fC_sv ⊤) (el_dc (⫶ (κ ↦ ((≐ κ j) 1 0)) (⍳ ν)) (⫶ (θ ↦ (row_dc (▶ θ))) (◀ α)))))) (partition (us_dc j) ξ))
+⍝ ---- the normal form of a statement whose definitions are expanded and whose quantifiers are eliminated
+nf_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+nf_dc ε ψ ≔ (pe_gd ε (tg_gd ε (nn_dc ε (gd_gd ε ψ))))
+oq_dc ∶ 𝔏 α → 𝔹      ⍝ only opaque literals, at least one
+oq_dc ξ ≔ (∧ (¬ (∅ ξ)) (∀ₗ op_dc ξ))
+nn_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔔
+nn_dc ε ψ ≔ ((us ↦ ((∅ us) ((fo ε fuel ψ) fl_sv (prop_dc ε (▶ (fm_dc ε ψ))) tr_sv) ((ns ↦ ((φ ↦ ((∨ (∅ ns) (oq_dc (lits_dc φ))) (prop_dc ε φ) (sim_sv ε ψ ns))) (▶ (fm_dc ε ψ)))) (filter (υ ↦ (¬ (bool_dc υ))) us)))) (srt_sv ε (unk_sv ε ψ)))
+⍝ ---- the two views of a statement (Definitions 13.5, 10.16)
+alternatives ∶ Ω → 𝔏 Ω      ⍝ the alternatives of a statement: [] when it is false, [true] when it is valid
+alternatives ξ ≔ ((isf_dc (code_rd ξ)) ⊥ (al_dc (code_rd ξ)))
+al_dc ∶ 𝔔 → 𝔏 𝔔
+al_dc ξ ≔ ((τ ↦ ((mem_sv (symᶜ (◀ τ)) (∷ ᶜ∨ (∷ ᶜ∨Ω ⊥))) (⧺ (al_dc (⌃ (▶ τ))) (al_dc (⌃ (⌄ (▶ τ))))) (∷ ξ ⊥))) (spine ξ))
+verdict_pair ∶ Ω → 𝔓 Verdict Verdict      ⍝ (true at every instance?, true at some instance?), as far as it is known with the first instances, as many as --n says
+verdict_pair ξ ≔ (⊗ 𝐔 𝐔)
+verdict_pair_at ∶ Ω → ℕ → 𝔓 Verdict Verdict      ⍝ … with this number of instances
+verdict_pair_at ξ ν ≔ (⊗ 𝐔 𝐔)
+pair_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔓 Verdict Verdict      ⍝ the compiler writes (pair_dc ε⌜⌝) for verdict_pair and (pairn_dc ε⌜⌝) for verdict_pair_at
+pair_dc ε ξ ≔ (pairn_dc ε ξ indexᴷ)
+pairn_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → ℕ → 𝔓 Verdict Verdict
+pairn_dc ε ξ ν ≔ ((ζ ↦ ((ψ ↦ ((ist_dc ψ) (⊗ 𝐓 𝐓) ((isf_dc ψ) (⊗ 𝐅 𝐅) ((us ↦ ((∅ us) (⊗ 𝐔 𝐔) ((kn_dc ε us (ch_gd ε ψ) ζ ψ) (⊗ 𝐅 𝐓) (is_dc ε ν (⫶ (υ ↦ (⊗ (◀ υ) (va_gd ε υ))) us) ψ)))) (srt_sv ε (unk_sv ε ψ)))))) (la_gd ε (nf_dc ε ζ)))) (qe_dc ε (exp_sv ε dep_sv ξ)))
+kn_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔏 (𝔓 𝔇 ℚ[i]) → 𝔔 → 𝔔 → 𝔔 → 𝔹      ⍝ true at some but not at all values, by the rules alone; χ: the labels of the parameters
+kn_dc ε us χ ζ ψ ≔ ((∃ₗ (υ ↦ (≐ (▶ υ) 111000000)) us) ((φ ↦ (∧ (ist_dc χ) (∧ (∀ₗ (υ ↦ (≐ (▶ υ) 111000000)) us) (∧ (¬ (hasO_sv (▶ φ))) (∀ₗ (υ ↦ (¬ (∅ (drop (⊞ (ℓ us) (ℓ (lits_dc (▶ φ)))) (el_gd (rc_gd ε (◀ υ))))))) us))))) (fm_dc ε ψ)) ((ist_dc χ) (∨ (ex_dc ε ζ) (pt_dc ε ψ)) (∧ (ex_dc ε (nf_dc ε (bi_sv ᶜ∧ χ ψ))) (ex_dc ε (nf_dc ε (bi_sv ᶜ∧ χ (un_sv ᶜ¬ ψ)))))))
+is_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → ℕ → 𝔏 (𝔓 𝔇 (𝔓 𝔹 (𝔏 𝔔))) → 𝔔 → 𝔓 Verdict Verdict      ⍝ by the first ν instances, or by all of them when they are finitely many
+is_dc ε ν vs ψ ≔ ((κ ↦ (in_dc κ (⫶ (τ ↦ (nf_dc ε (qe_dc ε (foldr (υ ι ↦ (op_st (cl_st (◀ υ) ι) (▶ υ))) ψ τ)))) (take (κ 1000000000000000000000000 ν) (tup_dc (⫶ (υ ↦ (⊗ (◀ υ) (▶ (▶ υ)))) vs)))))) (∧ (∀ₗ (υ ↦ (◀ (▶ υ))) vs) (⩽ (foldr (υ ι ↦ (⊠ (ℓ (▶ (▶ υ))) ι)) 1 vs) 1000000000000000000000000)))
+pt_dc ∶ 𝔏 (𝔓 𝔇 𝔔) → 𝔔 → 𝔹      ⍝ finitely many points of ℝ or ℂ: x == a or x == b …, no a mentions a parameter
+pt_dc ε ξ ≔ ((us ↦ ((∧ (≐ (ℓ us) 1) (⩽ (▶ (⌃ us)) 1)) (◀ (alt_st ε (◀ (⌃ us)) ξ)) ⊥)) (srt_sv ε (unk_sv ε ξ)))
+in_dc ∶ 𝔹 → 𝔏 𝔔 → 𝔓 Verdict Verdict      ⍝ from the verdicts of the instances; κ: these are all instances
+in_dc κ ξ ≔ (⊗ ((∃ₗ isf_dc ξ) 𝐅 ((∧ κ (∀ₗ ist_dc ξ)) 𝐓 𝐔)) ((∃ₗ ist_dc ξ) 𝐓 ((∧ κ (∀ₗ isf_dc ξ)) 𝐅 𝐔)))
+⍝ the tuples of values of the parameters: every tuple occurs, so the pair grows to its supremum.  The values of ℕ are listed 0, 1, 2 …; of ℤ 0, 1, −1, 2 …; of ℤ[i] in
+⍝ the order of their codes; of ℚ by the sum of numerator and denominator; the real and the complex numbers are tried at rational points
+tup_dc ∶ 𝔏 (𝔓 𝔇 (𝔏 𝔔)) → 𝔏 (𝔏 (𝔓 𝔇 𝔔))
+tup_dc us ≔ (us (υ ι ↦ ((∅ ι) (⫶ (θ ↦ (∷ (⊗ (◀ υ) θ) ⊥)) (▶ υ)) (⫶ (π ↦ (∷ (⊗ (◀ υ) (◀ π)) (▶ π))) (dg_dc (▶ υ) (tup_dc ι))))) (∷ ⊥ ⊥))
+dg_dc ∶ 𝔏 α → 𝔏 β → 𝔏 (𝔓 α β)      ⍝ all pairs of two lists, finite or not, by the sum of the places
+dg_dc ξ η ≔ (concat (sr_dc ξ η))
+sr_dc ∶ 𝔏 α → 𝔏 β → 𝔏 (𝔏 (𝔓 α β))
+sr_dc ξ η ≔ (ξ (θ ι ↦ (η (κ λ ↦ (∷ (∷ (⊗ θ κ) ⊥) (zc_dc (⫶ (⊗ θ) λ) (sr_dc ι η)))) ⊥)) ⊥)
+zc_dc ∶ 𝔏 α → 𝔏 (𝔏 α) → 𝔏 (𝔏 α)
+zc_dc ξ η ≔ (ξ (θ ι ↦ (η (κ λ ↦ (∷ (∷ θ κ) (zc_dc ι λ))) (⫶ (ω ↦ (∷ ω ⊥)) ξ))) η)
+vl_dc ∶ ℚ[i] → 𝔏 𝔔      ⍝ the values of a domain
+vl_dc δ ≔ ((≐ δ 111011101) (∷ tr_sv (∷ fl_sv ⊥)) (⫶ (χ ↦ (𝔮ⁿ χ)) ((≐ δ 111011100) (from_dc 0) ((≐ δ 111010001) (∷ 0 (concatmap (ν ↦ (∷ ν (∷ (⊖ ν) ⊥))) (from_dc 1))) ((≐ δ 111010000) (gz_dc (◀ 0)) ((cplx_sv δ) (⫶ (π ↦ (⊜ (⊞ (◀ π) (⊠ 11 (▶ π))))) (dg_dc rat_dc rat_dc)) rat_dc))))))
+from_dc ∶ ℕ → 𝔏 ℕ
+from_dc ν ≔ (∷ ν (from_dc (⊞ ν 1)))
+gz_dc ∶ 𝔇 → 𝔏 ℤ[i]
+gz_dc ζ ≔ ((rgᴷ gaussᴷ ζ) (∷ (deᴷ gaussᴷ ζ) (gz_dc (sucᵏ ζ))) (gz_dc (sucᵏ ζ)))
+rat_dc ∶ 𝔏 ℚ
+rat_dc ≔ (∷ 0 (concatmap (σ ↦ (concatmap (ν ↦ ((≐ (gcd ν (⊟ σ ν)) 1) ((χ ↦ (∷ χ (∷ (⊖ χ) ⊥))) (÷ ν (⊟ σ ν))) ⊥)) (upto 1 (⊟ σ 1)))) (from_dc 1100)))
+⍝ ---- the root statement of the core (C4): the number of the distinct real roots of a polynomial in [a, b], by the theorem of Sturm
+roots_between ∶ 𝔏 ℚ → ℚ → ℚ → ℕ
+roots_between ξ α β ≔ ((≻ α β) 0 (⊞ (countroots ξ α β) ((≐ (polyeval ξ α) 0) 1 0)))

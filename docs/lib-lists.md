@@ -1,18 +1,19 @@
 # Lists, more (`lib/lists.imo`)
 
 Sixty-five functions on lists and the combinators that go with them, written in spec notation (trusted prelude, part 23).  Inspired by the
-list libraries of Haskell and of Pure (`takewhile`, `span`, `scanl`, `unfoldr`, `sortby`, `permutations`, …); every function is total,
-lazy where laziness is possible, and written with the Scott encoding of lists, so it runs on base-(i − 1) digit strings like the rest of the library.
+list libraries of Haskell and of Pure (`takewhile`, `span`, `scanl`, `unfoldr`, `sortby`, `permutations`, …); every function states its bounds,
+is lazy where laziness is possible, and written with the Scott encoding of lists, so it runs on base-(i − 1) digit strings like the rest of the library.
 
 ## Conventions
 
 * A **maybe** is a list of at most one element: `[]` is nothing, `[x]` is just x.  `lookup`, `find`, `findindex`, `indexof`, `readnat`, `dget`
-  return maybes, so `head`-like partial functions never fail: a program asks `isnil(r)`.
+  return maybes: a program asks `isnil(r)`.
+* The other **partial functions have bounds** and fail outside of them with the exact reason: `hd`, `last`, `maximum`, `minimum`, `maximumby`, `minimumby`,
+  `foldl1` and `foldr1` need a list that is not empty (`the empty list has no first element`), and `nth(xs, n)` needs an element with the number n.
 * A **predicate** `p` is `α → Bool`; an **order** `le` is `α → α → Bool` with `le(a, b)` meaning "a may stay before b".  Every function that
-  compares takes the comparison as an argument (`…by`) — the language has no class of ordered types, only the classes ℕ ℤ ℚ and
+  compares takes the comparison as an argument (`…by`) — the language has no name for "a set with an order", only the sets ℕ ℤ ℚ and
   the overloads `maximum`, `minimum`, `sort`.
 * Counters (`splitat`, `rotate`, `chunks`, `windows`, `applyn`, `combinations`) are natural numbers; internally they count down in base-(i − 1) digits (`∅ᶻ`, `⊟ᶻ`).
-* The fold of an empty list without a start value (`foldl1`, `foldr1`) is `⊥` (false / 0), as the head of an empty list is.
 
 ## What is there
 

@@ -221,8 +221,9 @@ def main():
             if name == "V4": ok_t = ok_t or strip(type_counts(G)) == {(): 1, (2,): 2, (2, 2): 1}      # V4 acting on two pairs of roots
             if not ok_t: bad.append((nm, 'types', type_counts(G)))
     rep(f"galoisgroup / galoisname / galoisorder: {len(KNOWN)} polynomials (quadratics, cubics, quartics, reducible products, constants, squares) — name, order, a permutation group with the cycle types of S4, A4, V4, D4, C4, S3, C3", not bad, str(bad[:3]))
-    rep("galoisgroup of x^5 - 2 and x^5 - x - 1 (degree 5): [] / the empty name / order 0 — outside the cases handled",
-        all(nss(f'gu{k}') == [] and tx(f'gv{k}') == "" and nat(V(f'gw{k}')) == 0 for k in range(len(UNSUPPORTED))))
+    no = "the Galois group is not computed for this polynomial"
+    rep("galoisgroup, galoisname and galoisorder of x^5 - 2 and x^5 - x - 1 (degree 5): an error with the exact reason",
+        all(no in (failure(g) or '') for k in range(len(UNSUPPORTED)) for g in (lambda: nss(f'gu{k}'), lambda: tx(f'gv{k}'), lambda: nat(V(f'gw{k}')))))
     # ---- the Frobenius census is contained in the cycle types of the group (Dedekind), and the group types are met (Chebotarev), checked on the unions
     bad, miss = [], []
     for k, (nm, f, name, order) in enumerate(KNOWN):

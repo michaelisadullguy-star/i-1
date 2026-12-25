@@ -26,7 +26,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import imo, layers, syntax
 from imo import Program
-from imotypes import num_class
+from classes import num_class
 from base_b import val, gmul
 from syntax import show_type
 
@@ -85,7 +85,7 @@ HUM_ROWS = [
     "b in \\QQ := 0.5 + 0.25",
     "c in \\ZZ := -3 + 1",
     "w in \\Q := (1 + 2 * i) * (3 - i)",
-    "v in Bool := 1 geq 2 and not (3 lt 2)",
+    "v in Bool := 1 >= 2 and not (3 < 2)",
     "sq(x) in \\Q -> \\Q := x * x + 1",
     "y in \\Q := sq(1 + i)",
     "u in \\R := pi + e",
@@ -94,7 +94,7 @@ HUM_ROWS = [
     "r in \\D := j * k + 1",
     "t in String := \"ab\" ++ \"c\"",
     "n in \\NN := length(\"héllo\")",
-    "all in Bool := forall(k in \\NN |-> k geq 0, range(5))",
+    "all in Bool := forall(k in \\NN |-> k >= 0, range(5))",
     "ex in \\R := exp(i / 2)",
     "h in \\ZZ := 2 ^ 10 div 3",
     "z0 in \\Q := 1 / 0",
@@ -149,7 +149,7 @@ ROLE = {
  'pymo/imo_core.py': 'lazy call-by-need evaluator (terms compiled to Python), numeral reader, value decoders',
  'pymo/base_b.py': 'Python twin of the base-(i−1) arithmetic (reference for the tests)',
  'pymo/syntax.py': 'spec lexer and parser, class terms, pretty-printers, erasure to lambda terms',
- 'pymo/imotypes.py': 'the class checker (classes, facts, overloads, coercions, ascription)',
+ 'pymo/classes.py': 'the class checker (classes, facts, overloads, coercions, ascription)',
  'pymo/quote.py': 'quotation of statements as numeric codes, and the definitions table, for the simplifier',
  'pymo/numeral.py': 'writes and reads base-(i−1) numerals (a helper for authoring)',
  'pymo/layers.py': 'binary lexer, doc 1, spec ↔ bin translation, file sections',
@@ -175,19 +175,21 @@ ROLE = {
  'lib/linalg.imo': 'prelude 9: vectors, matrices, determinant, solve, inverse',
  'lib/set.imo': 'prelude 10: sets as membership tests',
  'lib/text.imo': 'prelude 11: decimal output without division, show functions',
- 'lib/poly.imo': 'prelude 13: polynomials over ℚ[i]: gcd, resultants, Sturm, real roots, factorisation over ℚ',
- 'lib/complex.imo': 'prelude 14: functions of a complex variable: logs, powers, inverse trigonometric and hyperbolic functions, Γ, ζ, erf, Bessel, elliptic integrals',
- 'lib/numtheory.imo': 'prelude 15: number theory',
- 'lib/ring.imo': 'prelude 16: Z/n, ideals, quotient rings, multivariate polynomials, Gröbner bases',
- 'lib/field.imo': 'prelude 17: GF(p), GF(p^n), number fields, algebraic numbers',
- 'lib/group.imo': 'prelude 18: permutation groups',
- 'lib/galois.imo': 'prelude 19: Galois groups of low-degree polynomials, cyclotomy, Frobenius',
- 'lib/prove.imo': 'prelude 20: Prop, the relations on ℝ[i], the three-valued prover, predicates',
- 'lib/solve.imo': 'prelude 21: simplify′ — the engine that finds the simplest form',
- 'lib/codec.imo': 'prelude 22: types as decoding keys — pairs of integers as a + b·i, strings as numbers, pairs of strings',
+ 'lib/poly.imo': 'prelude 12: polynomials over ℚ[i]: gcd, resultants, Sturm, real roots, factorisation over ℚ',
+ 'lib/complex.imo': 'prelude 13: functions of a complex variable: logs, powers, inverse trigonometric and hyperbolic functions, Γ, ζ, erf, Bessel, elliptic integrals',
+ 'lib/numtheory.imo': 'prelude 14: number theory',
+ 'lib/ring.imo': 'prelude 15: Z/n, ideals, quotient rings, multivariate polynomials, Gröbner bases',
+ 'lib/field.imo': 'prelude 16: GF(p), GF(p^n), number fields, algebraic numbers',
+ 'lib/group.imo': 'prelude 17: permutation groups',
+ 'lib/galois.imo': 'prelude 18: Galois groups of low-degree polynomials, cyclotomy, Frobenius',
+ 'lib/prove.imo': 'prelude 19: Prop, the relations on ℝ[i], the three-valued prover, predicates',
+ 'lib/solve.imo': 'prelude 20: simplify′ — the engine that finds the simplest form',
+ 'lib/codec.imo': 'prelude 21: one code read in several sets — pairs of integers as a + b·i, strings as numbers, pairs of strings',
+ 'lib/param.imo': 'prelude 49: sym and unknown — formal names, free parameters and placeholders',
+ 'lib/sets.imo': 'prelude 50: definition sets — set-builders, written-out sets, union, intersection, difference, complement, membership',
  'lib/prelude.bin.imo': 'the whole prelude in binary notation (generated)',
- 'tests/harness.py': 'shared helpers of the suites; --core pymo|haskimo|rustimo chooses the core under test',
- 'tests/core_serve.py': 'Haskimo and Rustimo as cores of the shared suites: haskimo serve / rustimo serve behind the API of the harness',
+ 'tests/harness.py': 'shared helpers of the suites; --core pymo|rustimo chooses the core under test',
+ 'tests/core_serve.py': 'Rustimo as the core of the shared suites: rustimo serve behind the API of the harness',
  'tests/run_suites.py': 'runs every suite on every core it supports',
  'tests/test_layers.py': 'notations, docs, checker, Char/String, order, quantifiers, analysis',
  'tests/test_algebra.py': 'ℤ[i], ℚ[i], Cayley–Dickson tower, lazy ℝ[i], function spaces',
@@ -196,12 +198,14 @@ ROLE = {
  'tests/test_strings.py': 'lib/strings.imo against Python oracles',
  'tests/test_dict.py': 'lib/dict.imo (tries) against Python containers',
  'tests/langtest.py': 'library tests as human-notation programs, with Python oracles',
- 'tests/test_classes.py': 'the class system: lattice against a model, overload sets, human operators, on every core',
+ 'tests/test_classes.py': 'the declarations: inclusions of the classes against a model, overload sets, human operators',
  'tests/classes.golden.json': 'digests of the checker messages on which all the cores agree (written by test_classes.py --bless)',
  'tests/test_library.py': 'the library, from the human notation, against Python references',
  'tests/test_output.py': 'main, the printer, output notations and round trips',
  'tests/test_prove.py': 'predicates: true / false / undetermined answers, the all-binary program, the one-system laws',
- 'tests/test_predicates.py': 'statements: unknowns, Prop, quotation, printing',
+ 'tests/test_predicates.py': 'statements: free parameters, Prop, quotation, printing',
+ 'tests/test_params.py': 'declarations: sym, unknown, embedded declarations, the static errors',
+ 'tests/test_sets.py': 'definition sets: set-builders, written-out sets, operations, membership',
  'tests/test_solve.py': 'the simplifier against hand-checked answers and exact arithmetic',
  'tests/test_poly.py': 'polynomials',
  'tests/test_numtheory.py': 'number theory',
@@ -211,30 +215,17 @@ ROLE = {
  'tests/test_ring.py': 'rings and Gröbner bases',
  'tests/test_field.py': 'finite fields, number fields, algebraic numbers',
  'tests/test_galois.py': 'Galois groups, cyclotomy, Frobenius',
- 'tests/test_codec.py': 'types as decoding keys: Z[i], Z^2, fractions, String^2',
+ 'tests/test_codec.py': 'one code read as an element of Z[i], Z^2, a fraction, String^2',
+ 'tests/test_spec.py': 'the test obligations T1–T30 of the specification, on every implementation; the programs of docs/foundation.md',
+ 'tests/specmodel.py': 'the classes of the specification modelled in Python, for test_spec.py',
  'tests/test_readme.py': 'checks the numbers and messages written by hand in the README',
  'tests/refmath.py': 'independent Python reference for ℚ[i] and the Cayley–Dickson tower',
- 'tests/conformance/run.py': 'the interpreter-neutral test: the same command lines on Pymo, Haskimo and Rustimo, compared byte for byte',
+ 'tests/conformance/run.py': 'the interpreter-neutral test: the same command lines on every implementation, compared byte for byte',
  'pymo/mkconformance.py': 'writes the library sweep of the conformance suite and its list of cases',
- 'i1': 'dispatcher: runs Pymo, Haskimo or Rustimo (--impl pymo|haskimo|rustimo|all)',
- 'install.sh': 'installer: any of Pymo, Haskimo and Rustimo (i1, pymo, haskimo, rustimo)',
- 'haskimo/build.sh': 'builds Haskimo, build/haskimo, with plain ghc',
+ 'i1': 'dispatcher: runs any implementation by name (--impl pymo|rustimo|cimo|compimo|auto|all)',
+ 'install.sh': 'installer: any of Pymo, Rustimo, Cimo and Compimo, and the dispatcher i1',
  'rustimo/build.sh': 'builds Rustimo, build/rustimo, with plain cargo (no crates)',
- 'Makefile': 'make (build Haskell and Rust), install, test, conformance',
- 'haskimo.cabal': 'cabal package of Haskimo',
- 'haskimo/app/Main.hs': 'Haskell: the command line (run, check, translate, eval, text)',
- 'haskimo/src/I1/Base.hs': 'Haskell: digit arithmetic of base i−1, Python-compatible repr and %g',
- 'haskimo/src/I1/Syntax.hs': 'Haskell: spec lexer and parser, class terms, pretty-printers, erasure',
- 'haskimo/src/I1/Layers.hs': 'Haskell: binary lexer, doc 1, spec ↔ bin translation, file sections',
- 'haskimo/src/I1/Hum.hs': 'Haskell: doc 2, human lexer and Pratt parser',
- 'haskimo/src/I1/Types.hs': 'Haskell: the class checker',
- 'haskimo/src/I1/Quote.hs': 'Haskell: quotation of statements as numeric codes',
- 'haskimo/src/I1/Core.hs': 'Haskell: the lazy evaluator and the value decoders',
- 'haskimo/src/I1/Program.hs': 'Haskell: loader / driver',
- 'haskimo/src/I1/Output.hs': 'Haskell: the printer, the Speller, main and the output notations',
- 'haskimo/src/I1/Serve.hs': 'Haskell: haskimo serve, a loaded program as a service for the shared test suite',
- 'haskimo/src/I1/EmbedTH.hs': 'Haskell: compile-time embedding of lib/*.imo and the two docs',
- 'haskimo/src/I1/Data.hs': 'Haskell: the embedded system files',
+ 'Makefile': 'make: build Rustimo and Cimo, Compimo by name; install, test, conformance',
  'rustimo/Cargo.toml': 'cargo package of Rustimo (no dependencies)',
  'rustimo/src/main.rs': 'Rust: the command line (run, check, translate, eval, text, serve)',
  'rustimo/src/base.rs': 'Rust: digit arithmetic of base i−1, Python-compatible repr and %g',
@@ -242,7 +233,7 @@ ROLE = {
  'rustimo/src/syntax.rs': 'Rust: spec lexer and parser, class terms, pretty-printers, erasure',
  'rustimo/src/layers.rs': 'Rust: binary lexer, doc 1, spec ↔ bin translation, file sections',
  'rustimo/src/hum.rs': 'Rust: doc 2, human lexer and Pratt parser',
- 'rustimo/src/types.rs': 'Rust: the class checker',
+ 'rustimo/src/classes.rs': 'Rust: the class checker',
  'rustimo/src/quote.rs': 'Rust: quotation of statements as numeric codes',
  'rustimo/src/core.rs': 'Rust: the lazy evaluator (flat closures, explicit stack, update frames) and the value decoders',
  'rustimo/src/program.rs': 'Rust: loader / driver',
@@ -258,30 +249,34 @@ ROLE = {
  'compimo/rt/imo_rt.h': 'Compimo (C): the header of the run-time system',
 }
 SUITES = ('layers', 'algebra', 'axioms', 'library', 'output', 'prove', 'readme')        # their output is quoted in the README
-MORE = ('predicates', 'solve', 'poly', 'numtheory', 'group', 'linalg', 'complex', 'ring', 'field', 'galois', 'codec')      # timed only
+MORE = ('predicates', 'params', 'sets', 'solve', 'poly', 'numtheory', 'group', 'linalg', 'complex', 'ring', 'field', 'galois', 'codec')      # timed only
 ALL = SUITES + MORE
 # ----------------------------------------------------------------------------------------------------------------- the table of files (§16.2)
 # The rows of ROLE come first, one file each (ROLE also annotates the tree of §17); then the single files of LOC_EXTRA; then the bundles of LOC_BUNDLES, each
 # of which counts the files it matches together (a pattern with * or {a,b}) and does not list them one by one.  A row whose text the other cores made stale
 # is rewritten by LOC_FIX.  Every file that git tracks or has not been told to ignore must belong to a row (README.md itself, assembled from readme/part*.md,
 # is the one exception: it is not counted); a file without a row is counted in "other files" and reported on standard error.
-LOC_FIX = {
- 'i1': 'dispatcher: runs any core by name (--impl pymo|haskimo|rustimo|compimo|ocamimo|schimo|cimo|rimo); auto, both and all use Pymo, Haskimo and Rustimo',
- 'Makefile': 'make: build the cores and the compiler, install, test, conformance',
- 'tests/harness.py': 'shared helpers of the suites; --core NAME chooses the core under test',
-}
+LOC_FIX = {}
 LOC_EXTRA = {
- 'pymo/setauthor.py': "puts the author's name and email into LICENSE, COMMERCIAL.md, haskimo.cabal and the README sources",
- 'haskimo/README.md': 'Haskimo: build, modules and differences',
- 'compimo/src/program.rs': 'Compimo: loader / driver',
+ 'pymo/setauthor.py': "puts the author's name and email into LICENSE, COMMERCIAL.md and the README sources",
  'tests/test_theory.py': 'the theories: packages of axioms, verdicts and simplest forms',
  'docs/doc1.sbl': 'doc 1: spec symbol := bin symbol (append-only; generated by pymo/mkdoc1.py)',
  'docs/doc2.sbl': 'doc 2: human symbol := spec / bin symbol(s) ; role',
 }
 LOC_BUNDLES = [
+ ('lib/{code,verdict,class,finset,struct,domain,model,decide,ground,level,system,cauchy}.imo',
+  'prelude 51–62: the foundation: codes, verdicts and guards, classes, sets and mappings, structures, mathematical domains, axioms and certificates, the decision core, levels, reals with a modulus'),
+ ('lib/prelude.sha256', 'the content hash of the all-binary prelude'),
+ ('docs/foundation.md', 'the guide to the foundation: sets and fields, not types'),
+ ('docs/spec/**', 'the specification that defines the language'),
+ ('tests/spec/**', 'the cases, the runs and the programs of test_spec.py'),
+ ('rustimo/src/{settings,trace,results}.rs', 'Rust: the settings of a run, traces, certificates and failures'),
+ ('pymo/settings.py', 'the settings of a run and its exit status'),
+ ('pymo/mkcode.py', 'writes the state tables of the digit algorithms into lib/code.imo'),
+ ('tests/test_libnames.py', 'every name that the library uses is declared, and defined in one module'),
  ('lib/MANIFEST', 'the prelude files in loading order (every core reads it)'),
- ('lib/{lists,strings,dict}.imo', 'prelude 23–25: lists, characters and strings, containers (tries over the base i−1 digits)'),
- ('lib/{term,parse,rewrite,boolalg}.imo', 'prelude 26–29: terms, parser and printer, rewriting, Boolean algebra by decision diagrams'),
+ ('lib/{lists,strings,dict}.imo', 'prelude 22–24: lists, characters and strings, containers (tries over the base i−1 digits)'),
+ ('lib/{term,parse,rewrite,boolalg}.imo', 'prelude 25–28: terms, parser and printer, rewriting, Boolean algebra by decision diagrams'),
  ('lib/{theory,theories,polynf,fm,intuit}.imo', 'prelude 30–34: the theory engine: packages of axioms, polynomial normal forms, Fourier–Motzkin, intuitionistic logic'),
  ('lib/th_{algebra,found,prob}.imo', 'prelude 35–37: packages: groups, lattices, sets; ZFC and ETCS; Kolmogorov'),
  ('lib/{calendar,combin,encode,geom,graph,prng,psd,regex,stats,th_geom,th_piece,th_topo}.imo',
@@ -290,20 +285,17 @@ LOC_BUNDLES = [
  ('libsrc/{build.sh,gen/*}', 'libsrc/build.sh translates them to lib/*.imo; gen/ writes the geometry and topology packages'),
  ('rustimo/{README.md,build.rs,Cargo.lock}', 'Rustimo: notes, the script that embeds the prelude, the lock file'),
  ('compimo/{build.rs,build.sh,Cargo.toml,Cargo.lock}', 'Compimo: the build files'),
- ('ocamimo/**', 'OCamimo, the OCaml interpreter: base, bigint, syntax, layers, hum, types, quote, core, program, output, main; build scripts'),
- ('schimo/**', 'Schimo, the Racket interpreter: the same modules without bigint; build scripts'),
  ('cimo/**', 'Cimo, the C interpreter: one file per module, util.c holds the big integers and the digits; build scripts'),
- ('rimo/**', 'Rimo, the R interpreter: one file per module, the package gmp for the exact numbers; build script'),
  ('tests/test_{calendar,combin,encode,geom,graph,prng,regex,stats}.py', 'the small libraries against Python oracles (datetime, math, base64, zlib, fractions, re, statistics)'),
  ('tests/{run_imo.sh,conformance/run.sh,conformance/run_case.sh}', 'shell runners of the self-checking programs and of the conformance cases: no Python'),
  ('tests/conformance/{cases.txt,expected.json}', 'the conformance cases, and the output on which all the cores agree'),
  ('tests/imo/full/*', 'self-checking .imo programs, the full set (written by the Python suites with LANGTEST_EMIT)'),
- ('tests/imo/small/*', 'self-checking .imo programs, the sample for the slow cores (Pymo, Rimo)'),
+ ('tests/imo/small/*', 'self-checking .imo programs, the sample for Pymo'),
  ('tests/conformance/programs/**', 'programs of the conformance cases: the examples, recorded sessions and the library sweep (generated)'),
  ('tests/conformance/expected/**', 'the expected standard output (.out) and exit status (.rc) of every case'),
  ('tests/logs/*', 'the output of the last run of the Python suites on each core (quoted in §16.3)'),
  ('docs/{authoring,axioms,predicates,prove}.md', 'guides and designs: writing prelude code, the audit of the axioms of ℚ[i], predicates, the prover'),
- ('docs/{compimo,cimo,ocamimo,schimo,rimo}.md', 'one page for the compiler and for each of the other cores'),
+ ('docs/{compimo,cimo}.md', 'one page for the compiler and one for Cimo'),
  ('docs/lib-*.md', 'reference pages of the library modules'),
  ('docs/*.generated.md', 'the reference tables, and doc 2 as a table (generated)'),
  ('examples/*', 'example programs, one notation per file'),
@@ -313,13 +305,9 @@ LOC_BUNDLES = [
 LOC_AREAS = [                                              # in the order of the tables; the first prefix that starts a path decides
  ('Pymo (Python)', ('pymo/',)),
  ('library (`lib/`, `libsrc/`)', ('lib/', 'libsrc/')),
- ('Haskimo (Haskell)', ('haskimo',)),
  ('Rustimo (Rust)', ('rustimo/',)),
  ('Compimo, the compiler (Rust and C)', ('compimo/',)),
- ('OCamimo (OCaml)', ('ocamimo/',)),
- ('Schimo (Racket)', ('schimo/',)),
  ('Cimo (C)', ('cimo/',)),
- ('Rimo (R)', ('rimo/',)),
  ('tests', ('tests/',)),
  ('documentation and examples (`docs/`, `readme/`, `examples/`)', ('docs/', 'readme/', 'examples/')),
  ('top level (dispatcher, installer, Makefile, licence)', ('',)),
@@ -337,7 +325,7 @@ def loc_files():                                           # everything git trac
             ds[:] = [x for x in ds if x not in ('.git', 'build', 'dist-newstyle', 'target', '__pycache__', 'compiled')]
             fs += [os.path.relpath(os.path.join(d, n), ROOT).replace(os.sep, '/') for n in names
                    if not n.endswith('.pyc') and not re.match(r'data[_-]gen\.', n)]
-    return sorted(f for f in set(fs) if f != 'README.md' and os.path.isfile(path(f)))
+    return sorted(f for f in set(fs) if f != 'README.md' and not f.endswith('.pdf') and os.path.isfile(path(f)))      # a PDF has no lines
 def braces(pat):                                           # 'a/{b,c}.x' -> ['a/b.x', 'a/c.x']
     m = re.search(r'\{([^{}]*)\}', pat)
     return [pat] if not m else [x for alt in m.group(1).split(',') for x in braces(pat[:m.start()] + alt + pat[m.end():])]
@@ -381,19 +369,17 @@ def p_testlog():
     return log
 
 def test_times():
-    """suite -> (checks, seconds on Pymo, seconds on Haskimo or None, seconds on Rustimo or None); None for a suite that runs on Pymo only"""
+    """suite -> (checks, seconds on Pymo, seconds on Rustimo or None for a suite that runs on Pymo only)"""
     res = {}
     for f in ALL:
         m = re.search(r'(\d+)/(\d+) passed\s+\(([\d.]+)s\)', read(f'tests/logs/{f}.txt'))
         assert m and m.group(1) == m.group(2), f"{f}: not all tests passed"
-        other = {}
-        for core, label in (('haskimo', 'Haskimo'), ('rustimo', 'Rustimo')):
-            other[core] = None
-            if os.path.exists(path(f'tests/logs/{f}.{core}.txt')):
-                mh = re.search(r'(\d+)/(\d+) passed\s+\(([\d.]+)s\)', read(f'tests/logs/{f}.{core}.txt'))
-                assert mh and mh.group(1) == mh.group(2) == m.group(2), f"{f}: not all tests passed on {label} (or a different number of checks)"
-                other[core] = float(mh.group(3))
-        res[f] = (int(m.group(2)), float(m.group(3)), other['haskimo'], other['rustimo'])
+        fast = None
+        if os.path.exists(path(f'tests/logs/{f}.rustimo.txt')):
+            mr = re.search(r'(\d+)/(\d+) passed\s+\(([\d.]+)s\)', read(f'tests/logs/{f}.rustimo.txt'))
+            assert mr and mr.group(1) == mr.group(2) == m.group(2), f"{f}: not all tests passed on Rustimo (or a different number of checks)"
+            fast = float(mr.group(3))
+        res[f] = (int(m.group(2)), float(m.group(3)), fast)
     return res
 
 def p_times():
@@ -406,16 +392,13 @@ def p_times():
         _, t = run(f'eval examples/target.hum.imo z {N}'); meas.append((f'eval examples/target.hum.imo z {N}', t))
     rows = ['| command | wall-clock |', '|:--|--:|']
     for c, t in meas: rows.append(f"| `python3 pymo/i1.py {c}` | {t:.1f} s |")
-    srows = ['| suite | checks | on Pymo | on Haskimo | on Rustimo |', '|:--|--:|--:|--:|--:|']
+    srows = ['| suite | checks | on Pymo | on Rustimo |', '|:--|--:|--:|--:|']
     for f in ALL:
-        n, tp, th, tr = tt[f]
-        if th is None and tr is None:
-            srows.append(f"| `tests/test_{f}.py` | {n} | {tp:.0f} s | — (tests the Python API of Pymo) | — |")
-        else:
-            srows.append(f"| `tests/test_{f}.py` | {n} | {tp:.0f} s | {th:.0f} s | {tr:.0f} s |")
+        n, tp, tr = tt[f]
+        srows.append(f"| `tests/test_{f}.py` | {n} | {tp:.0f} s | " + ('— (tests the Python API of Pymo)' if tr is None else f'{tr:.0f} s') + ' |')
     return ("Measured while building this README (Python " + platform.python_version() + ", " + str(os.cpu_count()) + " cores; the suites ran four at a time).  "
             "Every command includes loading and checking the whole prelude.\n\n" + '\n'.join(rows) + '\n\n'
-            "The test-suites, on the three cores (`python3 tests/run_suites.py`; the same checks, the same counts):\n\n" + '\n'.join(srows) + '\n')
+            "The test-suites (`python3 tests/run_suites.py`; the same checks, the same counts):\n\n" + '\n'.join(srows) + '\n')
 
 def p_conformance():
     ids = [ln.split('\t')[0] for ln in read('tests/conformance/cases.txt').split('\n') if ln.strip() and not ln.startswith('#')]
@@ -431,7 +414,7 @@ def p_conformance():
     return (f"The suite has {len(ids)} cases: {len(ex)} on the shipped examples (every command of [§2](#2-quick-start), the three output notations, the all-binary prelude); "
             f"{len(sess)} on {n_sess} programs recorded from the Python test-suites (each with `check`, `translate --to spec`, `translate --to bin` and `run`); "
             f"{len(err)} on the programs of the error-message table of [§7.6](#76-error-messages-as-the-checker-prints-them), {len(misc)} on hand-written edge cases "
-            f"(literals and escapes, comments, mixed sections, errors, unknowns, big numbers), {len(cli)} on the command line itself and {len(theory)} on the theories of [`docs/lib-theory.md`](docs/lib-theory.md) (simplest forms, verdicts, packages); "
+            f"(literals and escapes, comments, mixed sections, errors, free parameters, big numbers), {len(cli)} on the command line itself and {len(theory)} on the theories of [`docs/lib-theory.md`](docs/lib-theory.md) (simplest forms, verdicts, packages); "
             f"and {len(lib)} in the library sweep (`pymo/mkconformance.py` writes one-line programs `main in <class> := name(arguments)` for every function of the standard library "
             f"that has a human name and a signature it can write literals for; a few are also printed in `--out spec` and `--out bin`).  "
             f"`python3 tests/conformance/run.py --fast` skips the slow cases.")
@@ -451,22 +434,21 @@ def measure(argv):
     return time.time() - t, peak / 1024
 
 def p_hstimes():
-    hs, rs = path('build/haskimo'), path('build/rustimo')
-    if not (os.path.exists(hs) and os.path.exists(rs)):
-        return "(Build Haskimo and Rustimo — `make` — to see a table of run times and memory next to Pymo's here.)"
-    rows = ['| command | Pymo | Haskimo | Rustimo |', '|:--|--:|--:|--:|']
+    exes = [('Pymo', [PY, path('pymo/i1.py')])] + [(n.capitalize(), [path('build/' + n)]) for n in ('rustimo', 'cimo', 'compimo') if os.path.exists(path('build/' + n))]
+    if len(exes) < 4: return "(Build Rustimo, Cimo and Compimo — `make all compimo` — to see a table of their run times and memory here.)"
+    rows = ['| command | ' + ' | '.join(n for n, _ in exes) + ' |', '|:--|' + '--:|' * len(exes)]
     for c in ('run examples/hello.hum.imo', 'check examples/target.hum.imo', 'run examples/main.hum.imo', 'run examples/prove.hum.imo',
-              'run examples/predicates.hum.imo', 'eval examples/target.hum.imo z 30'):
-        args = shlex.split(c)
+              'run examples/predicates.hum.imo', 'run examples/foundation.hum.imo'):
         cells = []
-        for exe in ([PY, path('pymo/i1.py')], [hs], [rs]):
-            t, mb = measure(exe + args)
+        for n, exe in exes:
+            if n == 'Compimo': subprocess.run(exe + shlex.split(c), cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)      # the program is compiled once and cached
+            t, mb = measure(exe + shlex.split(c))
             cells.append(f"{t:.2f} s, {mb:.0f} MB")
         rows.append(f"| `i1 {c}` | " + ' | '.join(cells) + ' |')
-    ghc = subprocess.run(['ghc', '--numeric-version'], capture_output=True, text=True).stdout.strip()
     rustc = subprocess.run(['rustc', '--version'], capture_output=True, text=True).stdout.strip()
-    return ("The same commands on the three interpreters, measured while building this README (wall-clock time and peak resident memory; `haskimo` built with GHC " + ghc +
-            " at `-O1`, `rustimo` with " + rustc + " in release mode; each run includes loading and checking the whole prelude):\n\n" + '\n'.join(rows) + '\n')
+    gcc = subprocess.run(['gcc', '-dumpfullversion'], capture_output=True, text=True).stdout.strip()
+    return ("The same commands on the four implementations, measured while building this README (wall-clock time and peak resident memory; " + rustc + " in release mode, gcc " + gcc +
+            "; each run includes loading and checking the whole prelude; for Compimo it is the second run, when the compiled program is in the cache):\n\n" + '\n'.join(rows) + '\n')
 
 TREE_NOTES = {
  'README.md': 'this file (generated by pymo/mkreadme.py)', 'docs': 'the two system documents and generated reference tables',
@@ -476,11 +458,10 @@ TREE_NOTES = {
  'target.hum.imo': 'π + e·i in human notation', 'target.spec.imo': '… in spec notation', 'target.bin.imo': '… in binary notation', 'target.sbl': 'local symbols of target.bin.imo',
  'spaces.hum.imo': 'sequence space', 'spaces.spec.imo': '', 'spaces.bin.imo': '', 'spaces.sbl': '', 'analysis.hum.imo': 'exp, sin, cos, Euler', 'quaternion.hum.imo': 'quaternions', 'sedenion.hum.imo': 'sedenions: zero divisors, in human notation',
  'hello.hum.imo': 'text, with a main', 'hello.bin.imo': '… in binary notation', 'hello.sbl': '', 'main.hum.imo': 'a program: main ∶ String', 'point.hum.imo': 'one value in the three output notations', 'prove.hum.imo': 'predicates: relations on ℝ[i] simplified by logic', 'prove.bin.imo': '… the same program in binary notation', 'prove.sbl': '', 'axioms.md': 'the axiom audit of ℚ[i]: statements and proofs', 'prove.md': 'predicates on ℝ[i]: rules, soundness, limits', 'tower.spec.imo': 'Cayley–Dickson over lazy ℝ[i]', 'bad.hum.imo': 'a program the checker rejects', 'norm.hum.imo': 'a user-defined function',
- 'haskimo': 'Haskimo, the Haskell interpreter of the same specification', 'app': '', 'src': '', 'I1': '', 'build.sh': '', 'Makefile': '', 'haskimo.cabal': '',
- 'haskimo/README.md': 'build, modules and differences of Haskimo', 'rustimo/README.md': 'build, modules, the evaluator and differences of Rustimo', 'Cargo.toml': '', 'Cargo.lock': '', 'tests/conformance/programs/README.md': 'where each recorded program comes from',
+ 'cimo': 'Cimo, the C interpreter', 'compimo': 'Compimo, the compiler', 'foundation.md': 'the guide to the foundation: sets and fields, not types', 'spec': 'the specification', 'src': '', 'rt': '', 'build.sh': '', 'Makefile': '',
  'tests/conformance/programs': 'programs of the cases: examples/ and recorded sessions s001 …, and lib/, the library sweep', 'tests/conformance/programs/lib': 'one-line programs, one per library function and signature (generated: pymo/mkconformance.py)',
  'conformance': 'the interpreter-neutral test (tests/conformance/run.py)', 'cases.txt': 'the cases: id, flags, command line', 'expected.json': 'the expected output of every case: the bytes on which all the cores agree',
- 'programs': 'programs of the cases', 'i1': 'dispatcher: --impl pymo|haskimo|rustimo|all', 'install.sh': 'installs any of Pymo, Haskimo and Rustimo',
+ 'programs': 'programs of the cases', 'i1': 'dispatcher: --impl pymo|rustimo|cimo|compimo|auto|all', 'install.sh': 'installs any of the four implementations',
  '.gitignore': '', 'LICENSE': 'the i-1 License: non-commercial, attribution, strong copyleft; commercial use by paid license', 'COMMERCIAL.md': 'how to request a commercial license',
 }
 def p_tree():

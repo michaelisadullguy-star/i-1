@@ -1,1 +1,1 @@
-main in Bool := isprimitivepoly(12, [9, -2, 6])
+main in Bool := isprimitivepoly(7, [9, -2, 6])

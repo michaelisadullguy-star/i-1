@@ -1,1 +1,1 @@
-main in List(\NN) := cycletype([12, 5, 7])
+main in List(\NN) := cycletype([2, 0, 1, 4, 3, 5])

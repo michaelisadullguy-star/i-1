@@ -1,0 +1,48 @@
+# sets in the place of classes: guards, specifications (T6, T26)
+# CLASS ## EXPRESSION ## OUTPUT  (then: ## OPTIONS ## DECLARATIONS separated by ;;)   !text: on the error stream; [n]: the exit status; " / " a new line
+{1, 2, 3} ## 2 ## 2 ## ## 
+{1, 2, 3} ## 5 ## !5 is not an element of {1, 2, 3} [1] ## ## 
+Prop ## x > 1 ## true ## ## x in {k in \ZZ | k > 3} := sym "x"
+Prop ## x == 5 or x == 2 ## x == 5 ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x"
+\ZZ ## f(5) ## 6 ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;f(x) in S -> \ZZ := x + 1
+\ZZ ## f(2) ## !2 is not an element of S [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;f(x) in S -> \ZZ := x + 1
+\ZZ ## f(2) ## !2 is not an element of S [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;f in S -> \ZZ := x in S |-> x + 1
+Prop ## [{(sym "x") in S}] x > 1 ## true ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3}
+Cls(\ZZ) ## {x in S | x < 7} ## {x in \ZZ | 4 <= x and x <= 6} ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3}
+\ZZ ## (5 in {1, 2, 3}) ## !5 is not an element of {1, 2, 3} [1] ## ## 
+\ZZ ## (2 in {1, 2, 3}) ## 2 ## ## 
+Prop ## t == "ab" or t == "c" ## t == "c" ## ## S in Cls(String) := {s in String | length(s) == 1};;t in S := sym "t"
+S ## 7 ## 7 ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3}
+\ZZ ## f(1) ## 3 ## ## f(x) in {1, 2} -> {3, 4} := x + 2
+Prop ## [{(sym "x") in {k in S | k > 5}}] x > 5 ## true ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x"
+Prop ## [{(sym "x") in \ZZ}] 2*x == 3 ## false ## ## x in \QQ := sym "x"
+\ZZ ## f(1) ## !6 is not an element of {3, 4} [1] ## ## f(x) in {1, 2} -> {3, 4} := x + 5
+\ZZ ## g(-3) ## !1 is not an element of S [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;g(x) in \ZZ -> S := x + 4
+\ZZ ## g(0) ## 4 ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;g(x) in \ZZ -> S := x + 4
+Prop ## g(x) == 25 ## x == 5 ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x";;g(y) in S -> \ZZ := y * y
+Prop ## g(x) == 25 ## x == 5 ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in \ZZ := sym "x";;g(y) in S -> \ZZ := y * y
+List(\ZZ) ## map(x in S |-> x + 1, [4, 5, 6]) ## [5, 6, 7] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3}
+List(\ZZ) ## map(x in S |-> x + 1, [4, 2, 6]) ## !2 is not an element of S [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3}
+Cls(\ZZ) ## {x in {y in S | y < 10} | x > 5} ## {x in \ZZ | 6 <= x and x <= 9} ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3}
+Prop ## y > 1 ## y: the domain of the free parameter y mentions a free parameter / main: the declaration of y is refused, so it has no value here [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x";;T in Cls(\ZZ) := {k in \ZZ | k < x};;y in T := sym "y"
+Nope ## 2 ## main: Nope is neither a class nor a set that is declared [1] ## ## 
+n ## 2 ## main: n stands in the place of a class and is not a set, but of class ℤ [1] ## ## n in \ZZ := 3
+\ZZ ## f(1, 3) ## 4 ## ## f(x, y) in {1, 2} -> {3, 4} -> \ZZ := x + y
+\ZZ ## f(1, 5) ## !5 is not an element of {3, 4} [1] ## ## f(x, y) in {1, 2} -> {3, 4} -> \ZZ := x + y
+String ## f("a") ## a! ## ## f(s) in {"a", "b"} -> String := s ++ "!"
+String ## f("c") ## !"c" is not an element of {"a", "b"} [1] ## ## f(s) in {"a", "b"} -> String := s ++ "!"
+{x in \RR | x^2 == 2} ## sqrt(2) ## 181/128   -- element 10 of the stream, ≈ 1.414062500000 ## ## 
+{x in \RR | x^2 == 2} ## sqrt(3) ## !1773/1024 is not an element of {x in \RR | x^2 == 2} [1] ## ## 
+Prop ## [{(sym "x") in \ZZ}] x > 1 ## !x ranges over \ZZ here, which is not inside S, the set of its declaration [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x"
+Prop ## [{(sym "x") in {5, 6}}] x > 5 ## 6 <= x ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x"
+Prop ## [{(sym "x") in {2, 6}}] x > 5 ## !x ranges over {2, 6} here, which is not inside S, the set of its declaration [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x"
+Cls(\ZZ) ## {x in \ZZ | x < 7} ## !x ranges over \ZZ here, which is not inside S, the set of its declaration [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x"
+Cls(\ZZ) ## {x in S | x < 7} ## {x in \ZZ | 4 <= x and x <= 6} ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x"
+Prop ## x > 1 ## true ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x";;P in Prop := [{(sym "x") in \ZZ}] x > 1
+Prop ## P and 2 < 3 ## !x ranges over \ZZ here, which is not inside S, the set of its declaration [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;x in S := sym "x";;P in Prop := [{(sym "x") in \ZZ}] x > 1
+Prop ## [{(sym "c") in {4, 5}}] c > 4 ## 5 <= c ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;c in S := 5
+Prop ## [{(sym "c") in \ZZ}] c > 4 ## !c ranges over \ZZ here, which is not inside S, the set of its declaration [1] ## ## S in Cls(\ZZ) := {k in \ZZ | k > 3};;c in S := 5
+Prop ## [{(sym "x") in {k in \NN | k > 5}}] x > 7 ## 8 <= x ## ## x in {p in \NN | exists a in \NN . exists b in \NN . p == a^3 + b^3 + 1} := sym "x"
+Prop ## [{(sym "x") in {k in P | k > 5}}] x > 7 ## 8 <= x ## ## P in Cls(\NN) := {p in \NN | exists a in \NN . exists b in \NN . p == a^3 + b^3 + 1};;x in P := sym "x"
+Prop ## [{(sym "x") in {k in \NN | k > 5}}] x > 7 ## 8 <= x ## ## P in Cls(\NN) := {p in \NN | exists a in \NN . p == a^3 + 1};;x in P := sym "x"
+\NN ## g({1, 2, 5}, 5) ## 1 ## ## g(s, n) in Set(\NN) -> \NN -> \NN := if(exists s in \ZZ within 40 . s == 2, length(map(k in s |-> k, [n])), 0)

@@ -1,2 +1,2 @@
-x in \RR
+x in \RR := sym "x"
 main in \RR := x

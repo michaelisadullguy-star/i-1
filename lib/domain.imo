@@ -1,0 +1,354 @@
+⍝ lib/domain.imo — spec notation — trusted prelude: the standard classes of the mathematical domains (docs/spec §15, Axioms A28–A30): Fact, Qbar, Sub, Ideal, Dist,
+⍝ Ord, graphs, permutation groups; limits with a modulus; the word problem.  Every operation returns the canonical form of its class
+⍝ ---- factorisations (Definitions 15.4, 15.6, Proposition 15.7): the unit and the pairs (prime, exponent), the primes with Re > 0, Im ≥ 0 by norm, then real part
+Fact ∶ 𝒦
+nm_dm ∶ ℤ[i] → ℕ
+nm_dm ξ ≔ (⊠ ξ (∗ ξ))
+fle_dm ∶ 𝔓 ℤ[i] ℕ → 𝔓 ℤ[i] ℕ → 𝔹
+fle_dm ξ η ≔ ((α β ↦ (∨ (≺ (nm_dm α) (nm_dm β)) (∧ (≐ (nm_dm α) (nm_dm β)) (⩽ (ℜ α) (ℜ β))))) (◀ ξ) (◀ η))
+fin_dm ∶ 𝔏 (𝔓 ℤ[i] ℕ) → 𝔹      ⍝ strictly increasing
+fin_dm ξ ≔ (ξ (θ ι ↦ (ι (κ ω ↦ (∧ (¬ (fle_dm κ θ)) (fin_dm ι))) ⊤)) ⊤)
+fok_dm ∶ ℤ[i] → 𝔏 (𝔓 ℤ[i] ℕ) → 𝔹
+fok_dm υ ξ ≔ (∧ (≐ (nm_dm υ) 1) (∧ (∀ₗ (θ ↦ (∧ (≻ (ℜ (◀ θ)) 0) (∧ (⩾ (ℑ (◀ θ)) 0) (∧ (≻ (▶ θ) 0) (isgaussprime (◀ θ)))))) ξ) (fin_dm ξ)))
+fplᴷ_dm ∶ 𝔎 (𝔏 (𝔓 ℤ[i] ℕ))
+fplᴷ_dm ≔ (listᴷ (pairᴷ gaussᴷ natᴷ))
+factᴷ ∶ 𝔎 Fact
+factᴷ ≔ (fcᴷ "Fact" (ζ ↦ ((β ↦ (∧ (◀ β) (∧ (eqᵏ (lnᴰ (▶ β)) (◀ 10)) (∧ (rgᴷ gaussᴷ (ntᴰ (▶ β) ⊥)) (∧ (rgᴷ fplᴷ_dm (ntᴰ (▶ β) (◀ 1))) (fok_dm (deᴷ gaussᴷ (ntᴰ (▶ β) ⊥)) (deᴷ fplᴷ_dm (ntᴰ (▶ β) (◀ 1))))))))) (paᵏ ζ))) (ξ ↦ (jnᵏ (∷ (enᴷ gaussᴷ (◀ ξ)) (∷ (enᴷ fplᴷ_dm (▶ ξ)) ⊥)))) (ζ ↦ ((β ↦ (⊗ (deᴷ gaussᴷ (ntᴰ β ⊥)) (deᴷ fplᴷ_dm (ntᴰ β (◀ 1))))) (psᵏ ζ))) (μ ξ ↦ (naᴷ μ "factored" (∷ (prᴷ gaussᴷ μ (◀ ξ)) (∷ (prᴷ fplᴷ_dm μ (▶ ξ)) ⊥)))))
+(⊩ factᴷ)
+factored ∶ ℤ[i] → 𝔏 (𝔓 ℤ[i] ℕ) → Fact      ⍝ the factorisation with this unit and these pairs (prime, exponent); refused unless it is the canonical one
+factored υ ξ ≔ ((fok_dm υ ξ) (⊗ υ ξ) (errᴷ "a factorisation has a unit and Gaussian primes with Re > 0, Im ≥ 0, in the order of norm and real part, with exponents ≥ 1"))
+factorisation ∶ ℤ[i] → Fact      ⍝ the factorisation of a nonzero Gaussian integer
+factorisation ξ ≔ ((≐ ξ 0) (errᴷ "0 has no factorisation") ((φ ↦ (⊗ (◀ φ) (sortby fle_dm (▶ φ)))) (gaussfactor ξ)))
+fact_unit ∶ Fact → ℤ[i]      ⍝ the unit of a factorisation
+fact_unit ξ ≔ (◀ ξ)
+fact_primes ∶ Fact → 𝔏 (𝔓 ℤ[i] ℕ)      ⍝ the pairs (prime, exponent) of a factorisation
+fact_primes ξ ≔ (▶ ξ)
+fact_value ∶ Fact → ℤ[i]      ⍝ the number: the unit times the prime powers
+fact_value ξ ≔ (foldl (σ θ ↦ (⊠ σ (^ (◀ θ) (▶ θ)))) (◀ ξ) (▶ ξ))
+fact_product ∶ Fact → Fact → Fact      ⍝ the product of two factorisations, by adding exponents
+fact_product ξ η ≔ (⊗ (⊜ (⊠ (◀ ξ) (◀ η))) (fmg_dm (▶ ξ) (▶ η)))
+fmg_dm ∶ 𝔏 (𝔓 ℤ[i] ℕ) → 𝔏 (𝔓 ℤ[i] ℕ) → 𝔏 (𝔓 ℤ[i] ℕ)
+fmg_dm ξ η ≔ (ξ (θ ι ↦ (η (κ ω ↦ ((≐ (◀ θ) (◀ κ)) (∷ (⊗ (◀ θ) (⊞ (▶ θ) (▶ κ))) (fmg_dm ι ω)) ((fle_dm θ κ) (∷ θ (fmg_dm ι η)) (∷ κ (fmg_dm ξ ω))))) ξ)) η)
+⍝ ---- polynomials over K = ℚ(i): the irreducible factors of a square-free one.  A polynomial over ℚ is split over ℚ first; the norm N(x) = g(x)·ḡ(x) of
+⍝ g(x) = f(x − s·i), s the least shift for which N is square-free, has one factor over ℚ for each factor of f over K
+kfactor_dm ∶ ℚ[i][x] → 𝔏 ℚ[i][x]
+kfactor_dm ξ ≔ (concatmap ksp_dm ((rel_dm ξ) (⫶ (θ ↦ (polymonic (◀ θ))) (▶ (polyfactor ξ))) (∷ ξ ⊥)))
+rel_dm ∶ ℚ[i][x] → 𝔹      ⍝ are all coefficients real?
+rel_dm ξ ≔ (∀ₗ (θ ↦ (≐ (ℑ θ) 0)) ξ)
+ksp_dm ∶ ℚ[i][x] → 𝔏 ℚ[i][x]
+ksp_dm ξ ≔ ((∅ (⌄ (⌄ ξ))) (∷ (polymonic ξ) ⊥) (trg_dm ξ 1))
+trg_dm ∶ ℚ[i][x] → ℕ → 𝔏 ℚ[i][x]
+trg_dm ξ ν ≔ ((σ ↦ ((γ ↦ ((ρ ↦ ((≐ (ℓ (sqfree ρ)) (ℓ ρ)) ((φ ↦ ((∅ (⌄ φ)) (∷ (polymonic ξ) ⊥) (⫶ (θ ↦ (polymonic (polygcd ξ (polyshift (◀ θ) σ)))) φ))) (▶ (polyfactor ρ))) (trg_dm ξ (⊞ ν 1)))) (⫶ ℜ (polymul γ (polyconj γ))))) (polyshift ξ (⊖ σ)))) (⊠ ν 11))
+poly_factorisation ∶ (𝕻 ℚ[i]) → 𝔓 ℚ[i] (𝔏 (𝔓 (𝕻 ℚ[i]) ℕ))      ⍝ (Proposition 15.9) p = c·Π fᵏ as (c, [(f, k)]): the f are monic and irreducible over ℚ(i), by degree and then by their codes
+poly_factorisation ξ ≔ ((∅ ξ) (errᴷ "0 has no factorisation") (⊗ (last₀ ξ) (⫶ (θ ↦ (⊗ θ (mul_dm ξ θ))) (sortby pfo_dm ((∅ (⌄ ξ)) ⊥ (kfactor_dm (sqfree ξ)))))))
+mul_dm ∶ ℚ[i][x] → ℚ[i][x] → ℕ      ⍝ how often the second divides the first
+mul_dm ξ θ ≔ ((ρ ↦ ((∅ (▶ ρ)) (⊞ 1 (mul_dm (◀ ρ) θ)) 0)) (polydivmod ξ θ))
+pfo_dm ∶ (𝕻 ℚ[i]) → (𝕻 ℚ[i]) → 𝔹
+pfo_dm ξ η ≔ ((σ τ ↦ ((≐ σ τ) ((cmpᵏ (enᴷ pqᴷ_dm ξ) (enᴷ pqᴷ_dm η)) ⊤ ⊤ ⊥) (⩽ σ τ))) (ℓ ξ) (ℓ η))
+⍝ ---- the roots of a square-free polynomial p of degree n in discs.  For any pairwise different approximations zⱼ the discs about zⱼ of radius n·|p(zⱼ)/Π(zⱼ − zₖ)|
+⍝ contain all roots, and discs that do not meet contain one root each (Smith).  A disc is (centre, twice such a radius)
+abo_dm ∶ ℚ[i] → ℚ      ⍝ |Re| + |Im|, at least the absolute value
+abo_dm ξ ≔ (⊞ (abs (ℜ ξ)) (abs (ℑ ξ)))
+dsc_dm ∶ ℚ[i][x] → ℕ → 𝔏 (𝔓 ℚ[i] ℚ)
+dsc_dm ξ ν ≔ ((∅ (⌄ (⌄ ξ))) (∷ (⊗ (⊜ (⊖ (÷ (⌃ ξ) (last₀ ξ)))) 0) ⊥) (dsg_dm ξ (⊠ 1100 (⊟ (ℓ ξ) 1)) ⊥ (⫶ (ρ ↦ (rnd_dm (^ 1100 (⊞ ν 1100)) (nth₀ ρ ν))) (croots ξ))))
+dsg_dm ∶ ℚ[i][x] → ℕ → 𝔏 ℚ[i] → 𝔏 ℚ[i] → 𝔏 (𝔓 ℚ[i] ℚ)
+dsg_dm ξ ν π ζ ≔ (ζ (θ ι ↦ (∷ (⊗ θ (rup_dm (⊠ ν (abo_dm (⊜ (÷ (polyeval ξ θ) (foldl (σ κ ↦ (⊜ (⊠ σ (⊟ θ κ)))) (last₀ ξ) (⧺ π ι)))))))) (dsg_dm ξ ν (∷ θ π) ι))) ⊥)
+rnd_dm ∶ ℕ → ℚ[i] → ℚ[i]      ⍝ rounded to a multiple of 1/n
+rnd_dm ν ξ ≔ (⊜ (÷ (⊞ (⌊ (⊠ ν (ℜ ξ))) (⊠ 11 (⌊ (⊠ ν (ℑ ξ))))) ν))
+rup_dm ∶ ℚ → ℚ      ⍝ a radius rounded up to 1/n, or to 0
+rup_dm ξ ≔ ((≐ ξ 0) 0 ((≻ ξ 1) (⌈ ξ) (÷ 1 (⌊ (÷ 1 ξ)))))
+sq_dm ∶ ℚ[i] → ℚ
+sq_dm ξ ≔ (⊠ ξ (∗ ξ))
+mt_dm ∶ 𝔓 ℚ[i] ℚ → 𝔓 ℚ[i] ℚ → 𝔹      ⍝ do two discs meet?
+mt_dm ξ η ≔ (⩽ (sq_dm (⊟ (◀ ξ) (◀ η))) (sq_dm (⊞ (▶ ξ) (▶ η))))
+pw_dm ∶ (α → α → 𝔹) → 𝔏 α → 𝔹      ⍝ does a relation hold for every two elements?
+pw_dm φ ξ ≔ (ξ (θ ι ↦ (∧ (∀ₗ (φ θ) ι) (pw_dm φ ι))) ⊤)
+⍝ the order of two of these roots: by real part, then by imaginary part; [] when the precision does not decide it.  Equal real parts are proved: for a real
+⍝ polynomial by a conjugate pair, and in general by the exact real roots of a polynomial that vanishes at all sums of two roots of the real polynomial p·p̄
+cp_dm ∶ 𝔹 → 𝔏 (𝔓 ℚ ℚ) → 𝔏 (𝔓 ℚ[i] ℚ) → 𝔓 ℚ[i] ℚ → 𝔓 ℚ[i] ℚ → 𝔏 𝔹
+cp_dm β σ δ ξ η ≔ ((≺ (⊞ (ℜ (◀ ξ)) (▶ ξ)) (⊟ (ℜ (◀ η)) (▶ η))) (∷ ⊤ ⊥) ((≺ (⊞ (ℜ (◀ η)) (▶ η)) (⊟ (ℜ (◀ ξ)) (▶ ξ))) (∷ ⊥ ⊥) ((∨ (∧ β (cj_dm δ ξ η)) (se_dm (sx_dm σ ξ) (sx_dm σ η))) (∷ (≺ (ℑ (◀ ξ)) (ℑ (◀ η))) ⊥) ⊥)))
+cj_dm ∶ 𝔏 (𝔓 ℚ[i] ℚ) → 𝔓 ℚ[i] ℚ → 𝔓 ℚ[i] ℚ → 𝔹
+cj_dm δ ξ η ≔ ((filter (mt_dm (⊗ (∗ (◀ ξ)) (▶ ξ))) δ) (θ ι ↦ (∧ (∅ ι) (≐ (◀ θ) (◀ η)))) ⊥)
+sx_dm ∶ 𝔏 (𝔓 ℚ ℚ) → 𝔓 ℚ[i] ℚ → 𝔏 (𝔓 ℚ ℚ)      ⍝ the isolated real roots that twice the real part of a point of the disc can be
+sx_dm σ ξ ≔ (filter (θ ↦ (∧ (⩽ (◀ θ) (⊞ (⊠ 1100 (ℜ (◀ ξ))) (▶ ξ))) (⩾ (▶ θ) (⊟ (⊠ 1100 (ℜ (◀ ξ))) (▶ ξ))))) σ)
+se_dm ∶ 𝔏 (𝔓 ℚ ℚ) → 𝔏 (𝔓 ℚ ℚ) → 𝔹
+se_dm ξ η ≔ (∧ (≐ (ℓ ξ) 1) (∧ (≐ (ℓ η) 1) (≐ (◀ (⌃ ξ)) (◀ (⌃ η)))))
+sr_dm ∶ ℚ[i][x] → 𝔏 (𝔓 ℚ ℚ)
+sr_dm ξ ≔ ((ρ ↦ (isolate (foldl (σ θ ↦ (polymul σ θ)) (∷ 1 ⊥) (nubby (α β ↦ (polyeq α β)) (algsum ρ ρ))))) ((rel_dm ξ) ξ (⫶ ℜ (polymul ξ (polyconj ξ)))))
+or_dm ∶ ℚ[i][x] → ℕ → 𝔏 (𝔓 ℚ[i] ℚ)      ⍝ the discs of all roots in their order, at least at this precision
+or_dm ξ ν ≔ (og_dm ξ (rel_dm ξ) (sr_dm ξ) ν)
+og_dm ∶ ℚ[i][x] → 𝔹 → 𝔏 (𝔓 ℚ ℚ) → ℕ → 𝔏 (𝔓 ℚ[i] ℚ)
+og_dm ξ β σ ν ≔ ((δ ↦ ((χ ↦ ((pw_dm (θ κ ↦ (∧ (¬ (mt_dm θ κ)) (¬ (∅ (χ θ κ))))) δ) (sortby (θ κ ↦ (⌃ (χ θ κ))) δ) (og_dm ξ β σ (⊠ ν 1100)))) (cp_dm β ((≺ ν 110111000000) ⊥ σ) δ))) (dsc_dm ξ ν))
+tb_dm ∶ ℚ[i][x] → 𝔖 (𝔏 (𝔓 ℚ[i] ℚ))      ⍝ the discs of all roots at the precisions 8, 16, 32, …
+tb_dm ξ ≔ (⫶ (κ ↦ (or_dm ξ (⊠ 111000000 (^ 1100 κ)))) nats_cx)
+⍝ ---- the algebraic numbers (Definition 15.10, Theorem 15.11): ⟨m, k⟩, the k-th root of the monic irreducible polynomial m over ℚ(i)
+Qbar ∶ 𝒦
+pqᴷ_dm ∶ 𝔎 ℚ[i][x]
+pqᴷ_dm ≔ (polyᴷ gratᴷ grationalᴿ)
+qok_dm ∶ ℚ[i][x] → ℕ → 𝔹
+qok_dm μ κ ≔ (∧ (⩾ (ℓ μ) 1100) (∧ (≐ (last₀ μ) 1) (∧ (∧ (⩾ κ 1) (≺ κ (ℓ μ))) (irr_dm μ))))
+irr_dm ∶ ℚ[i][x] → 𝔹
+irr_dm μ ≔ (∧ (≐ (ℓ (sqfree μ)) (ℓ μ)) (∅ (⌄ (kfactor_dm μ))))
+qbarᴷ ∶ 𝔎 Qbar
+qbarᴷ ≔ ((π ↦ (fcᴷ "Qbar" (ζ ↦ (∧ (rgᴷ π ζ) ((ξ ↦ (qok_dm (◀ ξ) (▶ ξ))) (deᴷ π ζ)))) (enᴷ π) (deᴷ π) (μ ξ ↦ (naᴷ μ "algebraic" (∷ (lsᴷ μ (⫶ (prᴷ gratᴷ μ) (◀ ξ))) (∷ (prᴷ natᴷ μ (▶ ξ)) ⊥)))))) (pairᴷ pqᴷ_dm natᴷ))
+(⊩ qbarᴷ)
+algebraic ∶ 𝔏 ℚ[i] → ℕ → Qbar      ⍝ the k-th root, in the order of real and then imaginary part, of an irreducible polynomial over ℚ(i), its coefficients lowest degree first
+algebraic μ κ ≔ ((ρ ↦ ((qok_dm ρ κ) (⊗ ρ κ) (errᴷ "algebraic(m, k): the polynomial m is irreducible over the Gaussian rationals, and k is from 1 to its degree"))) (polymonic (poly μ)))
+algebraic_of ∶ ℚ[i] → Qbar      ⍝ a Gaussian rational as an algebraic number, the root of x − a (the registered embedding)
+algebraic_of ξ ≔ (⊗ (∷ (⊜ (⊖ ξ)) (∷ 1 ⊥)) 1)
+(↪ algebraic_of)
+minimal_polynomial ∶ Qbar → 𝕻 ℚ[i]      ⍝ the monic irreducible polynomial over ℚ(i) of an algebraic number
+minimal_polynomial ξ ≔ (◀ ξ)
+rt_dm ∶ Qbar → 𝔹      ⍝ in ℚ(i)
+rt_dm ξ ≔ (∅ (⌄ (⌄ (◀ ξ))))
+rv_dm ∶ Qbar → ℚ[i]
+rv_dm ξ ≔ (⊜ (⊖ (⌃ (◀ ξ))))
+dq_dm ∶ Qbar → 𝔖 (𝔓 ℚ[i] ℚ)      ⍝ smaller and smaller discs about the number
+dq_dm ξ ≔ (⫶ (δ ↦ (nth₀ δ (⊟ (▶ ξ) 1))) (tb_dm (◀ ξ)))
+tl_dm ∶ 𝔏 ℚ[i][x] → 𝔏 (𝔓 ℚ[i][x] (𝔖 (𝔏 (𝔓 ℚ[i] ℚ))))
+tl_dm ξ ≔ (⫶ (μ ↦ (⊗ μ (tb_dm μ))) ξ)
+lc_dm ∶ 𝔏 (𝔓 ℚ[i][x] (𝔖 (𝔏 (𝔓 ℚ[i] ℚ)))) → 𝔖 (𝔏 (𝔓 ℚ[i] ℚ)) → Qbar      ⍝ the root of one of these irreducible polynomials that lies in the discs of a number
+lc_dm φ δ ≔ (δ (η ζ ↦ ((ρ ↦ ((∧ (¬ (∅ ρ)) (∅ (⌄ ρ))) (⌃ ρ) (lc_dm (⫶ (χ ↦ (⊗ (◀ χ) (⌄ (▶ χ)))) φ) ζ))) (η (θ ι ↦ (concatmap (χ ↦ (li_dm (◀ χ) θ (⌃ (▶ χ)) 1)) φ)) ⊥))) ⊥)
+li_dm ∶ ℚ[i][x] → 𝔓 ℚ[i] ℚ → 𝔏 (𝔓 ℚ[i] ℚ) → ℕ → 𝔏 Qbar
+li_dm μ θ δ κ ≔ (δ (η ι ↦ ((mt_dm θ η) (∷ (⊗ μ κ) (li_dm μ θ ι (⊞ κ 1))) (li_dm μ θ ι (⊞ κ 1)))) ⊥)
+ks_dm ∶ 𝔏 (𝔏 ℚ[i]) → 𝔏 (𝔓 ℚ[i][x] (𝔖 (𝔏 (𝔓 ℚ[i] ℚ))))      ⍝ the irreducible factors of a characteristic polynomial
+ks_dm ξ ≔ (tl_dm (kfactor_dm (sqfree (charpoly ξ))))
+algebraic_sum ∶ Qbar → Qbar → Qbar      ⍝ the sum
+algebraic_sum ξ η ≔ ((rt_dm ξ) (sh_dm η (rv_dm ξ)) ((rt_dm η) (sh_dm ξ (rv_dm η)) (lc_dm (ks_dm ((α β ↦ (madd (kron α (idm (ℓ β))) (kron (idm (ℓ α)) β))) (companion (◀ ξ)) (companion (◀ η)))) (zipwith (α β ↦ (∷ (⊗ (⊞ (◀ α) (◀ β)) (⊞ (▶ α) (▶ β))) ⊥)) (dq_dm ξ) (dq_dm η)))))
+sh_dm ∶ Qbar → ℚ[i] → Qbar      ⍝ a translation keeps the order of the roots
+sh_dm ξ ζ ≔ (⊗ (polyshift (◀ ξ) (⊖ ζ)) (▶ ξ))
+algebraic_negative ∶ Qbar → Qbar      ⍝ the negative: the order of the roots is reversed
+algebraic_negative ξ ≔ (⊗ (polymonic (sg_dm (◀ ξ) ⊤)) (⊟ (ℓ (◀ ξ)) (▶ ξ)))
+sg_dm ∶ 𝔏 ℚ[i] → 𝔹 → 𝔏 ℚ[i]
+sg_dm ξ β ≔ (ξ (θ ι ↦ (∷ (β θ (⊜ (⊖ θ))) (sg_dm ι (¬ β)))) ⊥)
+algebraic_product ∶ Qbar → Qbar → Qbar      ⍝ the product
+algebraic_product ξ η ≔ ((rt_dm ξ) (sc_dm η (rv_dm ξ)) ((rt_dm η) (sc_dm ξ (rv_dm η)) (lc_dm (ks_dm (kron (companion (◀ ξ)) (companion (◀ η)))) (zipwith (α β ↦ (∷ (⊗ (⊠ (◀ α) (◀ β)) (rup_dm (⊞ (⊠ (abo_dm (◀ α)) (▶ β)) (⊞ (⊠ (abo_dm (◀ β)) (▶ α)) (⊠ (▶ α) (▶ β)))))) ⊥)) (dq_dm ξ) (dq_dm η)))))
+sc_dm ∶ Qbar → ℚ[i] → Qbar      ⍝ times a Gaussian rational
+sc_dm ξ ζ ≔ ((≐ ζ 0) (algebraic_of 0) ((rt_dm ξ) (algebraic_of (⊠ (rv_dm ξ) ζ)) (lc_dm (tl_dm (∷ (sm_dm (◀ ξ) ζ) ⊥)) (⫶ (α ↦ (∷ (⊗ (⊠ (◀ α) ζ) (⊠ (▶ α) (abo_dm ζ))) ⊥)) (dq_dm ξ)))))
+sm_dm ∶ ℚ[i][x] → ℚ[i] → ℚ[i][x]      ⍝ ζⁿ·m(x/ζ)
+sm_dm ξ ζ ≔ (▶ (foldr (θ ρ ↦ (⊗ (⊠ (◀ ρ) ζ) (∷ (⊜ (⊠ θ (◀ ρ))) (▶ ρ)))) (⊗ 1 ⊥) ξ))
+algebraic_conjugate ∶ Qbar → Qbar      ⍝ the complex conjugate
+algebraic_conjugate ξ ≔ ((rt_dm ξ) (algebraic_of (∗ (rv_dm ξ))) (lc_dm (tl_dm (∷ (polyconj (◀ ξ)) ⊥)) (⫶ (α ↦ (∷ (⊗ (∗ (◀ α)) (▶ α)) ⊥)) (dq_dm ξ))))
+algebraic_inverse ∶ Qbar → Qbar      ⍝ the inverse; 0 for 0
+algebraic_inverse ξ ≔ ((rt_dm ξ) (algebraic_of (÷ 1 (rv_dm ξ))) (lc_dm (tl_dm (∷ (polymonic (reverse (◀ ξ))) ⊥)) (⫶ (α ↦ ((λ ↦ ((⩽ λ (▶ α)) ⊥ (∷ (⊗ (÷ 1 (◀ α)) (rup_dm (÷ (▶ α) (⊠ λ (⊟ λ (▶ α)))))) ⊥))) (max (abs (ℜ (◀ α))) (abs (ℑ (◀ α)))))) (dq_dm ξ))))
+qbarᴿ ∶ 𝕽 Qbar      ⍝ the field of the algebraic numbers
+qbarᴿ ≔ (rr (algebraic_of 0) (algebraic_of 1) algebraic_sum algebraic_negative algebraic_product (ξ ↦ ((≐ (⊞ (abo_dm (⌃ (◀ ξ))) (⊟ (ℓ (◀ ξ)) 1100)) 0) ⊥ (∷ (algebraic_inverse ξ) ⊥))) 𝐓)
+(⊩ qbarᴿ)
+algebraic_less ∶ Qbar → Qbar → 𝔹      ⍝ the order by real part, then by imaginary part
+algebraic_less ξ η ≔ ((polyeq (◀ ξ) (◀ η)) (≺ (▶ ξ) (▶ η)) ((φ ↦ (≺ (ix_dm φ (dq_dm ξ)) (ix_dm φ (dq_dm η)))) (tb_dm (polymul (◀ ξ) (◀ η)))))
+ix_dm ∶ 𝔖 (𝔏 (𝔓 ℚ[i] ℚ)) → 𝔖 (𝔓 ℚ[i] ℚ) → ℕ      ⍝ the place of a number among the roots of a square-free multiple of its polynomial
+ix_dm φ δ ≔ (▶ (lc_dm (∷ (⊗ ⊥ φ) ⊥) (⫶ (θ ↦ (∷ θ ⊥)) δ)))
+algebraic_roots ∶ 𝔏 ℚ[i] → 𝔏 Qbar      ⍝ all complex roots of a nonzero polynomial over ℚ(i), each as often as its multiplicity, in this order
+algebraic_roots ξ ≔ ((π ↦ ((∅ π) (errᴷ "every number is a root of the zero polynomial") ((∅ (⌄ π)) ⊥ ((φ ↦ ((ψ ↦ (concatmap (α ↦ (replicate (ml_dm (◀ α) (sqfreefactor π)) α)) (ra_dm ψ (tb_dm φ) 0 (⊟ (ℓ φ) 1)))) (tl_dm (kfactor_dm φ)))) (sqfree π))))) (poly ξ))
+ra_dm ∶ 𝔏 (𝔓 ℚ[i][x] (𝔖 (𝔏 (𝔓 ℚ[i] ℚ)))) → 𝔖 (𝔏 (𝔓 ℚ[i] ℚ)) → ℕ → ℕ → 𝔏 Qbar
+ra_dm ψ φ κ ν ≔ ((⩾ κ ν) ⊥ (∷ (lc_dm ψ (⫶ (δ ↦ (∷ (nth₀ δ κ) ⊥)) φ)) (ra_dm ψ φ (⊞ κ 1) ν)))
+ml_dm ∶ ℚ[i][x] → 𝔏 (𝔓 ℚ[i][x] ℕ) → ℕ
+ml_dm μ ξ ≔ (ξ (θ ι ↦ ((∅ (polyrem (◀ θ) μ)) (▶ θ) (ml_dm μ ι))) 0)
+algebraic_value ∶ Qbar → ℝ[i]      ⍝ the number as a lazy complex number, element n within 2⁻ⁿ (the embedding into the Cauchy names)
+algebraic_value ξ ≔ ((rt_dm ξ) (⁂ (rv_dm ξ)) (av_dm (dq_dm ξ) 1))
+av_dm ∶ 𝔖 (𝔓 ℚ[i] ℚ) → ℚ → 𝔖 ℚ[i]
+av_dm δ ε ≔ ((⩽ (▶ (⌃ δ)) ε) (∷ (◀ (⌃ δ)) (av_dm δ (÷ ε 1100))) (av_dm (⌄ δ) ε))
+spectrum ∶ 𝔏 (𝔏 ℚ[i]) → 𝔏 Qbar      ⍝ the eigenvalues of a square matrix over ℚ(i) with their multiplicities, in the canonical order
+spectrum ξ ≔ ((∅ ξ) ⊥ (algebraic_roots (charpoly ξ)))
+⍝ ---- the subspaces of Cⁿ over a field class (Proposition 15.16): the nonzero rows of the reduced echelon matrix
+Sub ∶ 𝒩 → 𝒦 → 𝒦
+rwᴷ_dm ∶ 𝔎 α → 𝔎 (𝔏 (𝔏 α))
+rwᴷ_dm λ ≔ (listᴷ (listᴷ λ))
+subᴷ ∶ 𝔎 α → 𝔎 β → 𝕽 β → 𝔎 (Sub α β)
+subᴷ ν λ ρ ≔ (cl (⧺ "Sub(" (⧺ (siᴷ ν) (⧺ ", " (⧺ (nmᴷ λ) ")")))) (ζ ↦ (∧ (rgᴷ (rwᴷ_dm λ) ζ) ((ξ ↦ (∧ (∀ₗ (θ ↦ (≐ (ℓ θ) (snᴷ ν))) ξ) (eqᵏ ζ (enᴷ (rwᴷ_dm λ) (▶ (row_reduce λ ρ (snᴷ ν) ξ)))))) (deᴷ (rwᴷ_dm λ) ζ)))) (enᴷ (rwᴷ_dm λ)) (deᴷ (rwᴷ_dm λ)) (eqᴷ (rwᴷ_dm λ)) (μ ξ ↦ (naᴷ μ "subspace" (∷ (prᴷ (rwᴷ_dm λ) μ ξ) ⊥))) (faᴷ λ) (ctᴷ λ))
+(⊩ subᴷ)
+subspace ∶ 𝔎 α → 𝔎 β → 𝕽 β → 𝔏 (𝔏 β) → Sub α β      ⍝ the subspace of Cⁿ spanned by vectors; n and C are those of the declared class
+subspace ν λ ρ ξ ≔ ((∀ₗ (θ ↦ (≐ (ℓ θ) (snᴷ ν))) ξ) (▶ (row_reduce λ ρ (snᴷ ν) ξ)) (errᴷ (⧺ "a vector of the space has " (⧺ (siᴷ ν) " components"))))
+subspace_basis ∶ Sub α β → 𝔏 (𝔏 β)      ⍝ the reduced basis
+subspace_basis ξ ≔ ξ
+subspace_dimension ∶ Sub α β → ℕ      ⍝ the dimension
+subspace_dimension ξ ≔ (ℓ ξ)
+subspace_sum ∶ 𝔎 α → 𝔎 β → 𝕽 β → Sub α β → Sub α β → Sub α β      ⍝ the sum of two subspaces
+subspace_sum ν λ ρ ξ η ≔ (▶ (row_reduce λ ρ (snᴷ ν) (⧺ ξ η)))
+subspace_orthogonal ∶ 𝔎 α → 𝔎 β → 𝕽 β → Sub α β → Sub α β      ⍝ the vectors v with Σ vⱼwⱼ = 0 for every w of the subspace
+subspace_orthogonal ν λ ρ ξ ≔ ((π ↦ (▶ (row_reduce λ ρ (snᴷ ν) (⫶ (κ ↦ (⫶ (ω ↦ ((≐ ω κ) (unᴿ ρ) (ngᴿ ρ (en_dm ρ (◀ π) (▶ π) ω κ)))) (untilⁿ (snᴷ ν)))) (filter (κ ↦ (∀ₗ (ω ↦ (¬ (≐ ω κ))) (◀ π))) (untilⁿ (snᴷ ν))))))) (row_reduce λ ρ (snᴷ ν) ξ))
+en_dm ∶ 𝕽 β → 𝔏 ℕ → 𝔏 (𝔏 β) → ℕ → ℕ → β      ⍝ the entry in the column κ of the row whose pivot is in the column ω
+en_dm ρ π ξ ω κ ≔ (π (θ ι ↦ ((≐ θ ω) (nth₀ (⌃ ξ) κ) (en_dm ρ ι (⌄ ξ) ω κ))) (zrᴿ ρ))
+subspace_intersection ∶ 𝔎 α → 𝔎 β → 𝕽 β → Sub α β → Sub α β → Sub α β      ⍝ the intersection
+subspace_intersection ν λ ρ ξ η ≔ (subspace_orthogonal ν λ ρ (⧺ (subspace_orthogonal ν λ ρ ξ) (subspace_orthogonal ν λ ρ η)))
+subspace_contains ∶ 𝔎 α → 𝔎 β → 𝕽 β → Sub α β → 𝔏 β → 𝔹      ⍝ is a vector in the subspace?
+subspace_contains ν λ ρ ξ η ≔ (≐ (ℓ (▶ (row_reduce λ ρ (snᴷ ν) (∷ η ξ)))) (ℓ ξ))
+⍝ ---- the ideals of ℚ(i)[x₁, …, xₙ] (Proposition 15.17): the reduced Gröbner basis; the parameter is the monomial order 0 lex, 1 grlex, 2 grevlex
+Ideal ∶ 𝒩 → 𝒦
+mpᴷ_dm ∶ 𝔎 (𝔏 ℚ[i][𝐱])
+mpᴷ_dm ≔ (listᴷ (listᴷ (pairᴷ gratᴷ (listᴷ natᴷ))))
+odᴷ_dm ∶ 𝔎 α → ℕ
+odᴷ_dm ν ≔ ((≻ (snᴷ ν) 1100) (errᴷ "Ideal(o): the monomial order o is 0 (lexicographic), 1 (graded) or 2 (graded reverse)") (snᴷ ν))
+idealᴷ ∶ 𝔎 α → 𝔎 (Ideal α)
+idealᴷ ν ≔ (fcᴷ (⧺ "Ideal(" (⧺ (siᴷ ν) ")")) (ζ ↦ (∧ (rgᴷ mpᴷ_dm ζ) (eqᵏ ζ (enᴷ mpᴷ_dm (reducedgroebner (odᴷ_dm ν) (deᴷ mpᴷ_dm ζ)))))) (enᴷ mpᴷ_dm) (deᴷ mpᴷ_dm) (μ ξ ↦ (naᴷ μ "ideal" (∷ (prᴷ mpᴷ_dm μ ξ) ⊥))))
+(⊩ idealᴷ)
+ideal ∶ 𝔎 α → 𝔏 ℚ[i][𝐱] → Ideal α      ⍝ the ideal generated by polynomials, each a list of terms (coefficient, exponents)
+ideal ν ξ ≔ (reducedgroebner (odᴷ_dm ν) ξ)
+ideal_basis ∶ Ideal α → 𝔏 ℚ[i][𝐱]      ⍝ the reduced Gröbner basis
+ideal_basis ξ ≔ ξ
+ideal_has ∶ 𝔎 α → Ideal α → ℚ[i][𝐱] → 𝔹      ⍝ is a polynomial in the ideal?
+ideal_has ν ξ η ≔ (idealmember (odᴷ_dm ν) η ξ)
+ideal_sum ∶ 𝔎 α → Ideal α → Ideal α → Ideal α      ⍝ the sum of two ideals
+ideal_sum ν ξ η ≔ (reducedgroebner (odᴷ_dm ν) (⧺ ξ η))
+ideal_product ∶ 𝔎 α → Ideal α → Ideal α → Ideal α      ⍝ the product of two ideals
+ideal_product ν ξ η ≔ (reducedgroebner (odᴷ_dm ν) (concatmap (θ ↦ (⫶ (mpmul (odᴷ_dm ν) θ) η)) ξ))
+⍝ ---- finite probability spaces (§15.6 (c)): the finite mappings to ℚ whose values are positive and have the sum 1
+Dist ∶ 𝒦 → 𝒦
+dok_dm ∶ 𝔏 (𝔓 α ℚ) → 𝔹
+dok_dm ξ ≔ (∧ (∀ₗ (θ ↦ (≻ (▶ θ) 0)) ξ) (≐ (sumof (⫶ ▶ ξ)) 1))
+distᴷ ∶ 𝔎 α → 𝔎 (Dist α)
+distᴷ λ ≔ ((π ↦ (cl (nm₃ᴷ "Dist" λ) (ζ ↦ (∧ (rgᴷ π ζ) (dok_dm (outcomes λ (deᴷ π ζ))))) (enᴷ π) (deᴷ π) (eqᴷ π) (μ ξ ↦ (naᴷ μ "distribution" (∷ (prᴷ (listᴷ (pairᴷ λ ratᴷ)) μ (outcomes λ ξ)) ⊥))) (faᴷ λ) (ctᴷ λ))) (mapᴷ λ ratᴷ))
+(⊩ distᴷ)
+outcomes ∶ 𝔎 α → Dist α → 𝔏 (𝔓 α ℚ)      ⍝ the pairs (outcome, probability)
+outcomes λ ξ ≔ (elements (pairᴷ λ ratᴷ) (graph_of ξ))
+distribution ∶ 𝔎 α → 𝔏 (𝔓 α ℚ) → Dist α      ⍝ the finite probability space with these weights; the weights of equal outcomes are added, weights 0 are dropped
+distribution λ ξ ≔ ((π ↦ ((dok_dm π) (mapᴹ λ ratᴷ π) (errᴷ (⧺ "the probabilities are positive with the sum 1, not " (prᴷ (listᴷ ratᴷ) ⊤ (⫶ ▶ π)))))) (filter (θ ↦ (¬ (≐ (▶ θ) 0))) (foldr (ad_dm λ) ⊥ ξ)))
+ad_dm ∶ 𝔎 α → 𝔓 α ℚ → 𝔏 (𝔓 α ℚ) → 𝔏 (𝔓 α ℚ)
+ad_dm λ ξ η ≔ (η (κ ω ↦ ((eqᵏ (enᴷ λ (◀ κ)) (enᴷ λ (◀ ξ))) (∷ (⊗ (◀ κ) (⊜ (⊞ (▶ κ) (▶ ξ)))) ω) (∷ κ (ad_dm λ ξ ω)))) (∷ ξ ⊥))
+uniform ∶ 𝔎 α → 𝔏 α → Dist α      ⍝ equal weights for the elements of a list
+uniform λ ξ ≔ (distribution λ (⫶ (θ ↦ (⊗ θ (÷ 1 (ℓ ξ)))) ξ))
+probability ∶ 𝔎 α → Dist α → (α → 𝔹) → ℚ      ⍝ the probability of an event
+probability λ ξ φ ≔ (sumof (⫶ ▶ (filter (θ ↦ (φ (◀ θ))) (outcomes λ ξ))))
+expectation ∶ 𝔎 α → Dist α → (α → ℚ) → ℚ      ⍝ the mean of a function of the outcome
+expectation λ ξ φ ≔ (⊜ (foldr (θ ρ ↦ (⊞ (⊠ (φ (◀ θ)) (▶ θ)) ρ)) 0 (outcomes λ ξ)))
+dist_image ∶ 𝔎 α → 𝔎 β → Dist α → (α → β) → Dist β      ⍝ the distribution of a function of the outcome
+dist_image λ κ ξ φ ≔ (distribution κ (⫶ (θ ↦ (⊗ (φ (◀ θ)) (▶ θ))) (outcomes λ ξ)))
+dist_chain ∶ 𝔎 α → 𝔎 β → Dist α → (α → Dist β) → Dist β      ⍝ first an outcome of the first space, then one of the space that belongs to it
+dist_chain λ κ ξ φ ≔ (distribution κ (concatmap (θ ↦ (⫶ (ω ↦ (⊗ (◀ ω) (⊠ (▶ θ) (▶ ω)))) (outcomes κ (φ (◀ θ))))) (outcomes λ ξ)))
+dist_product ∶ 𝔎 α → 𝔎 β → Dist α → Dist β → Dist (𝔓 α β)      ⍝ the product space of independent experiments
+dist_product λ κ ξ η ≔ (distribution (pairᴷ λ κ) (concatmap (θ ↦ (⫶ (ω ↦ (⊗ (⊗ (◀ θ) (◀ ω)) (⊠ (▶ θ) (▶ ω)))) (outcomes κ η))) (outcomes λ ξ)))
+dist_given ∶ 𝔎 α → Dist α → (α → 𝔹) → Dist α      ⍝ the conditional distribution under an event of positive probability
+dist_given λ ξ φ ≔ ((π ↦ ((≐ π 0) (errᴷ "the event has the probability 0") (distribution λ (⫶ (θ ↦ (⊗ (◀ θ) (÷ (▶ θ) π))) (filter (θ ↦ (φ (◀ θ))) (outcomes λ ξ)))))) (probability λ ξ φ))
+⍝ ---- ordinals below ε₀ (Definition 15.20, Proposition 15.21): the Cantor normal form ω^β₁·n₁ + … + ω^βₖ·nₖ, a list of pairs (βⱼ, nⱼ), β₁ > … > βₖ, nⱼ ≥ 1.  The code is
+⍝ that of the data class  Nf(List(Nf), List(\NN))
+Ord ∶ 𝒦
+nfe_dm ∶ Ord → 𝔇
+nfe_dm ξ ≔ (jnᵏ (∷ (jnᵏ (⫶ (θ ↦ (nfe_dm (◀ θ))) ξ)) (∷ (jnᵏ (⫶ (θ ↦ (enᴷ natᴷ (▶ θ))) ξ)) ⊥)))
+nfd_dm ∶ 𝔇 → Ord
+nfd_dm ζ ≔ ((β ↦ (zipwith (θ κ ↦ (⊗ (nfd_dm θ) (deᴷ natᴷ κ))) (psᵏ (ntᴰ β ⊥)) (psᵏ (ntᴰ β (◀ 1))))) (psᵏ ζ))
+nfr_dm ∶ 𝔇 → 𝔹
+nfr_dm ζ ≔ ((β ↦ (∧ (◀ β) (∧ (eqᵏ (lnᴰ (▶ β)) (◀ 10)) ((γ δ ↦ (∧ (◀ γ) (∧ (◀ δ) (∧ (eqᵏ (lnᴰ (▶ γ)) (lnᴰ (▶ δ))) (∧ (∀ₗ nfr_dm (▶ γ)) (∧ (∀ₗ (κ ↦ (∧ (rgᴷ natᴷ κ) (¬ (∅ κ)))) (▶ δ)) (dc_dm (⫶ nfd_dm (▶ γ))))))))) (paᵏ (ntᴰ (▶ β) ⊥)) (paᵏ (ntᴰ (▶ β) (◀ 1))))))) (paᵏ ζ))
+dc_dm ∶ 𝔏 Ord → 𝔹      ⍝ strictly decreasing
+dc_dm ξ ≔ (ξ (θ ι ↦ (ι (κ ω ↦ (∧ ((ordinal_compare θ κ) ⊥ ⊥ ⊤) (dc_dm ι))) ⊤)) ⊤)
+ordᴷ ∶ 𝔎 Ord
+ordᴷ ≔ (fcᴷ "Ord" nfr_dm nfe_dm nfd_dm orp_dm)
+(⊩ ordᴷ)
+orp_dm ∶ 𝔹 → Ord → 𝕊
+orp_dm μ ξ ≔ (μ ((∅ ξ) "ordinal(0)" ((∧ (∅ (⌄ ξ)) (∅ (◀ (⌃ ξ)))) (⧺ "ordinal(" (⧺ (dec (▶ (⌃ ξ))) ")")) (juᴷ " + " (⫶ ort_dm ξ)))) (naᴷ ⊥ "ordinal_of" (∷ (lsᴷ ⊥ (⫶ (θ ↦ (naᴷ ⊥ "⊗" (∷ (orp_dm ⊥ (◀ θ)) (∷ (prᴷ natᴷ ⊥ (▶ θ)) ⊥)))) ξ)) ⊥)))
+ort_dm ∶ 𝔓 Ord ℕ → 𝕊      ⍝ one term in the human notation
+ort_dm ξ ≔ ((∅ (◀ ξ)) (dec (▶ ξ)) ((ν ↦ (⧺ ν ((≐ (▶ ξ) 1) "" (⧺ " * " (dec (▶ ξ)))))) ((∧ (∅ (⌄ (◀ ξ))) (∅ (◀ (⌃ (◀ ξ))))) ((≐ (▶ (⌃ (◀ ξ))) 1) "ordinal_omega" (⧺ "ordinal_omega ^ " (dec (▶ (⌃ (◀ ξ)))))) (⧺ "ordinal_omega_power(" (⧺ (orp_dm ⊤ (◀ ξ)) ")")))))
+ordinal ∶ ℕ → Ord      ⍝ a natural number as an ordinal (the registered embedding)
+ordinal ξ ≔ ((≐ ξ 0) ⊥ (∷ (⊗ ⊥ ξ) ⊥))
+(↪ ordinal)
+ordinal_omega ∶ Ord      ⍝ ω, the first infinite ordinal
+ordinal_omega ≔ (ordinal_omega_power (ordinal 1))
+ordinal_omega_power ∶ Ord → Ord      ⍝ ω^β
+ordinal_omega_power ξ ≔ (∷ (⊗ ξ 1) ⊥)
+ordinal_of ∶ 𝔏 (𝔓 Ord ℕ) → Ord      ⍝ the ordinal with these pairs (exponent, coefficient); refused unless the exponents decrease and the coefficients are positive
+ordinal_of ξ ≔ ((∧ (dc_dm (⫶ ◀ ξ)) (∀ₗ (θ ↦ (≻ (▶ θ) 0)) ξ)) ξ (errᴷ "a Cantor normal form has decreasing exponents and positive coefficients"))
+ordinal_terms ∶ Ord → 𝔏 (𝔓 Ord ℕ)      ⍝ the pairs (exponent, coefficient) of the Cantor normal form
+ordinal_terms ξ ≔ ξ
+ordinal_compare ∶ Ord → Ord → 𝔒      ⍝ less, equal or greater
+ordinal_compare ξ η ≔ (ξ (θ ι ↦ (η (κ ω ↦ ((ordinal_compare (◀ θ) (◀ κ)) ⋖ ((≺ (▶ θ) (▶ κ)) ⋖ ((≐ (▶ θ) (▶ κ)) (ordinal_compare ι ω) ⋗)) ⋗)) ⋗)) ((∅ η) ≖ ⋖))
+ordinal_sum ∶ Ord → Ord → Ord      ⍝ the sum
+ordinal_sum ξ η ≔ (η (κ ω ↦ (os_dm κ ω η ξ)) ξ)
+os_dm ∶ 𝔓 Ord ℕ → Ord → Ord → Ord → Ord
+os_dm κ ω η ξ ≔ (ξ (θ ι ↦ ((ordinal_compare (◀ θ) (◀ κ)) η (∷ (⊗ (◀ κ) (⊜ (⊞ (▶ θ) (▶ κ)))) ω) (∷ θ (os_dm κ ω η ι)))) η)
+ordinal_product ∶ Ord → Ord → Ord      ⍝ the product
+ordinal_product ξ η ≔ (ξ (θ ι ↦ (concatmap (κ ↦ ((∅ (◀ κ)) (∷ (⊗ (◀ θ) (⊜ (⊠ (▶ θ) (▶ κ)))) ι) (∷ (⊗ (ordinal_sum (◀ θ) (◀ κ)) (▶ κ)) ⊥))) η)) ⊥)
+ordinal_power ∶ Ord → ℕ → Ord      ⍝ the power with a natural exponent
+ordinal_power ξ ν ≔ ((≐ ν 0) (ordinal 1) (ordinal_product (ordinal_power ξ (⊟ ν 1)) ξ))
+hereditary_ordinal ∶ ℕ → ℕ → Ord      ⍝ the number n written in hereditary base b ≥ 2, with ω in the place of b
+hereditary_ordinal β ν ≔ (hb_dm β ν 0)
+hb_dm ∶ ℕ → ℕ → ℕ → Ord
+hb_dm β ν κ ≔ ((≐ ν 0) ⊥ (⧺ (hb_dm β (⌊ (÷ ν β)) (⊞ κ 1)) ((≐ (mod ν β) 0) ⊥ (∷ (⊗ (hereditary_ordinal β κ) (mod ν β)) ⊥))))
+hv_dm ∶ ℕ → Ord → ℕ      ⍝ the value with a base in the place of ω
+hv_dm β ξ ≔ (sumof (⫶ (θ ↦ (⊠ (▶ θ) (^ β (hv_dm β (◀ θ))))) ξ))
+goodstein ∶ ℕ → ℕ → 𝔏 ℕ      ⍝ the first terms of the Goodstein sequence of a number; it stops at 0 (and always reaches it, which Peano arithmetic does not prove)
+goodstein ξ ν ≔ (gd_dm ξ ν 1100)
+gd_dm ∶ ℕ → ℕ → ℕ → 𝔏 ℕ
+gd_dm ξ ν β ≔ ((≐ ν 0) ⊥ (∷ ξ ((≐ ξ 0) ⊥ (gd_dm (⊜ (⊟ (hv_dm (⊞ β 1) (hereditary_ordinal β ξ)) 1)) (⊟ ν 1) (⊞ β 1)))))
+⍝ ---- finite graphs (§15.6 (b)): a finite set of vertices and a finite set of edges between them
+Graph ∶ 𝒦 → 𝒦
+gpᴷ_dm ∶ 𝔎 α → 𝔎 (𝔓 (Set α) (Set (𝔓 α α)))
+gpᴷ_dm λ ≔ (pairᴷ (setᴷ λ) (setᴷ (pairᴷ λ λ)))
+gok_dm ∶ 𝔓 (Set α) (Set (𝔓 α α)) → 𝔹
+gok_dm ξ ≔ (∀ₗ (ζ ↦ (∧ (mk_dm (fsᵏ ζ) (◀ ξ)) (mk_dm (snᵏ ζ) (◀ ξ)))) (▶ ξ))
+mk_dm ∶ 𝔇 → 𝔏 𝔇 → 𝔹
+mk_dm ζ ξ ≔ (∃ₗ (eqᵏ ζ) ξ)
+graphᴷ ∶ 𝔎 α → 𝔎 (Graph α)
+graphᴷ λ ≔ ((π ↦ (cl (nm₃ᴷ "Graph" λ) (ζ ↦ (∧ (rgᴷ π ζ) (gok_dm (deᴷ π ζ)))) (enᴷ π) (deᴷ π) (eqᴷ π) (μ ξ ↦ (naᴷ μ "graph" (∷ (prᴷ (setᴷ λ) μ (◀ ξ)) (∷ (prᴷ (setᴷ (pairᴷ λ λ)) μ (▶ ξ)) ⊥)))) (faᴷ λ) (ctᴷ λ))) (gpᴷ_dm λ))
+(⊩ graphᴷ)
+graph ∶ 𝔎 α → Set α → Set (𝔓 α α) → Graph α      ⍝ the directed graph with these vertices and edges
+graph λ ξ η ≔ ((gok_dm (⊗ ξ η)) (⊗ ξ η) (errᴷ "the ends of an edge of a graph are vertices"))
+graph_vertices ∶ Graph α → Set α      ⍝ the vertices
+graph_vertices ξ ≔ (◀ ξ)
+graph_edges ∶ Graph α → Set (𝔓 α α)      ⍝ the edges
+graph_edges ξ ≔ (▶ ξ)
+graph_levels ∶ 𝔎 α → Graph α → α → 𝔏 (Set α)      ⍝ breadth-first search: the vertices at the distances 0, 1, 2, … from a vertex
+graph_levels λ ξ η ≔ ((ζ ↦ ((mk_dm ζ (◀ ξ)) (gl_dm (▶ ξ) (∷ ζ ⊥) (∷ ζ ⊥)) (errᴷ "this is not a vertex of the graph"))) (enᴷ λ η))
+gl_dm ∶ 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 𝔇 → 𝔏 (𝔏 𝔇)      ⍝ ε the edges, σ the vertices seen, φ the last level
+gl_dm ε σ φ ≔ ((∅ φ) ⊥ (∷ φ ((ν ↦ (gl_dm ε (⧺ ν σ) ν)) (soˢ (filter (ζ ↦ (¬ (mk_dm ζ σ))) (⫶ snᵏ (filter (ζ ↦ (mk_dm (fsᵏ ζ) φ)) ε)))))))
+graph_distance ∶ 𝔎 α → Graph α → α → α → 𝔏 ℕ      ⍝ the length of a shortest path, as a list that is empty when there is no path
+graph_distance λ ξ η κ ≔ (findindex (mk_dm (enᴷ λ κ)) (graph_levels λ ξ η))
+⍝ ---- permutation groups by generators (Proposition 15.18 (a)): a naming class whose equality is decided by the stabiliser chain of Schreier and Sims
+PermGroup ∶ 𝒦
+pgᴷ_dm ∶ 𝔎 (𝔏 (𝔏 ℕ))
+pgᴷ_dm ≔ (listᴷ (listᴷ natᴷ))
+pdg_dm ∶ 𝔏 (𝔏 ℕ) → ℕ
+pdg_dm ξ ≔ (foldl (σ θ ↦ (max σ (ℓ θ))) 0 ξ)
+ppd_dm ∶ ℕ → 𝔏 ℕ → 𝔏 ℕ
+ppd_dm ν ξ ≔ (⧺ ξ (upto (ℓ ξ) (⊟ ν 1)))
+permgroupᴷ ∶ 𝔎 PermGroup
+permgroupᴷ ≔ (cl "PermGroup" (ζ ↦ (∧ (rgᴷ pgᴷ_dm ζ) (∀ₗ isperm (deᴷ pgᴷ_dm ζ)))) (enᴷ pgᴷ_dm) (deᴷ pgᴷ_dm) (β ξ η ↦ (vd (pge_dm ξ η))) (μ ξ ↦ (naᴷ μ "perm_group" (∷ (prᴷ pgᴷ_dm μ ξ) ⊥))) ⊥ 𝐓)
+(⊩ permgroupᴷ)
+perm_group ∶ 𝔏 (𝔏 ℕ) → PermGroup      ⍝ the group generated by permutations, each the list of the images of 0, 1, …
+perm_group ξ ≔ ((∀ₗ isperm ξ) ξ (errᴷ "a permutation is the list of the images of 0, 1, …, n − 1, each number once"))
+perm_group_generators ∶ PermGroup → 𝔏 (𝔏 ℕ)      ⍝ the generators
+perm_group_generators ξ ≔ ξ
+chn_dm ∶ ℕ → 𝔏 (𝔏 ℕ) → ℕ → 𝔏 (𝔏 (𝔓 ℕ (𝔏 ℕ)))      ⍝ for each point the orbit under the stabiliser of the points before it, with a transversal
+chn_dm ν γ κ ≔ ((∅ γ) ⊥ ((τ ↦ (∷ τ (chn_dm ν (sfl_dm (concatmap (θ ↦ (⫶ (σ ↦ ((ρ ↦ (pcompose (pinverse (tr_dm τ (nth₀ ρ κ))) ρ)) (pcompose σ (▶ θ)))) γ)) τ)) (⊞ κ 1)))) (obt_dm γ (∷ (⊗ κ (pid ν)) ⊥) (∷ (⊗ κ (pid ν)) ⊥))))
+obt_dm ∶ 𝔏 (𝔏 ℕ) → 𝔏 (𝔓 ℕ (𝔏 ℕ)) → 𝔏 (𝔓 ℕ (𝔏 ℕ)) → 𝔏 (𝔓 ℕ (𝔏 ℕ))      ⍝ σ the points found, φ those to be continued
+obt_dm γ σ φ ≔ (φ (θ ι ↦ ((ν ↦ (obt_dm γ (⧺ σ ν) (⧺ ι ν))) (obn_dm γ θ σ))) σ)
+obn_dm ∶ 𝔏 (𝔏 ℕ) → 𝔓 ℕ (𝔏 ℕ) → 𝔏 (𝔓 ℕ (𝔏 ℕ)) → 𝔏 (𝔓 ℕ (𝔏 ℕ))
+obn_dm γ θ σ ≔ (γ (α ι ↦ ((ω ↦ ((∃ₗ (δ ↦ (≐ (◀ δ) ω)) σ) (obn_dm ι θ σ) ((δ ↦ (∷ δ (obn_dm ι θ (∷ δ σ)))) (⊗ ω (pcompose α (▶ θ)))))) (nth₀ α (◀ θ)))) ⊥)
+tr_dm ∶ 𝔏 (𝔓 ℕ (𝔏 ℕ)) → ℕ → 𝔏 ℕ      ⍝ the element of the transversal that takes the first point to this one
+tr_dm τ κ ≔ (τ (θ ι ↦ ((≐ (◀ θ) κ) (▶ θ) (tr_dm ι κ))) ⊥)
+sfl_dm ∶ 𝔏 (𝔏 ℕ) → 𝔏 (𝔏 ℕ)      ⍝ Sims' filter: at most one generator for each pair (point, image), with the same group
+sfl_dm ξ ≔ (⫶ ▶ (foldl (σ θ ↦ (sfi_dm σ θ)) ⊥ ξ))
+sfi_dm ∶ 𝔏 (𝔓 (𝔓 ℕ ℕ) (𝔏 ℕ)) → 𝔏 ℕ → 𝔏 (𝔓 (𝔓 ℕ ℕ) (𝔏 ℕ))
+sfi_dm σ θ ≔ ((mvd_dm θ 0) (κ ι ↦ ((filter (δ ↦ (∧ (≐ (◀ (◀ δ)) κ) (≐ (▶ (◀ δ)) (nth₀ θ κ)))) σ) (δ ω ↦ (sfi_dm σ (pcompose (pinverse (▶ δ)) θ))) (∷ (⊗ (⊗ κ (nth₀ θ κ)) θ) σ))) σ)
+mvd_dm ∶ 𝔏 ℕ → ℕ → 𝔏 ℕ      ⍝ the first point that is moved
+mvd_dm ξ κ ≔ (ξ (θ ι ↦ ((≐ θ κ) (mvd_dm ι (⊞ κ 1)) (∷ κ ⊥))) ⊥)
+pch_dm ∶ PermGroup → 𝔏 (𝔏 (𝔓 ℕ (𝔏 ℕ)))
+pch_dm ξ ≔ ((ν ↦ (chn_dm ν (sfl_dm (⫶ (ppd_dm ν) ξ)) 0)) (pdg_dm ξ))
+perm_group_order ∶ PermGroup → ℕ      ⍝ the number of elements, without listing them
+perm_group_order ξ ≔ (foldl (σ τ ↦ (⊠ σ (ℓ τ))) 1 (pch_dm ξ))
+sft_dm ∶ 𝔏 (𝔏 (𝔓 ℕ (𝔏 ℕ))) → 𝔏 ℕ → ℕ → 𝔹
+sft_dm χ θ κ ≔ (χ (τ ι ↦ ((ρ ↦ ((∅ ρ) (≐ (nth₀ θ κ) (⊞ κ ((≐ (nth₀ θ κ) κ) 0 1))) (sft_dm ι (pcompose (pinverse ρ) θ) (⊞ κ 1)))) (tr_dm τ (nth₀ θ κ)))) (∅ (mvd_dm θ 0)))
+perm_group_has ∶ PermGroup → 𝔏 ℕ → 𝔹      ⍝ is a permutation in the group?
+perm_group_has ξ η ≔ (pgh_dm (pch_dm ξ) (pdg_dm ξ) η)
+pgh_dm ∶ 𝔏 (𝔏 (𝔓 ℕ (𝔏 ℕ))) → ℕ → 𝔏 ℕ → 𝔹
+pgh_dm χ ν η ≔ (∧ (isperm η) (∧ (∀ₗ (κ ↦ (≐ (nth₀ η κ) κ)) (upto ν (⊟ (ℓ η) 1))) (sft_dm χ (ppd_dm ν (take ν η)) 0)))
+pge_dm ∶ PermGroup → PermGroup → 𝔹
+pge_dm ξ η ≔ (∧ (∀ₗ (pgh_dm (pch_dm ξ) (pdg_dm ξ)) η) (∀ₗ (pgh_dm (pch_dm η) (pdg_dm η)) ξ))
+⍝ the word problem (Proposition 15.18 (b)): words are lists of nonzero integers, −k for the inverse of the k-th generator.  An open guard: T when the word is
+⍝ reduced to the empty one by inserting relators, U when the budget of words is used up
+word_problem ∶ 𝔏 (𝔏 ℤ) → 𝔏 ℤ → ℕ → Verdict      ⍝ is a word 1 in the group with these relators?
+word_problem ρ ξ ν ≔ (wp_dm (concatmap (θ ↦ (rot_dm θ (ℓ θ))) (⧺ ρ (⫶ (θ ↦ (⫶ (α ↦ (⊜ (⊖ α))) (reverse θ))) ρ))) (∷ (fr_dm ξ ⊥) ⊥) ⊥ ν)
+rot_dm ∶ 𝔏 ℤ → ℕ → 𝔏 (𝔏 ℤ)      ⍝ the cyclic shifts
+rot_dm ξ ν ≔ ((≐ ν 0) ⊥ (∷ ξ (rot_dm (⧺ (⌄ ξ) (∷ (⌃ ξ) ⊥)) (⊟ ν 1))))
+fr_dm ∶ 𝔏 ℤ → 𝔏 ℤ → 𝔏 ℤ      ⍝ free reduction (σ the reduced part, last letter first)
+fr_dm ξ σ ≔ (ξ (θ ι ↦ (σ (κ ω ↦ ((≐ (⊞ θ κ) 0) (fr_dm ι ω) (fr_dm ι (∷ θ σ)))) (fr_dm ι (∷ θ ⊥)))) (reverse σ))
+wp_dm ∶ 𝔏 (𝔏 ℤ) → 𝔏 (𝔏 ℤ) → 𝔏 (𝔏 ℤ) → ℕ → Verdict      ⍝ φ the words to be continued, σ those done
+wp_dm ρ φ σ ν ≔ (φ (θ ι ↦ ((∅ θ) 𝐓 ((≐ ν 0) 𝐔 (wp_dm ρ (wm_dm ι (filter (α ↦ (¬ (∃ₗ (wq_dm α) σ))) (win_dm ρ θ))) (∷ θ σ) (⊟ ν 1))))) 𝐔)
+wq_dm ∶ 𝔏 ℤ → 𝔏 ℤ → 𝔹
+wq_dm ξ η ≔ (eqᵏ (enᴷ (listᴷ intᴷ) ξ) (enᴷ (listᴷ intᴷ) η))
+wm_dm ∶ 𝔏 (𝔏 ℤ) → 𝔏 (𝔏 ℤ) → 𝔏 (𝔏 ℤ)      ⍝ shorter words first
+wm_dm ξ η ≔ (nubby wq_dm (sortby (α β ↦ (⩽ (ℓ α) (ℓ β))) (⧺ ξ η)))
+win_dm ∶ 𝔏 (𝔏 ℤ) → 𝔏 ℤ → 𝔏 (𝔏 ℤ)      ⍝ a relator inserted at every place
+win_dm ρ ξ ≔ (concatmap (κ ↦ (⫶ (α ↦ (fr_dm (⧺ (take κ ξ) (⧺ α (drop κ ξ))) ⊥)) ρ)) (upto 0 (ℓ ξ)))
+⍝ ---- the limit of a sequence of reals with a modulus of convergence (Proposition 15.14): element k is the rational of index k + 2 of the term of index M(k + 2).
+⍝ That |xₙ − xₘ| ≤ 2⁻ᵏ for n, m ≥ M(k) is an obligation, so the result is uncertified
+limit_with ∶ (ℕ → ℝ) → (ℕ → ℕ) → ℝ
+limit_with ξ μ ≔ (unsureᴷ (⫶ (κ ↦ (nth₀ (ξ (μ (⊞ κ 1100))) (⊞ κ 1100))) nats_cx))

@@ -1,0 +1,8 @@
+x in \RR := sym "x"
+n in \NN := sym "n"
+p in Bool := sym "p"
+q in Bool := sym "q"
+prime_rules in Package := rule_package("primes", [axiom(isprime(2))], [rewrite(isprime(2*n + 2), n == 0)])
+Theta in System := grounded_system("with primes", [prime_rules, core_package])
+@system Theta
+main in Prop := isprime(2*n + 2) and x > 1
